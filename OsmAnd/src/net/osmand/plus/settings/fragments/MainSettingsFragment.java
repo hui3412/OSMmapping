@@ -22,6 +22,7 @@ import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceViewHolder;
 import androidx.preference.TwoStatePreference;
 
+import net.osmand.plus.BuildConfig;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.dashboard.DashboardType;
@@ -104,6 +105,11 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		tile("main_travel_guides", R.drawable.ic_action_travel, R.color.settings_tile_purple);
 		tile(settings.SHOW_OSMAND_OFFERS.getId(), R.drawable.ic_action_alert_circle, R.color.settings_tile_gray);
 		tile("main_about", R.drawable.ic_action_info_dark, R.color.settings_tile_gray);
+		Preference about = findPreference("main_about");
+		if (about != null) {
+			// The number the update page uses. The version name stays the same between builds.
+			about.setSummary(getString(R.string.settings_version, String.valueOf(BuildConfig.VERSION_CODE)));
+		}
 		tile("main_map_look", R.drawable.ic_action_layers, R.color.settings_tile_green);
 		tile("main_buttons", R.drawable.ic_configure_screen_dark, R.color.settings_tile_indigo);
 		tile(settings.MAP_SEARCH_PANEL.getId(), R.drawable.ic_action_search_dark, R.color.settings_tile_gray);
