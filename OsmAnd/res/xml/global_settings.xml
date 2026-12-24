@@ -76,6 +76,20 @@
 		android:title="@string/analytics_pref_title" />
 
 	<Preference
+		android:key="history"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/shared_string_history"
+		app:fragment="net.osmand.plus.settings.fragments.HistorySettingsFragment"
+		tools:icon="@drawable/ic_action_history" />
+
+	<Preference
+		android:key="details_privacy"
+		android:layout="@layout/preference_details_row"
+		android:persistent="false"
+		android:title="@string/details_privacy" />
+
+	<Preference
 		android:icon="@drawable/ic_action_world_globe"
 		android:key="send_unique_user_identifier"
 		android:layout="@layout/preference_with_end_description"
@@ -83,14 +97,6 @@
 		android:summaryOn="@string/shared_string_on"
 		android:title="@string/shared_string_identifiers"
 		app:fragment="net.osmand.plus.settings.fragments.SendUniqueIdentifiersFragment" />
-
-	<Preference
-		android:key="history"
-		android:layout="@layout/preference_with_descr"
-		android:persistent="false"
-		android:title="@string/shared_string_history"
-		app:fragment="net.osmand.plus.settings.fragments.HistorySettingsFragment"
-		tools:icon="@drawable/ic_action_history" />
 
 	<Preference
 		android:key="enable_proxy"

@@ -55,24 +55,9 @@
 		android:title="@string/shared_string_length" />
 
 	<net.osmand.plus.settings.preferences.ListPreferenceEx
-		android:key="altitude_metrics"
-		android:layout="@layout/preference_with_descr"
-		android:title="@string/altitude" />
-
-	<net.osmand.plus.settings.preferences.ListPreferenceEx
 		android:key="default_speed_system"
 		android:layout="@layout/preference_with_descr"
 		android:title="@string/shared_string_speed" />
-
-	<net.osmand.plus.settings.preferences.ListPreferenceEx
-		android:key="unit_of_volume"
-		android:layout="@layout/preference_with_descr"
-		android:title="@string/shared_string_volume" />
-
-	<net.osmand.plus.settings.preferences.ListPreferenceEx
-		android:key="unit_of_temperature"
-		android:layout="@layout/preference_with_descr"
-		android:title="@string/shared_string_temperature" />
 
 	<Preference
 		android:layout="@layout/divider_half_item"
@@ -83,6 +68,27 @@
 		android:layout="@layout/preference_with_descr"
 		android:title="@string/coords_format"
 		app:fragment="net.osmand.plus.settings.fragments.CoordinatesFormatFragment" />
+
+	<Preference
+		android:key="details_units"
+		android:layout="@layout/preference_details_row"
+		android:persistent="false"
+		android:title="@string/details_units" />
+
+	<net.osmand.plus.settings.preferences.ListPreferenceEx
+		android:key="altitude_metrics"
+		android:layout="@layout/preference_with_descr"
+		android:title="@string/altitude" />
+
+	<net.osmand.plus.settings.preferences.ListPreferenceEx
+		android:key="unit_of_volume"
+		android:layout="@layout/preference_with_descr"
+		android:title="@string/shared_string_volume" />
+
+	<net.osmand.plus.settings.preferences.ListPreferenceEx
+		android:key="unit_of_temperature"
+		android:layout="@layout/preference_with_descr"
+		android:title="@string/shared_string_temperature" />
 
 	<net.osmand.plus.settings.preferences.ListPreferenceEx
 		android:key="angular_measurement"
@@ -111,6 +117,26 @@
 		android:title="@string/use_volume_buttons_as_zoom"
 		tools:icon="@drawable/ic_action_zoom_volume_buttons" />
 
+    <net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="map_empty_state_allowed"
+		android:layout="@layout/preference_with_descr_dialog_and_switch"
+		android:summaryOff="@string/shared_string_off"
+		android:summaryOn="@string/shared_string_on"
+		android:title="@string/tap_on_map_to_hide_interface" />
+
+	<SwitchPreferenceCompat
+		android:key="do_not_use_animations"
+		android:layout="@layout/preference_switch_with_descr"
+		android:summaryOff="@string/shared_string_off"
+		android:summaryOn="@string/shared_string_on"
+		android:title="@string/do_not_use_animations" />
+
+	<Preference
+		android:key="details_controls"
+		android:layout="@layout/preference_details_row"
+		android:persistent="false"
+		android:title="@string/details_controls" />
+
 	<Preference
 		android:key="selected_external_input_device"
 		android:layout="@layout/preference_with_descr"
@@ -134,20 +160,6 @@
 		android:summaryOff="@string/shared_string_off"
 		android:summaryOn="@string/shared_string_on"
 		android:title="@string/use_magnetic_sensor" />
-
-    <net.osmand.plus.settings.preferences.SwitchPreferenceEx
-		android:key="map_empty_state_allowed"
-		android:layout="@layout/preference_with_descr_dialog_and_switch"
-		android:summaryOff="@string/shared_string_off"
-		android:summaryOn="@string/shared_string_on"
-		android:title="@string/tap_on_map_to_hide_interface" />
-
-	<SwitchPreferenceCompat
-		android:key="do_not_use_animations"
-		android:layout="@layout/preference_switch_with_descr"
-		android:summaryOff="@string/shared_string_off"
-		android:summaryOn="@string/shared_string_on"
-		android:title="@string/do_not_use_animations" />
 
 	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
 		android:key="use_trackball_for_movements"

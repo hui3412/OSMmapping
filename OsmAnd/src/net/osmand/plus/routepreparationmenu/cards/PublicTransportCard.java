@@ -228,12 +228,12 @@ public class PublicTransportCard extends MapBaseCard {
 			fromLine.setText(result.summary().replace("  ·  " + duration, ""));
 			ScheduledLeg first = (ScheduledLeg) segments.get(0);
 			ScheduledLeg last = (ScheduledLeg) segments.get(segments.size() - 1);
-			intervalLine.setText(result.getDay() + " · " + result.sourceLabel() + " · Access times estimated");
+			intervalLine.setText(result.note());
 			if (first.getEntryMode() != net.osmand.plus.stm.AccessMode.WALK || last.getExitMode() != net.osmand.plus.stm.AccessMode.WALK) {
 				wayLine.setText(first.getEntryMode().getLabel() + " " + StmPlanner.duration((int) first.walkTime)
 						+ " → Transit → " + last.getExitMode().getLabel() + " " + StmPlanner.duration(last.getFinalWalk()));
 			}
-			intervalLine.setVisibility(View.VISIBLE);
+			intervalLine.setVisibility(result.note().isEmpty() ? View.GONE : View.VISIBLE);
 		} else if (hasInterval(segments)) {
 			intervalLine.setText(getIntervalDescr(segments));
 			intervalLine.setVisibility(View.VISIBLE);

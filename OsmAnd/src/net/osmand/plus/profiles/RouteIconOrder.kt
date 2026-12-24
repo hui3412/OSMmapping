@@ -48,7 +48,7 @@ object RouteIconOrder {
 		val app = activity.application as OsmandApplication
 		val modes = ApplicationMode.allPossibleValues().filter { it != ApplicationMode.DEFAULT }.toMutableList()
 		val active = ApplicationMode.getModesForRouting(app).toMutableSet()
-		val builder = AlertDialog.Builder(activity).setTitle("Navigation icons")
+		val builder = AlertDialog.Builder(activity).setTitle("Travel modes")
 		val ctx = builder.context
 		val rows = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
 		val size = (48 * ctx.resources.displayMetrics.density).toInt()

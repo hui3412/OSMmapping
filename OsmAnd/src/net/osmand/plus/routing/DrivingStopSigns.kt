@@ -10,7 +10,7 @@ internal class DrivingStopSigns {
 	private val announcedAt = mutableMapOf<Pair<Int, Int>, Long>()
 
 	@Synchronized
-	fun nextAlarm(road: RouteDataObject, location: Location): AlarmInfo? {
+	fun nextAlarm(road: RouteDataObject, location: Location, seconds: Float): AlarmInfo? {
 		if (!location.hasSpeed() || location.speed < 2f || !location.hasBearing() || road.pointsLength < 2) {
 			return null
 		}
@@ -39,7 +39,7 @@ internal class DrivingStopSigns {
 			road.directionRoute(segment, true) - Math.toRadians(location.bearing.toDouble()),
 		)) < Math.PI / 2
 		val indices = if (forward) (segment + 1)..points.lastIndex else segment downTo 0
-		val lookAheadMeters = (location.speed * 6).coerceIn(25f, 90f)
+		val lookAheadMeters = (location.speed * seconds).coerceIn(25f, maxOf(90f, 15 * seconds))
 		val now = SystemClock.elapsedRealtime()
 		announcedAt.entries.removeAll { now - it.value >= 120_000 }
 		var traveled = 0.0

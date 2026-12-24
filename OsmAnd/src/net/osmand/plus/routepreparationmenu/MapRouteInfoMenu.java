@@ -520,7 +520,6 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		OsmandApplication app = activity.getApp();
 		boolean mixed = profile == ApplicationMode.MIXED;
 		boolean loading = app.getTransportRoutingHelper().isRefreshingSchedule();
-		boolean previous = app.getTransportRoutingHelper().getRoutes() != null;
 
 		View card = activity.getLayoutInflater().inflate(R.layout.route_schedule_card, null);
 		View row = card.findViewById(R.id.schedule_button);
@@ -530,11 +529,11 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		ImageView icon = card.findViewById(R.id.schedule_icon);
 		icon.setImageDrawable(app.getUIUtilities().getPaintedIcon(profile.getIconRes(), profile.getProfileColor(nightMode)));
 		TextView title = card.findViewById(R.id.schedule_title);
-		title.setText(mixed ? "Mixed transport" : "Montréal transit");
+		title.setText(mixed ? "Mixed transport" : "Public transport");
 		title.setTextColor(ColorUtilities.getPrimaryTextColor(context, nightMode));
 		TextView description = card.findViewById(R.id.schedule_description);
 		description.setText(net.osmand.plus.stm.StmPlanner.searchLabel()
-				+ (loading ? (previous ? "\nUpdating · Previous results below" : "\nUpdating") : ""));
+				+ (loading ? "\nUpdating…" : ""));
 		description.setTextColor(ColorUtilities.getSecondaryTextColor(context, nightMode));
 
 		View spinner = card.findViewById(R.id.schedule_progress);

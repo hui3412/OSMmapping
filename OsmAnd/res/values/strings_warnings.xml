@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="warning_times">Timing of each warning</string>
+	<string name="warning_times_reset">Set all warnings to automatic</string>
+	<string name="warning_off">Off</string>
+	<string name="warning_speed_note">Distances are for %1$s and grow when you go faster.</string>
+	<string name="details_units">More units</string>
+	<string name="details_controls">More controls and sensors</string>
+	<string name="details_privacy">More privacy and network options</string>
+	<string name="beeps_details">Each beep and its volume</string>
+	<string name="beep_volume_low">Low beep volume</string>
+	<string name="beep_volume_high">High beep volume</string>
+	<string name="beep_volume_stop">Stop sign beep volume</string>
+	<string name="warning_auto">Automatic · %1$s</string>
+	<string name="warning_auto_off">Automatic · Not used at this speed</string>
+	<string name="warning_value">%1$d sec · %2$s</string>
+	<string name="warning_prepare">First notice of a turn</string>
+	<string name="warning_prepare_hint">The early heads-up, long before the turn.</string>
+	<string name="warning_turn_in">Turn coming up</string>
+	<string name="warning_turn_in_hint">The reminder shortly before the turn.</string>
+	<string name="warning_turn_now">Turn now</string>
+	<string name="warning_turn_now_hint">The last prompt, at the turn.</string>
+	<string name="warning_stop">Stop sign</string>
+	<string name="warning_stop_hint">How long before a stop sign you are warned. A sign is only found on the road you are on, so very long times may not always be reached.</string>
+	<string name="warning_arrival">Arrival</string>
+	<string name="warning_arrival_hint">Navigation also ends at this point, so keep it short.</string>
+	<string name="warning_off_route">Off route</string>
+	<string name="warning_off_route_hint">How far you can stray before you are told. Longer means fewer warnings.</string>
+	<string name="warning_point_ahead">Place ahead</string>
+	<string name="warning_point_ahead_hint">First notice of a waypoint, favorite or place near your route.</string>
+	<string name="warning_point_now">Passing a place</string>
+	<string name="warning_point_now_hint">The second notice, when you are there.</string>
+	<string name="beep_low">Low beep</string>
+	<string name="beep_low_hint">Just over the speed limit</string>
+	<string name="beep_high">High beep</string>
+	<string name="beep_high_hint">Over the limit by more than your allowed amount</string>
+	<string name="beep_stop">Stop sign beep</string>
+	<string name="beep_stop_hint">Before a stop sign</string>
+	<string name="beep_volume_hint">Part of your phone’s navigation volume. Tap Play to hear it.</string>
+	<string name="beep_play">Play</string>
+	<string name="beep_repeat">Repeat speed beeps</string>
+	<string name="beep_repeat_hint">How often the beep repeats while you are too fast.</string>
+	<string name="beep_repeat_value">Every %1$d sec</string>
+</resources>

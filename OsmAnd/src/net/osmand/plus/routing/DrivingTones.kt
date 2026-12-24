@@ -4,9 +4,11 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
 import android.os.SystemClock
+import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 
 internal class DrivingTones(context: Context) {
+	private val settings = (context.applicationContext as OsmandApplication).settings
 	private val cadence = SpeedToneCadence()
 	private val pool = SoundPool.Builder().setMaxStreams(1).setAudioAttributes(
 		AudioAttributes.Builder()
@@ -20,15 +22,23 @@ internal class DrivingTones(context: Context) {
 
 	@Synchronized
 	fun stopSign() {
+		if (!DrivingTone.STOP.enabled(settings).get()) return
 		cadence.reserveStop(SystemClock.elapsedRealtime())
-		pool.play(stop, 1f, 1f, 2, 0, 1f)
+		play(stop, DrivingTone.STOP, 2)
 	}
 
 	@Synchronized
 	fun speed(high: Boolean) {
-		if (cadence.due(SystemClock.elapsedRealtime(), high)) {
-			pool.play(if (high) strong else soft, 1f, 1f, 1, 0, 1f)
+		val tone = if (high) DrivingTone.HIGH else DrivingTone.LOW
+		if (!tone.enabled(settings).get()) return
+		if (cadence.due(SystemClock.elapsedRealtime(), high, settings.SPEED_BEEP_REPEAT.get() * 1000L)) {
+			play(if (high) strong else soft, tone, 1)
 		}
+	}
+
+	private fun play(sound: Int, tone: DrivingTone, priority: Int) {
+		val volume = tone.volume(settings).get().coerceIn(0, 100) / 100f
+		pool.play(sound, volume, volume, priority, 0, 1f)
 	}
 
 	@Synchronized
@@ -45,9 +55,9 @@ internal class SpeedToneCadence {
 		stopUntil = now + 600
 	}
 
-	fun due(now: Long, high: Boolean): Boolean {
+	fun due(now: Long, high: Boolean, repeat: Long = 2000): Boolean {
 		if (now < stopUntil || (now < nextSpeed && (!high || wasHigh))) return false
-		nextSpeed = now + 2000
+		nextSpeed = now + repeat
 		wasHigh = high
 		return true
 	}

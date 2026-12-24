@@ -64,6 +64,8 @@ import net.osmand.osm.MapPoiTypes;
 import net.osmand.osm.io.NetworkUtils;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.routing.WarningTime;
+import net.osmand.plus.routing.DrivingTone;
 import net.osmand.plus.Version;
 import net.osmand.plus.api.SettingsAPI;
 import net.osmand.plus.api.SettingsAPI.SettingsEditor;
@@ -1323,6 +1325,38 @@ public class OsmandSettings {
 
 	public final OsmandPreference<Float> ARRIVAL_DISTANCE_FACTOR =
 			new FloatPreference(this, "arrival_distance_factor", 1f).makeProfile();
+
+	/** Seconds between beeps while driving over the speed limit. */
+	public final CommonPreference<Integer> SPEED_BEEP_REPEAT = new IntPreference(this, "speed_beep_repeat", 2).makeProfile().cache();
+
+	private final Map<WarningTime, CommonPreference<Integer>> warningTimes = new EnumMap<>(WarningTime.class);
+	private final Map<DrivingTone, CommonPreference<Boolean>> beepEnabled = new EnumMap<>(DrivingTone.class);
+	private final Map<DrivingTone, CommonPreference<Integer>> beepVolume = new EnumMap<>(DrivingTone.class);
+
+	{
+		for (WarningTime warning : WarningTime.values()) {
+			warningTimes.put(warning, new IntPreference(this, "warning_time_" + warning.getKey(), 0).makeProfile().cache());
+		}
+		for (DrivingTone tone : DrivingTone.values()) {
+			beepEnabled.put(tone, new BooleanPreference(this, "beep_" + tone.getKey(), true).makeProfile().cache());
+			beepVolume.put(tone, new IntPreference(this, "beep_volume_" + tone.getKey(), 100).makeProfile().cache());
+		}
+	}
+
+	@NonNull
+	public CommonPreference<Integer> getWarningTimePreference(@NonNull WarningTime warning) {
+		return warningTimes.get(warning);
+	}
+
+	@NonNull
+	public CommonPreference<Boolean> getBeepEnabledPreference(@NonNull DrivingTone tone) {
+		return beepEnabled.get(tone);
+	}
+
+	@NonNull
+	public CommonPreference<Integer> getBeepVolumePreference(@NonNull DrivingTone tone) {
+		return beepVolume.get(tone);
+	}
 
 	public final OsmandPreference<Float> SPEED_LIMIT_EXCEED_KMH =
 			new FloatPreference(this, "speed_limit_exceed", 5f).makeProfile();

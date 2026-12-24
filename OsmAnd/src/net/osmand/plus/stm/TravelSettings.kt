@@ -146,18 +146,4 @@ object TravelSettings {
 		key.startsWith("stm_") -> mode == ApplicationMode.TIMETABLE || mode == ApplicationMode.MIXED
 		else -> mode == ApplicationMode.EBIKE
 	}
-
-	@JvmStatic fun show(ctx: Context, s: OsmandSettings, profile: ApplicationMode? = null) {
-		val builder = AlertDialog.Builder(ctx).setTitle("Navigation settings")
-		val root = LinearLayout(builder.context).apply { orientation = LinearLayout.VERTICAL }
-		for (c in controls) {
-			if (profile != null && (!visibleFor(c.key, profile) || c.key == "mixed_departure" || c.key == "mixed_arrival")) continue
-			val row = Button(builder.context).apply { isAllCaps = false; gravity = Gravity.CENTER }
-			val refresh = Runnable { row.text = c.title + "  ·  " + summary(s,c.key) }
-			refresh.run()
-			row.setOnClickListener { edit(ctx,s,c.key,refresh) }
-			root.addView(row)
-		}
-		builder.setView(ScrollView(builder.context).apply { addView(root) }).setPositiveButton(android.R.string.ok,null).show()
-	}
 }

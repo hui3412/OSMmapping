@@ -17,22 +17,52 @@
 		android:title="@string/driving_tones" />
 
 	<Preference
-		android:key="tone_low"
-		android:layout="@layout/preference_button"
+		android:key="details_beeps"
+		android:layout="@layout/preference_details_row"
 		android:persistent="false"
-		android:title="@string/tone_preview_low" />
+		android:title="@string/beeps_details" />
+
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="beep_low"
+		android:layout="@layout/preference_switch_with_descr"
+		android:summary="@string/beep_low_hint"
+		android:title="@string/beep_low" />
 
 	<Preference
-		android:key="tone_high"
-		android:layout="@layout/preference_button"
+		android:key="beep_volume_low"
+		android:layout="@layout/preference_with_descr"
 		android:persistent="false"
-		android:title="@string/tone_preview_high" />
+		android:title="@string/beep_volume_low" />
+
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="beep_high"
+		android:layout="@layout/preference_switch_with_descr"
+		android:summary="@string/beep_high_hint"
+		android:title="@string/beep_high" />
 
 	<Preference
-		android:key="tone_stop"
-		android:layout="@layout/preference_button"
+		android:key="beep_volume_high"
+		android:layout="@layout/preference_with_descr"
 		android:persistent="false"
-		android:title="@string/tone_preview_stop" />
+		android:title="@string/beep_volume_high" />
+
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="beep_stop"
+		android:layout="@layout/preference_switch_with_descr"
+		android:summary="@string/beep_stop_hint"
+		android:title="@string/beep_stop" />
+
+	<Preference
+		android:key="beep_volume_stop"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/beep_volume_stop" />
+
+	<Preference
+		android:key="speed_beep_repeat"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/beep_repeat" />
 
 	<PreferenceCategory
 		android:key="announce_header"
@@ -176,6 +206,66 @@
 		android:key="arrival_distance_factor"
 		android:layout="@layout/preference_with_descr"
 		android:title="@string/announcement_time_title" />
+
+	<Preference
+		android:key="details_warning_times"
+		android:layout="@layout/preference_details_row"
+		android:persistent="false"
+		android:title="@string/warning_times" />
+
+	<Preference
+		android:key="warning_time_prepare"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/warning_prepare" />
+
+	<Preference
+		android:key="warning_time_turn_in"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/warning_turn_in" />
+
+	<Preference
+		android:key="warning_time_turn_now"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/warning_turn_now" />
+
+	<Preference
+		android:key="warning_time_stop_sign"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/warning_stop" />
+
+	<Preference
+		android:key="warning_time_arrival"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/warning_arrival" />
+
+	<Preference
+		android:key="warning_time_off_route"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/warning_off_route" />
+
+	<Preference
+		android:key="warning_time_point_ahead"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/warning_point_ahead" />
+
+	<Preference
+		android:key="warning_time_point_now"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/warning_point_now" />
+
+	<Preference
+		android:key="warning_times_reset"
+		android:layout="@layout/preference_button"
+		android:persistent="false"
+		android:title="@string/warning_times_reset" />
 
 	<Preference
 		android:key="options_divider"

@@ -11,6 +11,7 @@ import net.osmand.Location;
 import net.osmand.plus.OsmAndLocationProvider;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.routing.WarningTime;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.voice.CommandPlayer;
@@ -46,20 +47,22 @@ public class AnnounceTimeDistances {
 
 	private final int PREPARE_LONG_DISTANCE;
 	private int PREPARE_LONG_DISTANCE_END;
-	private final int PREPARE_DISTANCE;
+	private int PREPARE_DISTANCE;
 	private int PREPARE_DISTANCE_END;
-	private final int TURN_IN_DISTANCE;
-	private final int TURN_IN_DISTANCE_END;
+	private int TURN_IN_DISTANCE;
+	private int TURN_IN_DISTANCE_END;
 	private int TURN_NOW_DISTANCE;
 	private int LONG_PNT_ANNOUNCE_RADIUS;
 	private int SHORT_PNT_ANNOUNCE_RADIUS;
 	private int LONG_ALARM_ANNOUNCE_RADIUS;
 	private int SHORT_ALARM_ANNOUNCE_RADIUS;
+	private float STOP_SIGN_SECONDS;
+	private final OsmandSettings settings;
 	OsmAndLocationProvider locationProvider;
 
 	public AnnounceTimeDistances(ApplicationMode appMode, OsmandApplication app) {
 		this.appMode = appMode;
-		OsmandSettings settings = app.getSettings();
+		settings = app.getSettings();
 		locationProvider = app.getLocationProvider();
 		if (appMode.isDerivedRoutingFrom(ApplicationMode.CAR)) {
 			// keep it as minimum 30 km/h for voice announcement
@@ -79,23 +82,6 @@ public class AnnounceTimeDistances {
 			PREPARE_LONG_DISTANCE_END = PREPARE_LONG_DISTANCE * 2;
 		}
 
-		// 115 s: car 1438 m (45 s @ 120 km/h), bicycle 319 m (46 s @ 25 km/h), pedestrian 128 m
-		PREPARE_DISTANCE = (int) (DEFAULT_SPEED * 115);
-		// 90  s: car 1136 m, bicycle 250 m (36 s @ 25 km/h)
-		PREPARE_DISTANCE_END = (int) (DEFAULT_SPEED * 90);
-
-		// 22 s: car 275 m, bicycle 61 m, pedestrian 24 m
-		TURN_IN_DISTANCE = (int) (DEFAULT_SPEED * 22);
-		// 15 s: car 189 m, bicycle 42 m, pedestrian 17 m
-		TURN_IN_DISTANCE_END = (int) (DEFAULT_SPEED * 15);
-
-		// Do not play prepare: for pedestrian and slow transport
-		// same check as speed < 150/(90-22) m/s = 2.2 m/s = 8 km/h
-		// if (DEFAULT_SPEED < 2.3) {
-		if (PREPARE_DISTANCE_END - TURN_IN_DISTANCE < 150) {
-			PREPARE_DISTANCE_END = PREPARE_DISTANCE * 2;
-		}
-
 		setArrivalDistances(settings.ARRIVAL_DISTANCE_FACTOR.getModeValue(appMode));
 
 		// Trigger close prompts earlier to allow BT SCO link being established, or when VOICE_PROMPT_DELAY is set >0 for the other stream types
@@ -110,23 +96,93 @@ public class AnnounceTimeDistances {
 	public void setArrivalDistances(float arrivalDistanceFactor) {
 		arrivalDistanceFactor = Math.max(arrivalDistanceFactor, 0.1f);
 
+		// The first two turn prompts keep their times unless the general setting or their own one is changed
+		// 115 s: car 1438 m (45 s @ 120 km/h), bicycle 319 m (46 s @ 25 km/h), pedestrian 128 m
+		PREPARE_DISTANCE = getLeadDistance(WarningTime.PREPARE, DEFAULT_SPEED * 115 * arrivalDistanceFactor);
+		// 22 s: car 275 m, bicycle 61 m, pedestrian 24 m
+		TURN_IN_DISTANCE = getLeadDistance(WarningTime.TURN_IN, DEFAULT_SPEED * 22 * arrivalDistanceFactor);
+		PREPARE_DISTANCE = Math.max(PREPARE_DISTANCE, TURN_IN_DISTANCE);
+		// 90 s: car 1136 m, bicycle 250 m (36 s @ 25 km/h)
+		PREPARE_DISTANCE_END = PREPARE_DISTANCE * 90 / 115;
+		// 15 s: car 189 m, bicycle 42 m, pedestrian 17 m
+		TURN_IN_DISTANCE_END = TURN_IN_DISTANCE * 15 / 22;
+
+		// Do not play prepare: for pedestrian and slow transport
+		// same check as speed < 150/(90-22) m/s = 2.2 m/s = 8 km/h
+		if (WarningTime.PREPARE.isOff(settings, appMode)
+				|| getCustomSeconds(WarningTime.PREPARE) == 0 && DEFAULT_SPEED * (90 - 22) < 150) {
+			PREPARE_DISTANCE_END = PREPARE_DISTANCE * 2;
+		}
+		// The stop sign prompt scales with the current speed: 6 s ahead
+		int stopSeconds = getCustomSeconds(WarningTime.STOP_SIGN);
+		STOP_SIGN_SECONDS = stopSeconds > 0 ? stopSeconds : 6 * arrivalDistanceFactor;
+
 		// TURN_NOW lead time heuristically: Math.min(Math.sqrt(DEFAULT_SPEED * 3.6), 8)
 		// car: 6.7 s * 45 km/h = 83 m, bicycle 3.2s * 10 km/h = 8 m -> 12 m,
 		// pedestrian 2 s * 4 km/h = 2 m -> 12 m, 1 km/h - 1 s (all floored by POSITIONING_TOLERANCE)
 		TURN_NOW_DISTANCE = (int) (Math.max(POSITIONING_TOLERANCE, 
 				DEFAULT_SPEED * (float) Math.min(Math.sqrt(DEFAULT_SPEED * 3.6), 8)) * arrivalDistanceFactor);
+		TURN_NOW_DISTANCE = getLeadDistance(WarningTime.TURN_NOW, TURN_NOW_DISTANCE);
 
 		// 5 s: car 63 m, bicycle 14 m, pedestrian 6 m -> 12 m (floored by POSITIONING_TOLERANCE)
 		ARRIVAL_DISTANCE = (int) (Math.max(POSITIONING_TOLERANCE, DEFAULT_SPEED * 5.) * arrivalDistanceFactor);
+		ARRIVAL_DISTANCE = getLeadDistance(WarningTime.ARRIVAL, ARRIVAL_DISTANCE);
 
 		// 20 s: car 250 m, bicycle 56 m, pedestrian 22 m
 		OFF_ROUTE_DISTANCE = DEFAULT_SPEED * 20 * (2.0f - arrivalDistanceFactor); // 20 seconds
+		OFF_ROUTE_DISTANCE = getLeadDistance(WarningTime.OFF_ROUTE, OFF_ROUTE_DISTANCE);
 
 		// assume for backward compatibility speed - 10 m/s
 		SHORT_ALARM_ANNOUNCE_RADIUS = (int) (7 * DEFAULT_SPEED * arrivalDistanceFactor); // 70 m
 		LONG_ALARM_ANNOUNCE_RADIUS = (int) (12 * DEFAULT_SPEED * arrivalDistanceFactor); // 120 m
 		SHORT_PNT_ANNOUNCE_RADIUS = (int) (15 * DEFAULT_SPEED * arrivalDistanceFactor); // 150 m
 		LONG_PNT_ANNOUNCE_RADIUS = (int) (60 * DEFAULT_SPEED * arrivalDistanceFactor); // 600 m
+		SHORT_PNT_ANNOUNCE_RADIUS = getLeadDistance(WarningTime.POINT_NOW, SHORT_PNT_ANNOUNCE_RADIUS);
+		LONG_PNT_ANNOUNCE_RADIUS = getLeadDistance(WarningTime.POINT_AHEAD, LONG_PNT_ANNOUNCE_RADIUS);
+	}
+
+	private int getCustomSeconds(@NonNull WarningTime warning) {
+		return warning.custom(settings, appMode);
+	}
+
+	/** Distance for a warning's own time, or the automatic distance when it has none. */
+	private int getLeadDistance(@NonNull WarningTime warning, float automatic) {
+		int seconds = getCustomSeconds(warning);
+		return seconds > 0 ? (int) Math.max(POSITIONING_TOLERANCE, DEFAULT_SPEED * seconds) : (int) automatic;
+	}
+
+	public float getDefaultSpeed() {
+		return DEFAULT_SPEED;
+	}
+
+	public float getStopSignSeconds() {
+		return STOP_SIGN_SECONDS;
+	}
+
+	/** False when a prompt is never played at this profile's speed. */
+	public boolean isUsed(@NonNull WarningTime warning) {
+		return !warning.isOff(settings, appMode)
+				&& (warning != WarningTime.PREPARE || PREPARE_DISTANCE_END <= PREPARE_DISTANCE);
+	}
+
+	/** True when a second turn comes so soon that both are announced together. Always 15 s, whatever the prompt times are. */
+	public boolean isFollowingTurnClose(float currentSpeed, double dist) {
+		return isDistanceLess(currentSpeed, dist, DEFAULT_SPEED * 15);
+	}
+
+	/** Seconds before the event at the profile's usual speed. */
+	public int getSeconds(@NonNull WarningTime warning) {
+		float distance = switch (warning) {
+			case PREPARE -> PREPARE_DISTANCE;
+			case TURN_IN -> TURN_IN_DISTANCE;
+			case TURN_NOW -> TURN_NOW_DISTANCE;
+			case ARRIVAL -> ARRIVAL_DISTANCE;
+			case OFF_ROUTE -> OFF_ROUTE_DISTANCE;
+			case STOP_SIGN -> STOP_SIGN_SECONDS * DEFAULT_SPEED;
+			case POINT_AHEAD -> LONG_PNT_ANNOUNCE_RADIUS;
+			case POINT_NOW -> SHORT_PNT_ANNOUNCE_RADIUS;
+		};
+		return Math.max(1, Math.round(distance / DEFAULT_SPEED));
 	}
 
 	public int getImminentTurnStatus(float dist, Location loc) {

@@ -230,6 +230,10 @@ public class VoiceRouter {
 		return nextRouteDirection;
 	}
 
+	public float getStopSignSeconds() {
+		return atd.getStopSignSeconds();
+	}
+
 	public float getArrivalDistance() {
 		return atd.getArrivalDistance();
 	}
@@ -491,14 +495,14 @@ public class VoiceRouter {
 		// Note: getNextRouteDirectionInfoAfter(nextInfo, x, y).distanceTo is distance from nextInfo, not from current position!
 		// STATUS_TURN = "Turn (now)"
 		if ((repeat || statusNotPassed(STATUS_TURN)) && atd.isTurnStateActive(speed, dist, STATE_TURN_NOW)) {
-			if (nextNextInfo != null && !atd.isTurnStateNotPassed(0, nextNextInfo.distanceTo, STATE_TURN_IN)) {
+			if (nextNextInfo != null && atd.isFollowingTurnClose(0, nextNextInfo.distanceTo)) {
 				playMakeTurn(currentSegment, next, nextNextInfo);
 			} else {
 				playMakeTurn(currentSegment, next, null);
 			}
 			if (!next.getTurnType().goAhead() && isTargetPoint(nextNextInfo) && nextNextInfo != null) {
 				// !goAhead() avoids isolated "and arrive.." prompt, as goAhead() is not pronounced
-				if (!atd.isTurnStateNotPassed(0, nextNextInfo.distanceTo, STATE_TURN_IN)) {
+				if (atd.isFollowingTurnClose(0, nextNextInfo.distanceTo)) {
 					// Issue #2865: Ensure a distance associated with the destination arrival is always announced, either here, or in subsequent "Turn in" prompt
 					// Distance fon non-straights already announced in "Turn (now)"'s nextnext  code above
 					if ((nextNextInfo != null) && (nextNextInfo.directionInfo != null) && nextNextInfo.directionInfo.getTurnType().goAhead()) {
@@ -506,7 +510,7 @@ public class VoiceRouter {
 						playGoAhead(nextNextInfo.distanceTo, next, new StreetName());
 					}
 					playAndArriveAtDestination(nextNextInfo);
-				} else if (!atd.isTurnStateNotPassed(0, nextNextInfo.distanceTo / 1.2f, STATE_TURN_IN)) {
+				} else if (atd.isFollowingTurnClose(0, nextNextInfo.distanceTo / 1.2f)) {
 					// 1.2 is safety margin should the subsequent "Turn in" prompt not fit in amy more
 					playThen();
 					playGoAhead(nextNextInfo.distanceTo, next, new StreetName());
@@ -517,9 +521,9 @@ public class VoiceRouter {
 
 		// STATUS_TURN_IN = "Turn in ..."
 		} else if ((repeat || statusNotPassed(STATUS_TURN_IN)) && atd.isTurnStateActive(speed, dist, STATE_TURN_IN)) {
-			if (repeat || atd.isTurnStateNotPassed(0, dist, STATE_TURN_IN)) {
+			if (repeat || (atd.isUsed(WarningTime.TURN_IN) && atd.isTurnStateNotPassed(0, dist, STATE_TURN_IN))) {
 				if (nextNextInfo != null && (atd.isTurnStateActive(speed, nextNextInfo.distanceTo, STATE_TURN_NOW)
-						|| !atd.isTurnStateNotPassed(speed, nextNextInfo.distanceTo, STATE_TURN_IN))) {
+						|| atd.isFollowingTurnClose(speed, nextNextInfo.distanceTo))) {
 					playMakeTurnIn(currentSegment, next, atd.calcDistanceWithoutDelay(speed, dist), nextNextInfo.directionInfo);
 				} else {
 					playMakeTurnIn(currentSegment, next, atd.calcDistanceWithoutDelay(speed, dist), null);
@@ -561,12 +565,12 @@ public class VoiceRouter {
 			if (statusNotPassed(STATUS_TURN_IN) && !preparedIn) {
 				preparedIn = true;
 				boolean linked = nextNextInfo != null && (atd.isTurnStateActive(speed, nextNextInfo.distanceTo, STATE_TURN_NOW)
-						|| !atd.isTurnStateNotPassed(speed, nextNextInfo.distanceTo, STATE_TURN_IN));
+						|| atd.isFollowingTurnClose(speed, nextNextInfo.distanceTo));
 				buildTurnIn(currentSegment, next, atd.predictedTurnInDistance(speed),
 						linked ? nextNextInfo.directionInfo : null, kokoro);
 			} else if (!statusNotPassed(STATUS_TURN_IN) && statusNotPassed(STATUS_TURN) && !preparedNow) {
 				preparedNow = true;
-				boolean linked = nextNextInfo != null && !atd.isTurnStateNotPassed(0, nextNextInfo.distanceTo, STATE_TURN_IN);
+				boolean linked = nextNextInfo != null && atd.isFollowingTurnClose(0, nextNextInfo.distanceTo);
 				buildTurn(currentSegment, next, linked ? nextNextInfo : null, kokoro);
 			}
 		}

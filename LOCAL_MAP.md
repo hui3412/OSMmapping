@@ -45,6 +45,12 @@ How the map itself is drawn has been left alone so far.
   `SettingsCards.kt` turns *every* preference screen into rounded cards using the dividers and categories already in
   its XML. Rows that open a page use `@layout/preference_page_row`. `SettingsSearch.kt` finds settings by reading the
   screens' XML: add a new screen to its `screens` list. `TravelSettingsFragment.kt` holds transit, mixed and e-bike options.
+- **Detailed options:** the owner wants very fine control, but not in view at first. Put detailed rows right after the
+  setting they belong to, under a row with a `details_…` key and `@layout/preference_details_row`
+  (`settings/fragments/SettingsDetails.kt`). It opens in place. Examples: the time of each warning and each beep's
+  switch and volume (`settings/fragments/voice/WarningDetails.kt`, `routing/WarningTime.kt`).
+- **Words:** short and plain. No technical notes, data dates or disclaimers on everyday screens; those go under a details
+  row in Settings. The timetable mode is called "Public".
 - **Place page:** `mapcontextmenu/MapContextMenuFragment.java`. One action row: Directions, Save, Marker, Share, More.
 - **Route screen:** `routepreparationmenu/MapRouteInfoMenu.java` with styling in `RouteScreenStyle.java`. Default travel
   modes are Car, E-bike, Bus with timetable, Walking, Biking and Mixed, set once by `RouteIconOrder.applyDefaults()`.

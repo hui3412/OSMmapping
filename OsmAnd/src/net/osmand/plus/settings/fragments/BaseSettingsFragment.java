@@ -103,6 +103,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 	protected OsmAndAppCustomization appCustomization;
 
 	private SettingsScreenType currentScreenType;
+	private final SettingsDetails settingsDetails = new SettingsDetails();
 
 	private int statusBarColor = -1;
 	private boolean wasDrawerDisabled;
@@ -140,6 +141,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 				if (prefManager.setPreferences(preferenceScreen)) {
 					setupPreferences();
 					registerPreferences(preferenceScreen);
+					settingsDetails.collapse(preferenceScreen);
 				}
 			} else {
 				updateAllSettings();
@@ -168,6 +170,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 		InsetsUtils.processInsets(this, view, null);
 		String scrollKey = savedInstanceState == null && getArguments() != null ? getArguments().getString(SCROLL_TO_KEY) : null;
 		if (scrollKey != null && findPreference(scrollKey) != null) {
+			settingsDetails.reveal(requirePreference(scrollKey));
 			scrollToPreference(scrollKey);
 			getArguments().remove(SCROLL_TO_KEY);
 		}
@@ -618,6 +621,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 			}
 			setupPreferences();
 			registerPreferences(getPreferenceScreen());
+			settingsDetails.collapse(getPreferenceScreen());
 		}
 	}
 
@@ -756,6 +760,9 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 			preference.setOnPreferenceClickListener(this);
 
 			String prefId = preference.getKey();
+			if (prefId != null && prefId.startsWith("details_")) {
+				preference.setOnPreferenceClickListener(settingsDetails::click);
+			}
 			if (!Algorithms.isEmpty(prefId)) {
 				boolean featureEnabled = appCustomization.isFeatureEnabled(SETTINGS_ID + prefId);
 				preference.setVisible(featureEnabled && preference.isVisible());

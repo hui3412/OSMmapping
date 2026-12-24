@@ -3,7 +3,6 @@ package net.osmand.plus.settings.fragments.voice;
 import static net.osmand.plus.utils.UiUtilities.CompoundButtonType.TOOLBAR;
 
 import android.graphics.drawable.ColorDrawable;
-import android.media.MediaPlayer;
 import android.media.AudioManager;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -37,9 +36,9 @@ import net.osmand.plus.utils.UiUtilities;
 
 public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 
-	private static final String[] TONE_KEYS = {"driving_tones", "tone_low", "tone_high", "tone_stop"};
-
 	public static final String TAG = VoiceAnnouncesFragment.class.getSimpleName();
+
+	private final WarningDetails warningDetails = new WarningDetails(this);
 
 	private final StateChangedListener<Boolean> voiceMuteListener = change -> app.runInUIThread(() -> {
 		updateToolbarSwitch();
@@ -55,6 +54,7 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 	@Override
 	public void onStop() {
 		settings.VOICE_MUTE.removeListener(voiceMuteListener);
+		warningDetails.stopSound();
 		super.onStop();
 	}
 
@@ -128,8 +128,9 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 		}
 		setupSpeedLimitExceedPref();
 		setupTurnByTurnDirections();
+		warningDetails.setup();
 		if (!getSelectedAppMode().supportsDrivingAlerts()) {
-			for (String key : new String[]{"driving_tones", "tone_low", "tone_high", "tone_stop", "speak_traffic_warnings", "speed_limit_header",
+			for (String key : new String[]{"driving_tones", "speak_traffic_warnings", "speed_limit_header",
 					"speak_speed_limit", "speed_limit_exceed", "speed_limit_divider"}) {
 				Preference pref = findPreference(key);
 				if (pref != null) pref.setVisible(false);
@@ -137,35 +138,11 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 		}
 	}
 
-	/** The tones play without the voice, so their settings stay usable while the voice is off. */
+	/** Beeps and warning times can be set up while the voice is off. Neither is heard until it is on again. */
 	@Override
 	protected void enableDisablePreferences(boolean enable) {
 		super.enableDisablePreferences(enable);
-		for (String key : TONE_KEYS) {
-			Preference preference = findPreference(key);
-			if (preference != null) {
-				preference.setEnabled(true);
-			}
-		}
-	}
-
-	private boolean playTone(@Nullable String key) {
-		int sound;
-		if ("tone_low".equals(key)) {
-			sound = R.raw.alert_low;
-		} else if ("tone_high".equals(key)) {
-			sound = R.raw.alert_high;
-		} else if ("tone_stop".equals(key)) {
-			sound = R.raw.alert_stop;
-		} else {
-			return false;
-		}
-		MediaPlayer player = MediaPlayer.create(requireContext(), sound);
-		if (player != null) {
-			player.setOnCompletionListener(MediaPlayer::release);
-			player.start();
-		}
-		return true;
+		warningDetails.enableAll();
 	}
 
 	private void setupTurnByTurnDirections() {
@@ -260,7 +237,7 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 	@Override
 	public boolean onPreferenceChange(Preference preference, Object newValue) {
 		String prefId = preference.getKey();
-		if (playTone(prefId)) {
+		if (warningDetails.click(preference)) {
 			return true;
 		}
 		ApplicationMode selectedMode = getSelectedAppMode();
@@ -322,7 +299,11 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 
 	@Override
 	public void onPreferenceChanged(@NonNull String prefId) {
-		// No camera announcement settings in this profile editor.
+		// The general timing also moves the warnings that have no time of their own
+		if (settings.ARRIVAL_DISTANCE_FACTOR.getId().equals(prefId)) {
+			app.getRoutingHelper().getVoiceRouter().updateAppMode();
+		}
+		warningDetails.setup();
 	}
 
 	@Override

@@ -47,9 +47,9 @@ class ScheduledLeg(val board: Int, val arrival: Int, val waiting: Int, val nextD
 	val exitBuffer: Int get() = if (exitMode == AccessMode.WALK) 0 else (finish - arrival - finalWalk).coerceAtLeast(0)
 	fun boardingText(): String {
 		val following = nextDeparture?.let { "  ·  Next ${if (it.second) "≈" else ""}${StmPlanner.clock(it.first)} (+${StmPlanner.duration(it.first-board)})" }
-			?: "  ·  No later match in search window"
+			?: ""
 		val wait = if (waiting > 0) "◷ ${StmPlanner.duration(waiting)}  ·  " else ""
-		return (if (estimated) "Weekly estimate · " else "") + "${wait}Board ${StmPlanner.clock(board)}$following"
+		return (if (estimated) "≈ " else "") + "${wait}Board ${StmPlanner.clock(board)}$following"
 	}
 }
 
@@ -59,11 +59,12 @@ class ScheduledResult(cfg: TransportRoutingConfiguration, val leave: Int, val fi
 	override fun getWalkTime() = getSegments().sumOf { it.walkTime } + (getSegments().last() as ScheduledLeg).finalWalk
 	override fun getTravelTime() = finish - leave - getWalkTime()
 	override fun getChangeTime(current: TransportRouteResultSegment, next: TransportRouteResultSegment?) = 0
-	fun sourceLabel(): String {
-		val names = getSegments().filter { (it as ScheduledLeg).estimated }.map { it.route.getOperator() }.distinct()
-		val source = if (names.isEmpty()) "Scheduled" else "Weekly estimate · " + names.joinToString(", ")
-		return if (alternative) "Alternative · $source" else source
-	}
+	/** Only what is out of the ordinary: another day, an alternative, or an estimated timetable. */
+	fun note(): String = listOfNotNull(
+		StmPlanner.dayLabel(day).takeIf { it != "Today" },
+		"Alternative".takeIf { alternative },
+		"≈ Typical week".takeIf { getSegments().any { segment -> (segment as ScheduledLeg).estimated } }
+	).joinToString(" · ")
 	fun summary(): String {
 		val extra = if (home >= 60) "  ·  Leave in ${StmPlanner.duration(home)}" else ""
 		return "${StmPlanner.clock(leave)} → ${StmPlanner.clock(finish)}  ·  ${StmPlanner.duration(finish-leave)}$extra"
@@ -73,17 +74,26 @@ class ScheduledResult(cfg: TransportRoutingConfiguration, val leave: Int, val fi
 object StmPlanner {
 	private val zone = ZoneId.of("America/Toronto")
 	private enum class Timing(val label: String) {
-		LEAVE("Leave by"), ARRIVE("Arrive by"), DAILY("Most efficient")
+		LEAVE("Leave"), ARRIVE("Arrive by"), DAILY("Best of the day")
 	}
 	private data class Search(val date: LocalDate, val seconds: Int, val mode: Timing, val live: Boolean) {
 		val efficient get() = mode == Timing.DAILY
 	}
 	@Volatile private var selected: Search? = null
 	@JvmStatic fun searchLabel(): String {
-		val query = selected ?: return "Leave now · Current time"
-		if (query.live) return if (query.mode == Timing.ARRIVE) "Arrive by · Current time" else "Leave now · Current time"
-		return if (query.efficient) "Most efficient · ${query.date}"
-		else "${query.mode.label} ${clock(query.seconds)} · ${query.date}"
+		val query = selected ?: return "Leave now"
+		if (query.live) return if (query.mode == Timing.ARRIVE) "Arrive by now" else "Leave now"
+		return if (query.efficient) "${query.mode.label} · ${dayLabel(query.date)}"
+		else "${query.mode.label} ${clock(query.seconds)} · ${dayLabel(query.date)}"
+	}
+
+	fun dayLabel(day: LocalDate): String {
+		val today = LocalDate.now(zone)
+		return when (day) {
+			today -> "Today"
+			today.plusDays(1) -> "Tomorrow"
+			else -> day.format(java.time.format.DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))
+		}
 	}
 
 	fun settingChanged(app: OsmandApplication, key: String) {
@@ -177,8 +187,9 @@ object StmPlanner {
 
 	@JvmStatic @JvmOverloads fun show(activity: MapActivity, mixed: Boolean = false) {
 		val app = activity.application as OsmandApplication
-		val builder = AlertDialog.Builder(activity).setTitle(if (mixed) "Mixed transport" else "Public transport with timetables")
-		val ctx = builder.context
+		val night = app.daynightHelper.isNightMode(net.osmand.plus.settings.enums.ThemeUsageContext.OVER_MAP)
+		val ctx = net.osmand.plus.utils.UiUtilities.getThemedContext(activity, night)
+		val builder = AlertDialog.Builder(ctx).setTitle(if (mixed) "Mixed transport" else "Public transport")
 		val now = ZonedDateTime.now(zone)
 		val saved = selected
 		val manual = saved?.takeUnless { it.live }
@@ -189,7 +200,23 @@ object StmPlanner {
 			orientation = LinearLayout.VERTICAL
 			setPadding(pad,pad/2,pad,pad)
 		}
-		fun button(value: String) = Button(ctx).apply { text = value; isAllCaps = false }
+		// Plain rows: a grey name on the left, the value on the right
+		fun row(name: String): Pair<LinearLayout, TextView> {
+			val value = TextView(ctx).apply {
+				textSize = 17f
+				setTextColor(net.osmand.plus.utils.ColorUtilities.getActiveColor(ctx, night))
+			}
+			return LinearLayout(ctx).apply {
+				gravity = android.view.Gravity.CENTER_VERTICAL
+				minimumHeight = pad * 8 / 3
+				val ripple = android.util.TypedValue()
+				ctx.theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
+				setBackgroundResource(ripple.resourceId)
+				addView(TextView(ctx).apply { text = name; textSize = 17f },
+					LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+				addView(value)
+			} to value
+		}
 		val choices = RadioGroup(ctx)
 		val modes = Timing.entries.associateWith { mode ->
 			RadioButton(ctx).apply {
@@ -201,17 +228,21 @@ object StmPlanner {
 		choices.check(modes.getValue(saved?.mode ?: Timing.LEAVE).id)
 		fun timing() = modes.entries.first { it.value.isChecked }.key
 		val live = androidx.appcompat.widget.SwitchCompat(ctx).apply {
-			text = "Current time"
+			text = "Now"
+			textSize = 17f
+			minHeight = pad * 8 / 3
 			isChecked = manual == null
 		}
-		val date = button("")
-		val time = button("")
+		val (date, dateValue) = row("Date")
+		val (time, timeValue) = row("Time")
 		fun refresh() {
-			date.text = "Date · $day"
-			time.text = "Time · " + clock(seconds)
-			val visible = if (timing() == Timing.DAILY) android.view.View.GONE else android.view.View.VISIBLE
-			time.visibility = visible
-			live.visibility = visible
+			dateValue.text = dayLabel(day)
+			timeValue.text = clock(seconds)
+			val daily = timing() == Timing.DAILY
+			fun shown(visible: Boolean) = if (visible) android.view.View.VISIBLE else android.view.View.GONE
+			live.visibility = shown(!daily)
+			date.visibility = shown(daily || !live.isChecked)
+			time.visibility = shown(!daily && !live.isChecked)
 		}
 		val profile = if (mixed) ApplicationMode.MIXED else ApplicationMode.TIMETABLE
 		fun applySearch() {
@@ -238,8 +269,8 @@ object StmPlanner {
 				val current = ZonedDateTime.now(zone)
 				day = current.toLocalDate()
 				seconds = current.toLocalTime().toSecondOfDay()
-				refresh()
 			}
+			refresh()
 			applySearch()
 		}
 		refresh()
@@ -248,23 +279,14 @@ object StmPlanner {
 		root.addView(date)
 		root.addView(time)
 		if (mixed) {
-			for ((label,key) in listOf("Departure" to "mixed_departure", "Arrival" to "mixed_arrival")) {
-				val choice = button("")
-				val refresh = Runnable { choice.text = "$label · " + TravelSettings.summary(app.settings,key) }
+			for ((label,key) in listOf("To the first stop" to "mixed_departure", "From the last stop" to "mixed_arrival")) {
+				val (choice, value) = row(label)
+				val refresh = Runnable { value.text = TravelSettings.summary(app.settings,key) }
 				refresh.run()
 				choice.setOnClickListener { TravelSettings.edit(ctx,app.settings,key,refresh) }
 				root.addView(choice)
 			}
-			root.addView(TextView(ctx).apply {
-				text = "Top picks balance total time and vehicle time. Alternatives include shorter rides and rides up to 25 min. Walk between stops. Bike 16 km/h · Car 30 km/h · E-bike uses your speed setting. Times and distances are estimates. Check street access and allow time for pickup or parking."
-			})
 		}
-		root.addView(button("Navigation settings").apply {
-			setOnClickListener { TravelSettings.show(ctx, app.settings, profile) }
-		})
-		root.addView(TextView(ctx).apply {
-			text = "Montréal time · Arrive by prioritizes the latest departure that meets your deadline. (−1) means the previous day. Walking times are estimates.\n\nPublished dates · no live delays\nSTM buses and métro · Oct 26, 2026 – Mar 21, 2027\nREM through Dec 31, 2026\nexo trains through Jan 3, 2027\nAfter expiry, each network repeats a typical matching weekday. Weekly estimates (≈) may miss holidays, closures and service changes."
-		})
 		date.setOnClickListener {
 			DatePickerDialog(activity, { _, y, m, d ->
 				day = LocalDate.of(y,m+1,d)
@@ -282,6 +304,10 @@ object StmPlanner {
 			},seconds/3600,seconds/60%60,true).show()
 		}
 		builder.setView(ScrollView(ctx).apply { addView(root) })
+			.setNeutralButton("More options") { _, _ ->
+				net.osmand.plus.settings.fragments.BaseSettingsFragment.showInstance(activity,
+					net.osmand.plus.settings.fragments.SettingsScreenType.TRAVEL_SETTINGS)
+			}
 			.setPositiveButton("Done") { _, _ ->
 				if (app.routingHelper.appMode != profile) applySearch()
 				if (app.targetPointsHelper.pointToNavigate == null) {

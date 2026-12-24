@@ -159,7 +159,7 @@ public class WaypointHelper {
 			return;
 		}
 		if (speakStop && road != null) {
-			AlarmInfo sign = drivingStopSigns.nextAlarm(road, location);
+			AlarmInfo sign = drivingStopSigns.nextAlarm(road, location, voiceRouter.getStopSignSeconds());
 			if (sign != null) {
 				voiceRouter.announceAlarm(sign, location.getSpeed());
 			}
