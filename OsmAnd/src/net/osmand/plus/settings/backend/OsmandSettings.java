@@ -1009,6 +1009,8 @@ public class OsmandSettings {
 
 	public final CommonPreference<Boolean> SHOW_CARD_TO_CHOOSE_DRAWER = new BooleanPreference(this, "show_card_to_choose_drawer", false).makeGlobal();
 	public final CommonPreference<Boolean> SHOW_DASHBOARD_ON_START = new BooleanPreference(this, "should_show_dashboard_on_start", false).makeGlobal().makeShared();
+	/** OsmAnd sale banners and "free backup" cards. */
+	public final CommonPreference<Boolean> SHOW_OSMAND_OFFERS = new BooleanPreference(this, "show_osmand_offers", false).makeGlobal().makeShared();
 	public final CommonPreference<Boolean> MAP_SEARCH_PANEL = new BooleanPreference(this, "map_search_panel", true).makeGlobal().makeShared();
 	public final CommonPreference<Boolean> SHOW_DASHBOARD_ON_MAP_SCREEN = new BooleanPreference(this, "show_dashboard_on_map_screen", false).makeGlobal().makeShared();
 	public final CommonPreference<Boolean> SHOW_OSMAND_WELCOME_SCREEN = new BooleanPreference(this, "show_osmand_welcome_screen", true).makeGlobal();

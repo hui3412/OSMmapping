@@ -2,7 +2,6 @@ package net.osmand.plus.activities.actions;
 
 import android.app.Activity;
 import android.content.Context;
-import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -11,6 +10,7 @@ import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.LinearLayout.LayoutParams;
+import android.widget.TextView;
 
 import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
@@ -18,10 +18,13 @@ import androidx.core.content.ContextCompat;
 
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.profiles.RouteIconOrder;
+import net.osmand.plus.routepreparationmenu.RouteScreenStyle;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.enums.ThemeUsageContext;
 import net.osmand.plus.utils.AndroidUtils;
+import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.UiUtilities;
 
 import java.util.ArrayList;
@@ -142,26 +145,22 @@ public class AppModeDialog {
 			View tb = buttons[i];
 			ApplicationMode mode = visible.get(i);
 			boolean checked = selected.contains(mode);
-			ImageView iv = tb.findViewById(R.id.app_mode_icon);
-			ImageView selection = tb.findViewById(R.id.selection);
-			Drawable drawable = ctx.getUIUtilities().getPaintedIcon(mode.getIconRes(), mode.getProfileColor(nightMode));
+			int profileColor = mode.getProfileColor(nightMode);
+			int contentColor = checked ? ColorUtilities.getContrastColor(ctx, profileColor, false) : profileColor;
+
+			View selection = tb.findViewById(R.id.selection);
 			if (checked) {
-				iv.setImageDrawable(drawable);
-				iv.setContentDescription(String.format("%s %s", mode.toHumanString(), ctx.getString(R.string.item_checked)));
-				selection.setImageDrawable(ctx.getDrawable(R.drawable.btn_checked_border_light));
-				AndroidUtils.setBackground(ctx, selection, nightMode, R.drawable.ripple_light, R.drawable.ripple_light);
+				selection.setBackground(RouteScreenStyle.rounded(ctx, profileColor, 14));
 			} else {
-				if (useMapTheme) {
-					Drawable active = ctx.getUIUtilities().getPaintedIcon(mode.getIconRes(), mode.getProfileColor(nightMode));
-					drawable = AndroidUtils.createPressedStateListDrawable(drawable, active);
-					iv.setImageDrawable(drawable);
-					selection.setImageDrawable(ctx.getDrawable(R.drawable.btn_border_pressed_light));
-					AndroidUtils.setBackground(ctx, selection, nightMode, R.drawable.ripple_light, R.drawable.ripple_light);
-				} else {
-					iv.setImageDrawable(ctx.getUIUtilities().getPaintedIcon(mode.getIconRes(), mode.getProfileColor(nightMode)));
-				}
-				iv.setContentDescription(String.format("%s %s", mode.toHumanString(), ctx.getString(R.string.item_unchecked)));
+				AndroidUtils.setBackground(ctx, selection, nightMode, R.drawable.ripple_rounded_light, R.drawable.ripple_rounded_dark);
 			}
+			ImageView iv = tb.findViewById(R.id.app_mode_icon);
+			iv.setImageDrawable(ctx.getUIUtilities().getPaintedIcon(mode.getIconRes(), contentColor));
+			TextView title = tb.findViewById(R.id.app_mode_title);
+			title.setText(RouteIconOrder.getTabTitle(ctx, mode));
+			title.setTextColor(checked ? contentColor : ColorUtilities.getSecondaryTextColor(ctx, nightMode));
+			// Read out as "selected", the name comes from the accessibility delegate of the tab
+			tb.setSelected(checked);
 			tb.setOnClickListener(v -> {
 				boolean isChecked = !checked;
 				if (singleChoice) {

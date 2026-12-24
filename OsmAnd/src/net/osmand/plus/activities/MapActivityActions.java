@@ -425,11 +425,11 @@ public class MapActivityActions extends MapActions {
 				}));
 
 		adapter.addItem(new ContextMenuItem(AdditionalFeatures.ID)
-				.setTitleId(R.string.additional_features, activity)
+				.setTitleId(R.string.settings_voice, activity)
 				.setIcon(R.drawable.ic_action_volume_up)
 				.setListener((uiAdapter, view, item, isChecked) -> {
 					activity.closeDrawer();
-					AdditionalFeatures.show(activity);
+					BaseSettingsFragment.showInstance(activity, SettingsScreenType.VOICE_ANNOUNCES, settings.getApplicationMode());
 					return true;
 				}));
 

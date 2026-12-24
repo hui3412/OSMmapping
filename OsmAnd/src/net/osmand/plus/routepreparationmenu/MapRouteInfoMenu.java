@@ -487,34 +487,60 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 			fragmentRef.get().setBottomShadowVisible(visible);
 	}
 
+	/**
+	 * Height of the travel mode tabs: an icon above a label that follows the font size.
+	 */
+	public static int getModesRowHeight(@NonNull Context context) {
+		return AndroidUtils.dpToPx(context, 44) + Math.round(AndroidUtils.spToPx(context, 12) * 1.5f);
+	}
+
 	public void build(LinearLayout rootView) {
 		rootView.removeAllViews();
 		MapActivity activity = getMapActivity();
 		ApplicationMode profile = activity == null ? null : activity.getApp().getRoutingHelper().getAppMode();
 		if (profile == ApplicationMode.TIMETABLE || profile == ApplicationMode.MIXED) {
-			android.widget.Button schedule = new android.widget.Button(rootView.getContext());
-			schedule.setAllCaps(false);
-			boolean loading = activity.getApp().getTransportRoutingHelper().isRefreshingSchedule();
-			String title = profile == ApplicationMode.MIXED ? "Mixed transport" : "Montréal transit";
-			schedule.setSingleLine(false);
-			boolean previous = activity.getApp().getTransportRoutingHelper().getRoutes() != null;
-			schedule.setText(title + "\n" + net.osmand.plus.stm.StmPlanner.searchLabel()
-					+ (loading ? (previous ? "\nUpdating · Previous results below" : "\nUpdating") : ""));
-			schedule.setOnClickListener(v -> net.osmand.plus.stm.StmPlanner.show(activity, profile == ApplicationMode.MIXED));
-			LinearLayout row = new LinearLayout(rootView.getContext());
-			row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-			row.addView(schedule, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-			if (loading) {
-				android.widget.ProgressBar spinner = new android.widget.ProgressBar(rootView.getContext(), null, android.R.attr.progressBarStyleSmall);
-				spinner.setContentDescription("Updating transit routes");
-				int size = AndroidUtils.dpToPx(activity, 32);
-				row.addView(spinner, size, size);
-			}
-			rootView.addView(row);
+			addCard(rootView, createScheduleRow(activity, rootView.getContext(), profile));
 		}
 		for (BaseCard card : menuCards) {
-			rootView.addView(card.build(rootView.getContext()));
+			addCard(rootView, card.build(rootView.getContext()));
 		}
+	}
+
+	private void addCard(@NonNull LinearLayout rootView, @NonNull View card) {
+		RouteScreenStyle.applyCard(card, nightMode);
+		LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+				ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+		int margin = AndroidUtils.dpToPx(rootView.getContext(), 16);
+		AndroidUtils.setMargins(params, margin, AndroidUtils.dpToPx(rootView.getContext(), 12), margin, 0);
+		rootView.addView(card, params);
+	}
+
+	@NonNull
+	private View createScheduleRow(@NonNull MapActivity activity, @NonNull Context context, @NonNull ApplicationMode profile) {
+		OsmandApplication app = activity.getApp();
+		boolean mixed = profile == ApplicationMode.MIXED;
+		boolean loading = app.getTransportRoutingHelper().isRefreshingSchedule();
+		boolean previous = app.getTransportRoutingHelper().getRoutes() != null;
+
+		View card = activity.getLayoutInflater().inflate(R.layout.route_schedule_card, null);
+		View row = card.findViewById(R.id.schedule_button);
+		row.setBackgroundResource(AndroidUtils.resolveAttribute(context, android.R.attr.selectableItemBackground));
+		row.setOnClickListener(v -> net.osmand.plus.stm.StmPlanner.show(activity, mixed));
+
+		ImageView icon = card.findViewById(R.id.schedule_icon);
+		icon.setImageDrawable(app.getUIUtilities().getPaintedIcon(profile.getIconRes(), profile.getProfileColor(nightMode)));
+		TextView title = card.findViewById(R.id.schedule_title);
+		title.setText(mixed ? "Mixed transport" : "Montréal transit");
+		title.setTextColor(ColorUtilities.getPrimaryTextColor(context, nightMode));
+		TextView description = card.findViewById(R.id.schedule_description);
+		description.setText(net.osmand.plus.stm.StmPlanner.searchLabel()
+				+ (loading ? (previous ? "\nUpdating · Previous results below" : "\nUpdating") : ""));
+		description.setTextColor(ColorUtilities.getSecondaryTextColor(context, nightMode));
+
+		View spinner = card.findViewById(R.id.schedule_progress);
+		spinner.setContentDescription("Updating transit routes");
+		AndroidUiHelper.updateVisibility(spinner, loading);
+		return card;
 	}
 
 	public void updateInfo(@NonNull View main) {
@@ -584,7 +610,6 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 				LatLon endLocation = transportRoutingHelper.getEndLocation();
 				int approxPedestrianTime = (int) MapUtils.getDistance(startLocation, endLocation);
 				boolean showPedestrianCard = !(route instanceof net.osmand.plus.stm.ScheduledResult) && approxPedestrianTime < travelTime + 60 && approxPedestrianTime < MAX_PEDESTRIAN_ROUTE_DURATION;
-				boolean hasTopCard = false;
 				if (routes.size() > 1 && routeSelected) {
 					int currentRoute = app.getTransportRoutingHelper().getCurrentRoute();
 					if (currentRoute >= 0 && currentRoute < routes.size()) {
@@ -594,9 +619,9 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 						card.setRouteButtonsVisible(false);
 						card.setShowBottomShadow(false);
 						card.setShowTopShadow(false);
+						card.setShowDivider(false);
 						card.setListener(this);
 						menuCards.add(card);
-						hasTopCard = true;
 					}
 				}
 				List<List<Integer>> groups = PublicTransportCard.groupedDepartures(routes);
@@ -606,8 +631,9 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 					PublicTransportCard card = new PublicTransportCard(mapActivity, startLocation, endLocation, route, i);
 					card.setDepartures(routes, group);
 					card.setShowButtonCustomTitle(mapActivity.getString(R.string.shared_string_show_on_map));
-					card.setShowBottomShadow(group == groups.get(groups.size() - 1) && !showPedestrianCard);
-					card.setShowTopShadow(i != 0 || hasTopCard);
+					card.setShowBottomShadow(false);
+					card.setShowTopShadow(false);
+					card.setShowDivider(false);
 					card.setListener(this);
 					menuCards.add(card);
 				}
@@ -1072,6 +1098,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		scrollView.setVerticalScrollBarEnabled(false);
 		scrollView.setHorizontalScrollBarEnabled(false);
 
+		int modesHeight = getModesRowHeight(app);
 		int contentPadding = mapActivity.getResources().getDimensionPixelSize(R.dimen.content_padding);
 		int contentPaddingHalf = mapActivity.getResources().getDimensionPixelSize(R.dimen.content_padding_half);
 		int startTogglePadding = layoutDirection == View.LAYOUT_DIRECTION_LTR ? contentPaddingHalf : contentPadding;
@@ -1084,12 +1111,14 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 			ApplicationMode mode = iterator.next();
 			View toggle = AppModeDialog.createToggle(mapActivity.getLayoutInflater(), app, R.layout.mode_view_route_preparation,
 					ll.findViewById(R.id.app_modes_content), mode, true);
+			toggle.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, modesHeight));
 
 			toggle.setAccessibilityDelegate(new View.AccessibilityDelegate() {
 				public void onInitializeAccessibilityNodeInfo(@NonNull View host, @NonNull AccessibilityNodeInfo info) {
 					super.onInitializeAccessibilityNodeInfo(host, info);
 					info.setContentDescription(mode.toHumanString());
 					info.setEnabled(host.isEnabled());
+					info.setClassName(android.widget.Button.class.getName());
 				}
 			});
 
@@ -1205,30 +1234,18 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		boolean hasCalculatedMissingMaps = hasCalculatedMissingMaps(app);
 
 		int iconId = publicTransportMode ? R.drawable.ic_map : R.drawable.ic_action_start_navigation;
-		int color1;
-		int color2;
+		boolean ready;
 		if (publicTransportMode) {
-			if (routeCalculated && hasTransportRoutes()) {
-				color1 = ColorUtilities.getActiveColorId(nightMode);
-				AndroidUtils.setBackground(app, startButton, ColorUtilities.getCardAndListBackgroundColorId(nightMode));
-			} else {
-				color1 = R.color.icon_color_default_light;
-				AndroidUtils.setBackground(app, startButton, nightMode, R.color.activity_background_color_light, R.color.activity_background_color_dark);
-			}
-			color2 = color1;
+			ready = routeCalculated && hasTransportRoutes();
 		} else {
-			color1 = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
-			if (routeCalculated || currentLocationNotFound && !helper.isRouteBeingCalculated() && !hasCalculatedMissingMaps) {
-				AndroidUtils.setBackgroundColor(app, startButton, ColorUtilities.getActiveColorId(nightMode));
-				color2 = color1;
-			} else {
-				AndroidUtils.setBackgroundColor(app, startButton, ColorUtilities.getActivityBgColorId(nightMode));
-				color2 = R.color.icon_color_default_light;
-			}
+			ready = routeCalculated || currentLocationNotFound && !helper.isRouteBeingCalculated() && !hasCalculatedMissingMaps;
 		}
+		int color1 = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+		int color2 = ready ? color1 : ColorUtilities.getSecondaryTextColorId(nightMode);
+		RouteScreenStyle.applyButton(startButton, ready, nightMode);
 		setupRouteCalculationButtonProgressBar(progressBar, startButtonText, color1, color2);
 
-		startButtonText.setCompoundDrawablesWithIntrinsicBounds(app.getUIUtilities().getIcon(iconId, color2), null, null, null);
+		startButtonText.setCompoundDrawablesRelativeWithIntrinsicBounds(app.getUIUtilities().getIcon(iconId, color2), null, null, null);
 		if (publicTransportMode) {
 			startButtonText.setText(R.string.shared_string_show_on_map);
 		} else if (helper.isFollowingMode() || helper.isPauseNavigation()) {
@@ -1251,7 +1268,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		} else {
 			cancelButtonText.setText(R.string.shared_string_cancel);
 		}
-		AndroidUtils.setBackground(app, cancelButton, ColorUtilities.getCardAndListBackgroundColorId(nightMode));
+		RouteScreenStyle.applyButton(cancelButton, false, nightMode);
 		cancelButton.setOnClickListener(v -> clickRouteCancel());
 	}
 
@@ -1294,7 +1311,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 	                                                   LinearLayout optionsContainer) {
 		ApplicationMode appMode = mapActivity.getRoutingHelper().getAppMode();
 		int colorActive = ContextCompat.getColor(mapActivity, ColorUtilities.getActiveColorId(nightMode));
-		int colorDisabled = ContextCompat.getColor(mapActivity, R.color.icon_color_default_light);
+		int colorDisabled = ColorUtilities.getSecondaryTextColor(mapActivity, nightMode);
 		String text = null;
 		boolean active = !mapActivity.getRoutingHelper().getVoiceRouter().isMuteForMode(appMode);
 		if (mode.parameters.size() <= 2) {
@@ -1379,7 +1396,6 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 				}
 			});
 			if (container != null) {
-				AndroidUtils.setBackground(app, container, nightMode, R.drawable.btn_border_light, R.drawable.btn_border_dark);
 				item.addView(container, getContainerButtonLayoutParams(mapActivity, false));
 				optionsContainer.addView(item, getContainerButtonLayoutParams(mapActivity, true));
 			}
@@ -1505,7 +1521,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		OsmandApplication app = mapActivity.getApp();
 		RoutingHelper routingHelper = app.getRoutingHelper();
 		int colorActive = ContextCompat.getColor(app, ColorUtilities.getActiveColorId(nightMode));
-		int colorDisabled = ContextCompat.getColor(app, R.color.icon_color_default_light);
+		int colorDisabled = ColorUtilities.getSecondaryTextColor(app, nightMode);
 		int margin = AndroidUtils.dpToPx(app, 3);
 		OsmandSettings settings = app.getSettings();
 		String text;
@@ -1547,7 +1563,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 			AndroidUtils.setMargins(containerBtnLp, margin, 0, margin, 0);
 			return containerBtnLp;
 		} else {
-			return new LinearLayout.LayoutParams(AndroidUtils.dpToPx(context, 100), ViewGroup.LayoutParams.MATCH_PARENT);
+			return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT);
 		}
 	}
 
@@ -1563,10 +1579,9 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		TextView textView = item.findViewById(R.id.route_option_title);
 		ImageView imageView = item.findViewById(R.id.route_option_image_view);
 		int colorActive = ContextCompat.getColor(app, ColorUtilities.getActiveColorId(nightMode));
-		int colorDisabled = ContextCompat.getColor(app, R.color.icon_color_default_light);
+		int colorDisabled = ColorUtilities.getSecondaryTextColor(app, nightMode);
 
-		AndroidUtils.setBackground(app, item.findViewById(R.id.route_option_container), nightMode, R.drawable.ripple_light, R.drawable.ripple_dark);
-		AndroidUtils.setBackground(app, item, nightMode, R.drawable.btn_border_light, R.drawable.btn_border_dark);
+		RouteScreenStyle.applyChip(item, nightMode);
 
 		Drawable itemDrawable = null;
 		Drawable activeItemDrawable = null;
@@ -1604,9 +1619,8 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		TextView routeOptionTV = container.findViewById(R.id.route_removable_option_title);
 		ImageView routeOptionImageView = container.findViewById(R.id.removable_option_icon);
 
-		AndroidUtils.setForeground(app, container, nightMode, R.drawable.ripple_light, R.drawable.ripple_dark);
-		AndroidUtils.setBackground(app, container.findViewById(R.id.options_divider_end), ColorUtilities.getDividerColorId(nightMode));
-		AndroidUtils.setBackground(app, routeOptionImageView, nightMode, R.drawable.route_info_trans_gradient_light, R.drawable.route_info_trans_gradient_dark);
+		AndroidUtils.setForeground(app, container, nightMode, R.drawable.ripple_rounded_light, R.drawable.ripple_rounded_dark);
+		AndroidUtils.setBackground(app, container.findViewById(R.id.options_divider_end), RouteScreenStyle.getSeparatorColorId(nightMode));
 
 		if (lastItem) {
 			container.findViewById(R.id.options_divider_end).setVisibility(View.GONE);
@@ -1617,7 +1631,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 			container.findViewById(R.id.title_divider).setVisibility(View.GONE);
 		}
 		routeOptionTV.setText(title);
-		routeOptionTV.setTextColor(ContextCompat.getColor(app, R.color.icon_color_default_light));
+		routeOptionTV.setTextColor(ColorUtilities.getSecondaryTextColor(app, nightMode));
 		routeOptionImageView.setImageDrawable(app.getUIUtilities().getIcon(iconId, ColorUtilities.getActiveColorId(nightMode)));
 		container.setOnClickListener(listener);
 
@@ -1724,8 +1738,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 			}
 		});
 
-		LinearLayout viaButtonContainer = mainView.findViewById(R.id.via_button_container);
-		setupButtonBackground(viaButton, viaButtonContainer);
+		setupButtonBackground(viaButton);
 
 		ImageView viaButtonImageView = mainView.findViewById(R.id.via_button_image_view);
 
@@ -1828,8 +1841,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		} else {
 			toButton.setVisibility(View.VISIBLE);
 
-			LinearLayout toButtonContainer = mainView.findViewById(R.id.to_button_container);
-			setupButtonBackground(toButton, toButtonContainer);
+			setupButtonBackground(toButton);
 
 			ImageView toButtonImageView = mainView.findViewById(R.id.to_button_image_view);
 			setupButtonIcon(toButtonImageView, R.drawable.ic_action_plus);
@@ -1912,8 +1924,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		} else {
 			fromButton.setVisibility(View.VISIBLE);
 		}
-		LinearLayout fromButtonContainer = mainView.findViewById(R.id.from_button_container);
-		setupButtonBackground(fromButton, fromButtonContainer);
+		setupButtonBackground(fromButton);
 
 		ImageView swapDirectionView = mainView.findViewById(R.id.from_button_image_view);
 		setupButtonIcon(swapDirectionView, R.drawable.ic_action_change_navigation_points);
@@ -2068,9 +2079,8 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		}
 	}
 
-	private void setupButtonBackground(View button, View buttonContainer) {
-		AndroidUtils.setBackground(app, button, nightMode, R.drawable.btn_rounded_light, R.drawable.btn_rounded_dark);
-		AndroidUtils.setBackground(app, buttonContainer, nightMode, R.drawable.ripple_rounded_light, R.drawable.ripple_rounded_dark);
+	private void setupButtonBackground(@NonNull View button) {
+		RouteScreenStyle.applyFieldButton(button, nightMode);
 	}
 
 	public void selectOnScreen(@NonNull PointType pointType) {

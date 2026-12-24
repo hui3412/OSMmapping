@@ -120,6 +120,6 @@ public class TracksFreeBackupCard extends BaseCard {
 		boolean hasTracks = !Algorithms.isEmpty(rootFolder.getFlattenedTrackItems());
 		boolean backupAvailable = InAppPurchaseUtils.isBackupAvailable(app);
 		boolean dismissed = app.getSettings().TRACKS_FREE_ACCOUNT_CARD_DISMISSED.get();
-		return hasTracks && !backupAvailable && !dismissed;
+		return app.getSettings().SHOW_OSMAND_OFFERS.get() && hasTracks && !backupAvailable && !dismissed;
 	}
 }

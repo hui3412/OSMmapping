@@ -1,5 +1,7 @@
 package net.osmand.plus.settings.fragments;
 
+import static net.osmand.aidlapi.OsmAndCustomizationConstants.DRAWER_OSMAND_VERSION_ID;
+import static net.osmand.aidlapi.OsmAndCustomizationConstants.DRAWER_TRAVEL_GUIDES_ID;
 import static net.osmand.plus.backup.ui.BackupUiUtils.getLastBackupTimeDescription;
 import static net.osmand.plus.importfiles.ImportType.SETTINGS;
 import static net.osmand.plus.profiles.SelectProfileBottomSheet.PROFILES_LIST_UPDATED_ARG;
@@ -18,12 +20,16 @@ import androidx.fragment.app.FragmentManager;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceViewHolder;
+import androidx.preference.TwoStatePreference;
 
 import net.osmand.plus.R;
-import net.osmand.plus.activities.AdditionalFeatures;
+import net.osmand.plus.Version;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.dashboard.DashboardType;
 import net.osmand.plus.help.HelpActivity;
+import net.osmand.plus.liveupdates.LiveUpdatesFragment;
+import net.osmand.plus.profiles.RouteIconOrder;
+import net.osmand.plus.widgets.ctxmenu.data.ContextMenuItem;
 import net.osmand.plus.plugins.PluginsFragment;
 import net.osmand.plus.settings.fragments.configureitems.ConfigureMenuRootFragment;
 import net.osmand.plus.views.mapwidgets.configure.dialogs.ConfigureScreenFragment;
@@ -73,7 +79,13 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		availableAppModes = new LinkedHashSet<>(ApplicationMode.values(app));
 		tile("main_routes", R.drawable.ic_action_gdirections_dark, R.color.settings_tile_blue);
 		tile("main_voice", R.drawable.ic_action_volume_up, R.color.settings_tile_red);
-		tile("main_additional", R.drawable.ic_action_alert_circle, R.color.settings_tile_orange);
+		tile("main_travel", R.drawable.ic_action_bus_dark, R.color.settings_tile_indigo);
+		tile("main_modes", R.drawable.ic_action_mixed_transport, R.color.settings_tile_orange);
+		tile("main_live", R.drawable.ic_action_map_update, R.color.settings_tile_green);
+		tile("main_travel_guides", R.drawable.ic_action_travel, R.color.settings_tile_purple);
+		tile(settings.SHOW_OSMAND_OFFERS.getId(), R.drawable.ic_action_alert_circle, R.color.settings_tile_gray);
+		tile("main_about", R.drawable.ic_action_info_dark, R.color.settings_tile_gray);
+		requirePreference("main_about").setSummary(Version.getFullVersion(app));
 		tile("main_map_look", R.drawable.ic_action_layers, R.color.settings_tile_green);
 		tile("main_buttons", R.drawable.ic_configure_screen_dark, R.color.settings_tile_indigo);
 		tile(settings.MAP_SEARCH_PANEL.getId(), R.drawable.ic_action_search_dark, R.color.settings_tile_gray);
@@ -85,7 +97,7 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		tile(PURCHASES_SETTINGS, R.drawable.ic_action_purchases, R.color.settings_tile_orange);
 		tile("main_help", R.drawable.ic_action_help, R.color.settings_tile_blue);
 		tile(BACKUP_AND_RESTORE, R.drawable.ic_action_cloud_upload, R.color.settings_tile_teal);
-		for (String category : new String[] {"group_navigation", "group_map", "group_app", "group_data", APP_PROFILES}) {
+		for (String category : new String[] {"group_navigation", "group_map", "group_app", "group_data", "group_osmand", APP_PROFILES}) {
 			requirePreference(category).setIconSpaceReserved(false);
 		}
 		setupBackupAndRestorePref();
@@ -171,6 +183,39 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		return super.onPreferenceClick(preference);
 	}
 
+	/** Runs the action of a main menu entry that is shown here instead of in the menu. */
+	private void clickMenuItem(@NonNull MapActivity activity, @NonNull String id) {
+		ContextMenuItem item = activity.getMapActions().createNormalOptionsMenu().getItemById(id);
+		if (item != null && item.getItemClickListener() != null) {
+			item.getItemClickListener().onContextMenuClick(null, requireView(), item, false);
+		}
+	}
+
+	public void openSearchResult(@NonNull SettingsSearchItem item) {
+		MapActivity activity = getMapActivity();
+		if (activity == null) {
+			return;
+		}
+		String key = item.getKey();
+		switch (item.getTarget()) {
+			case MAP_APPEARANCE -> openPage("main_map_look");
+			case WIDGETS -> openPage("main_buttons");
+			case SCREEN -> {
+				if (item.getScreen() == SettingsScreenType.MAIN_SETTINGS && key != null) {
+					scrollToPreference(key);
+					Preference preference = findPreference(key);
+					if (preference != null && !(preference instanceof TwoStatePreference)) {
+						preference.performClick();
+					}
+				} else if (item.getScreen() != null) {
+					Bundle args = new Bundle();
+					args.putString(SCROLL_TO_KEY, key);
+					BaseSettingsFragment.showInstance(activity, item.getScreen(), settings.getApplicationMode(), args, null);
+				}
+			}
+		}
+	}
+
 	private boolean openPage(@Nullable String prefId) {
 		MapActivity activity = getMapActivity();
 		if (activity == null || prefId == null) {
@@ -183,7 +228,12 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 			case "main_routes" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.NAVIGATION, mode);
 			case "main_voice" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.VOICE_ANNOUNCES, mode);
 			case "main_display" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.GENERAL_PROFILE, mode);
-			case "main_additional" -> AdditionalFeatures.show(activity);
+			case "settings_search" -> SettingsSearchDialog.show(getChildFragmentManager());
+			case "main_travel" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.TRAVEL_SETTINGS);
+			case "main_modes" -> RouteIconOrder.show(activity);
+			case "main_live" -> LiveUpdatesFragment.showInstance(manager, null);
+			case "main_travel_guides" -> clickMenuItem(activity, DRAWER_TRAVEL_GUIDES_ID);
+			case "main_about" -> clickMenuItem(activity, DRAWER_OSMAND_VERSION_ID);
 			case "main_map_look" -> {
 				activity.getFragmentsHelper().dismissSettingsScreens();
 				activity.getDashboard().setDashboardVisibility(true, DashboardType.CONFIGURE_MAP);

@@ -54,12 +54,22 @@
 			android:layout_marginTop="4dp"
 			android:paddingBottom="14dp">
 
+			<TextView
+				android:id="@+id/route_duration"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:textAlignment="viewStart"
+				android:textColor="?android:textColorPrimary"
+				android:textSize="@dimen/route_screen_duration_text_size"
+				android:textStyle="bold"
+				tools:text="43 min" />
+
 			<net.osmand.plus.widgets.TextViewEx
 				android:id="@+id/from_line"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
 				android:paddingBottom="@dimen/content_padding_small_half"
-				android:textColor="@color/text_color_secondary_light"
+				android:textColor="?android:textColorSecondary"
 				android:textSize="@dimen/default_desc_text_size"
 				android:textStyle="normal"
 				tools:text="@string/route_from" />
@@ -68,7 +78,7 @@
 				android:id="@+id/way_line"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
-				android:textColor="@color/text_color_secondary_light"
+				android:textColor="?android:textColorSecondary"
 				android:textSize="@dimen/default_desc_text_size"
 				android:textStyle="normal"
 				tools:text="@string/route_from" />
@@ -78,7 +88,7 @@
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
 				android:paddingTop="@dimen/content_padding_small_half"
-				android:textColor="@color/text_color_secondary_light"
+				android:textColor="?android:textColorSecondary"
 				android:textSize="@dimen/default_desc_text_size"
 				android:textStyle="normal"
 				android:visibility="gone"
@@ -98,7 +108,7 @@
 			<FrameLayout
 				android:id="@+id/details_button"
 				android:layout_width="0dp"
-				android:layout_height="@dimen/route_info_buttons_height"
+				android:layout_height="wrap_content"
 				android:layout_gravity="center_vertical"
 				android:layout_weight="1"
 				android:orientation="horizontal">
@@ -106,7 +116,8 @@
 				<net.osmand.plus.widgets.TextViewEx
 					android:id="@+id/details_button_descr"
 					android:layout_width="match_parent"
-					android:layout_height="match_parent"
+					android:layout_height="wrap_content"
+					android:minHeight="@dimen/route_screen_touch_size"
 					android:layout_gravity="center"
 					android:ellipsize="end"
 					android:gravity="center"
@@ -123,7 +134,7 @@
 			<FrameLayout
 				android:id="@+id/show_button"
 				android:layout_width="0dp"
-				android:layout_height="@dimen/route_info_buttons_height"
+				android:layout_height="wrap_content"
 				android:layout_gravity="center_vertical"
 				android:layout_marginStart="@dimen/content_padding"
 				android:layout_marginLeft="@dimen/content_padding"
@@ -133,7 +144,8 @@
 				<net.osmand.plus.widgets.TextViewEx
 					android:id="@+id/show_button_descr"
 					android:layout_width="match_parent"
-					android:layout_height="match_parent"
+					android:layout_height="wrap_content"
+					android:minHeight="@dimen/route_screen_touch_size"
 					android:layout_gravity="center"
 					android:ellipsize="end"
 					android:gravity="center"

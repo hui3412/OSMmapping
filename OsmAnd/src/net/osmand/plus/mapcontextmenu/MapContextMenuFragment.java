@@ -1,6 +1,7 @@
 package net.osmand.plus.mapcontextmenu;
 
 import static android.graphics.Typeface.DEFAULT;
+import static net.osmand.aidlapi.OsmAndCustomizationConstants.MAP_CONTEXT_MENU_ADD_ID;
 import static net.osmand.aidlapi.OsmAndCustomizationConstants.MAP_CONTEXT_MENU_MORE_ID;
 import static net.osmand.plus.mapcontextmenu.MenuBuilder.SHADOW_HEIGHT_TOP_DP;
 import static net.osmand.plus.settings.fragments.configureitems.RearrangeItemsHelper.MAIN_BUTTONS_QUANTITY;
@@ -8,11 +9,14 @@ import static net.osmand.plus.settings.fragments.configureitems.RearrangeItemsHe
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.Resources;
+import android.graphics.Color;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.text.Spannable;
 import android.text.SpannableStringBuilder;
@@ -27,6 +31,8 @@ import android.widget.*;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.ColorInt;
+import androidx.annotation.ColorRes;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.view.ContextThemeWrapper;
@@ -106,6 +112,11 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 	public static final int CURRENT_Y_UNDEFINED = Integer.MAX_VALUE;
 
 	private static final String TRANSPORT_BADGE_MORE_ITEM = "...";
+
+	private static final float ACTION_CORNER_RADIUS_DP = 12f;
+	private static final float DIRECTIONS_BUTTON_WEIGHT = 1.5f;
+	// With larger text the actions do not fit in one row, so "Directions" gets a row of its own
+	private static final float MAX_SINGLE_ROW_FONT_SCALE = 1.15f;
 
 	private View view;
 	private InterceptorLinearLayout mainView;
@@ -207,6 +218,7 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 
 		MapActivity mapActivity = requireMapActivity();
 		updateLocationViewCache = UpdateLocationUtils.getUpdateLocationViewCache(mapActivity);
+		updateLocationViewCache.textColor = ColorUtilities.getSecondaryTextColorId(nightMode);
 
 		markerPaddingPx = dpToPx(MARKER_PADDING_DP);
 		markerPaddingXPx = dpToPx(MARKER_PADDING_X_DP);
@@ -353,7 +365,7 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 			@Override
 			public boolean onTouch(View v, MotionEvent event) {
 
-				if (!hasMoved && event.getY() <= menuTopViewHeight) {
+				if (!hasMoved && event.getY() <= getHeaderTapAreaHeight()) {
 					if (singleTapDetector.onTouchEvent(event)) {
 						moving = false;
 						openMenuHalfScreen();
@@ -482,6 +494,14 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 		AndroidUtils.setBackground(mapActivity, topShadowAllView, nightMode, R.drawable.bg_map_context_menu_light,
 				R.drawable.bg_map_context_menu_dark);
 
+		View grabber = view.findViewById(R.id.context_menu_grabber);
+		GradientDrawable grabberBg = new GradientDrawable();
+		grabberBg.setColor(getColor(nightMode ? R.color.text_color_tertiary_dark : R.color.text_color_tertiary_light));
+		grabberBg.setCornerRadius(dpToPx(3f));
+		grabber.setBackground(grabberBg);
+		// The landscape panel cannot be dragged up or down
+		AndroidUiHelper.updateVisibility(grabber, !menu.isLandscapeLayout());
+
 		mainView.setListener(slideTouchListener);
 		mainView.setOnTouchListener(slideTouchListener);
 
@@ -493,8 +513,8 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 		if (menuLine2 != null) {
 			menuLine2.setTextColor(ColorUtilities.getSecondaryTextColor(view.getContext(), nightMode));
 		}
-		((TextView) view.findViewById(R.id.distance)).setTextColor(ContextCompat.getColor(mapActivity,
-				nightMode ? R.color.icon_color_active_dark : R.color.icon_color_active_light));
+		((TextView) view.findViewById(R.id.distance))
+				.setTextColor(ColorUtilities.getSecondaryTextColor(mapActivity, nightMode));
 
 		AndroidUtils.setTextSecondaryColor(mapActivity,
 				view.findViewById(R.id.progressTitle), nightMode);
@@ -536,15 +556,10 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 		buttonsBottomBorder.setBackgroundColor(buttonsBorderColor);
 		View bottomButtons = view.findViewById(R.id.context_menu_bottom_buttons);
 		bottomButtons.setBackgroundColor(ContextCompat.getColor(mapActivity,
-				nightMode ? R.color.list_background_color_dark : R.color.activity_background_color_light));
-		bottomButtons.findViewById(R.id.context_menu_directions_button)
-				.setVisibility(menu.navigateButtonVisible() ? View.VISIBLE : View.GONE);
-		View buttonsTopBorder = view.findViewById(R.id.buttons_top_border);
-		buttonsTopBorder.setBackgroundColor(buttonsBorderColor);
-		buttonsTopBorder.setVisibility(menu.buttonsVisible() ? View.VISIBLE : View.GONE);
+				nightMode ? R.color.list_background_color_dark : R.color.list_background_color_light));
 
 		//Bottom buttons
-		int bottomButtonsColor = nightMode ? R.color.ctx_menu_controller_button_text_color_dark_n : R.color.ctx_menu_controller_button_text_color_light_n;
+		int bottomButtonsColor = ColorUtilities.getActiveColorId(nightMode);
 
 		TextView detailsButton = view.findViewById(R.id.context_menu_details_button);
 		BottomButtonController detailsButtonController = menu.getDetailsButtonController();
@@ -552,20 +567,6 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 			detailsButton.setText(detailsButtonController.getCaption());
 			detailsButton.setTextColor(getColor(bottomButtonsColor));
 			detailsButton.setOnClickListener(v -> detailsButtonController.buttonPressed());
-		}
-
-		TextView mainActionButton = view.findViewById(R.id.context_menu_directions_button);
-		BottomButtonController mainButtonController = menu.getMainActionButtonController();
-		if (mainButtonController != null) {
-			mainActionButton.setText(mainButtonController.getCaption());
-			Drawable drawable = getIcon(mainButtonController.getIconId(), bottomButtonsColor);
-			mainActionButton.setTextColor(getColor(bottomButtonsColor));
-
-			AndroidUtils.setCompoundDrawablesWithIntrinsicBounds(
-					mainActionButton, null, null, drawable, null);
-			int contentPaddingHalf = (int) getDimension(R.dimen.content_padding_half);
-			mainActionButton.setCompoundDrawablePadding(contentPaddingHalf);
-			mainActionButton.setOnClickListener(v -> mainButtonController.buttonPressed());
 		}
 
 		buildBottomView();
@@ -622,22 +623,19 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 				R.id.context_menu_top_view,
 				R.id.transport_badges_container,
 				R.id.additional_info_row_container,
+				R.id.context_menu_actions_container,
 				R.id.title_button_container,
 				R.id.download_buttons_container,
 				R.id.title_bottom_button_container,
 				R.id.additional_buttons_container,
 				R.id.title_progress_container,
-				R.id.buttons_top_border,
-				R.id.context_menu_buttons,
 				R.id.buttons_bottom_border,
 				R.id.context_menu_bottom_buttons));
 		return collection;
 	}
 
-	private void updateActionButtons(MapActivity mapActivity) {
+	private void updateActionButtons() {
 		LinearLayout buttons = view.findViewById(R.id.context_menu_buttons);
-		buttons.setBackgroundColor(ContextCompat.getColor(mapActivity,
-				nightMode ? R.color.list_background_color_dark : R.color.activity_background_color_light));
 		buttons.setVisibility(menu.buttonsVisible() ? View.VISIBLE : View.GONE);
 		// Action buttons
 		ContextMenuAdapter adapter = menu.getActionsContextMenuAdapter(false);
@@ -663,26 +661,61 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 				}
 			}
 		}
-		LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-				ViewGroup.LayoutParams.MATCH_PARENT,
-				ViewGroup.LayoutParams.MATCH_PARENT,
-				1f
-		);
 		buttons.removeAllViews();
 		ContextMenuItemClickListener mainListener = menu.getContextMenuItemClickListener(mainAdapter);
 		ContextMenuItemClickListener additionalListener = menu.getContextMenuItemClickListener(additionalAdapter);
 
 		if (!mainIds.isEmpty()) {
 			for (ContextMenuItem item : mainAdapter.getItems()) {
-				buttons.addView(getActionView(item, mainAdapter.getItems().indexOf(item), additionalAdapter, mainListener, additionalListener), params);
+				buttons.addView(getActionView(item, mainAdapter.getItems().indexOf(item), additionalAdapter, mainListener, additionalListener), createActionItemParams());
 			}
 		} else {
 			int mainButtonsQuantity = Math.min(MAIN_BUTTONS_QUANTITY, items.size());
 			for (int i = 0; i < mainButtonsQuantity; i++) {
-				buttons.addView(getActionView(items.get(i), i, additionalAdapter, mainListener, additionalListener), params);
+				buttons.addView(getActionView(items.get(i), i, additionalAdapter, mainListener, additionalListener), createActionItemParams());
 			}
 		}
 		buttons.setGravity(Gravity.CENTER);
+		updateDirectionsButton();
+		updateActionsLayout();
+	}
+
+	@NonNull
+	private LinearLayout.LayoutParams createActionItemParams() {
+		return new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+	}
+
+	private void updateDirectionsButton() {
+		View button = view.findViewById(R.id.context_menu_directions_button);
+		BottomButtonController controller = menu.getMainActionButtonController();
+		button.setVisibility(menu.navigateButtonVisible() ? View.VISIBLE : View.GONE);
+		if (controller != null) {
+			String caption = controller.getCaption();
+			setupActionItem(button, controller.getIconId(), caption, caption, true);
+			button.setOnClickListener(v -> controller.buttonPressed());
+		}
+	}
+
+	private void updateActionsLayout() {
+		LinearLayout container = view.findViewById(R.id.context_menu_actions_container);
+		View directions = container.findViewById(R.id.context_menu_directions_button);
+		LinearLayout buttons = container.findViewById(R.id.context_menu_buttons);
+
+		boolean stacked = getResources().getConfiguration().fontScale > MAX_SINGLE_ROW_FONT_SCALE;
+		container.setOrientation(stacked ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+		if (stacked) {
+			directions.setLayoutParams(new LinearLayout.LayoutParams(
+					ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+			buttons.setLayoutParams(new LinearLayout.LayoutParams(
+					ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+		} else {
+			directions.setLayoutParams(new LinearLayout.LayoutParams(
+					0, ViewGroup.LayoutParams.MATCH_PARENT, DIRECTIONS_BUTTON_WEIGHT));
+			buttons.setLayoutParams(new LinearLayout.LayoutParams(
+					0, ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, buttons.getChildCount())));
+		}
+		boolean visible = directions.getVisibility() == View.VISIBLE || buttons.getVisibility() == View.VISIBLE;
+		AndroidUiHelper.updateVisibility(container, visible);
 	}
 
 	private View getActionView(ContextMenuItem contextMenuItem,
@@ -691,19 +724,60 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 	                           ContextMenuItemClickListener mainListener,
 	                           ContextMenuItemClickListener additionalListener) {
 		LayoutInflater inflater = UiUtilities.getInflater(getContext(), nightMode);
-		View view = inflater.inflate(R.layout.context_menu_action_item, null);
-		LinearLayout item = view.findViewById(R.id.item);
-		ImageView icon = view.findViewById(R.id.icon);
-		TextView title = view.findViewById(R.id.text);
-		icon.setImageDrawable(uiUtilities.getIcon(contextMenuItem.getIcon(), nightMode));
-		title.setText(contextMenuItem.getTitle());
+		View item = inflater.inflate(R.layout.context_menu_action_item, null);
 		String id = contextMenuItem.getId();
-		if (MAP_CONTEXT_MENU_MORE_ID.equals(id)) {
+		boolean more = MAP_CONTEXT_MENU_MORE_ID.equals(id);
+
+		// Only the visible label is shortened here: the click listener relies on the original title id
+		String label = contextMenuItem.getTitle();
+		String description = label;
+		if (more) {
+			label = getString(R.string.place_page_more);
+			description = getString(R.string.place_page_more_actions);
+		} else if (MAP_CONTEXT_MENU_ADD_ID.equals(id)) {
+			boolean edit = contextMenuItem.getTitleId() == R.string.favourites_context_menu_edit;
+			label = getString(edit ? R.string.shared_string_edit : R.string.shared_string_save);
+			description = edit ? description : label;
+		}
+		setupActionItem(item, contextMenuItem.getIcon(), label, description, false);
+		if (more) {
 			item.setOnClickListener(v -> menu.showAdditionalActionsFragment(additionalAdapter, additionalListener));
 		} else {
 			item.setOnClickListener(v -> mainListener.onItemClick(v, position));
 		}
-		return view;
+		return item;
+	}
+
+	private void setupActionItem(@NonNull View item, @DrawableRes int iconId, @Nullable String label,
+	                             @Nullable String description, boolean primary) {
+		int activeColorId = ColorUtilities.getActiveColorId(nightMode);
+		int fillColorId = primary ? activeColorId : getActionFillColorId();
+
+		ImageView icon = item.findViewById(R.id.icon);
+		icon.setImageDrawable(getIcon(iconId, primary ? R.color.card_and_list_background_light : activeColorId));
+
+		TextView text = item.findViewById(R.id.text);
+		text.setText(label);
+		text.setTextColor(primary ? Color.WHITE : ColorUtilities.getPrimaryTextColor(item.getContext(), nightMode));
+		// Wrap long captions between words, but never break a single word in two
+		text.setMaxLines(label != null && label.trim().contains(" ") ? 2 : 1);
+
+		item.setContentDescription(description);
+		item.setBackground(createActionBackground(fillColorId));
+	}
+
+	@ColorRes
+	private int getActionFillColorId() {
+		return nightMode ? R.color.search_field_background_dark : R.color.search_field_background_light;
+	}
+
+	@NonNull
+	private Drawable createActionBackground(@ColorRes int fillColorId) {
+		GradientDrawable fill = new GradientDrawable();
+		fill.setColor(getColor(fillColorId));
+		fill.setCornerRadius(dpToPx(ACTION_CORNER_RADIUS_DP));
+		int rippleColor = nightMode ? 0x33FFFFFF : 0x22000000;
+		return new RippleDrawable(ColorStateList.valueOf(rippleColor), fill, null);
 	}
 
 	@NotNull
@@ -1116,6 +1190,11 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 	private void setupButton(View buttonView, boolean enabled, CharSequence text) {
 		buttonView.setEnabled(enabled);
 		UiUtilities.setupDialogButton(nightMode, buttonView, DialogButtonType.STROKED, text);
+		buttonView.setBackground(createActionBackground(getActionFillColorId()));
+		buttonView.findViewById(R.id.button_container).setBackground(null);
+		((TextView) buttonView.findViewById(R.id.button_text)).setTextColor(
+				AndroidUtils.createEnabledColorStateList(buttonView.getContext(),
+						ColorUtilities.getSecondaryTextColorId(nightMode), ColorUtilities.getActiveColorId(nightMode)));
 	}
 
 	public void updateButtonsAndProgress() {
@@ -1263,7 +1342,7 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 			} else {
 				titleProgressContainer.setVisibility(View.GONE);
 			}
-			updateActionButtons(getMapActivity());
+			updateActionButtons();
 			updateAdditionalInfoVisibility();
 		}
 	}
@@ -1373,6 +1452,7 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 				mapActivity.getFragmentsHelper().getChooseRouteFragment().dismiss();
 			}
 			updateLocationViewCache = UpdateLocationUtils.getUpdateLocationViewCache(mapActivity, false);
+			updateLocationViewCache.textColor = ColorUtilities.getSecondaryTextColorId(nightMode);
 			mapActivity.getMapViewTrackingUtilities().setContextMenu(menu);
 			mapActivity.getMapViewTrackingUtilities().setMapLinkedToLocation(false);
 			wasDrawerDisabled = mapActivity.isDrawerDisabled();
@@ -1694,6 +1774,12 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 								titleProgressHeight = titleProgressContainer.getMeasuredHeight();
 							}
 
+							int actionsHeight = 0;
+							View actionsContainer = view.findViewById(R.id.context_menu_actions_container);
+							if (actionsContainer.getVisibility() == View.VISIBLE) {
+								actionsHeight = actionsContainer.getMeasuredHeight();
+							}
+
 							int transportBadgesHeight = 0;
 							View transportBadgesContainer = view.findViewById(R.id.transport_badges_container);
 							if (transportBadgesContainer.getVisibility() == View.VISIBLE) {
@@ -1708,22 +1794,23 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 								newMenuTopViewHeight = menuTopViewHeightExcludingTitle + titleHeight
 										+ titleButtonHeight + customAddressLineHeight + downloadButtonsHeight
 										+ titleBottomButtonHeight + additionalButtonsHeight
-										+ titleProgressHeight + transportBadgesHeight + line3Height;
+										+ titleProgressHeight + transportBadgesHeight + line3Height + actionsHeight;
 								dy = Math.max(0, newMenuTopViewHeight - menuTopViewHeight
 										- (newMenuTopShadowAllHeight - menuTopShadowAllHeight));
 							} else {
 								menuTopViewHeightExcludingTitle = newMenuTopViewHeight - line1.getMeasuredHeight()
 										- line2MeasuredHeight - customAddressLineHeight	- titleButtonHeight
 										- downloadButtonsHeight - titleBottomButtonHeight - additionalButtonsHeight
-										- titleProgressHeight - transportBadgesHeight - line3Height;
+										- titleProgressHeight - transportBadgesHeight - line3Height - actionsHeight;
 
 								menuTitleTopBottomPadding = (line1.getMeasuredHeight() - line1.getLineCount() * line1.getLineHeight())
 										+ (line2MeasuredHeight - line2LineCount * line2LineHeight);
-
-								menuButtonsHeight = view.findViewById(R.id.context_menu_bottom_buttons).getHeight()
-										+ view.findViewById(R.id.buttons_bottom_border).getHeight()
-										+ view.findViewById(R.id.context_menu_buttons).getHeight();
 							}
+							// In the full screen state everything from the actions row down stays below the toolbar
+							View bottomButtons = view.findViewById(R.id.context_menu_bottom_buttons);
+							View firstPinnedView = actionsContainer.getVisibility() == View.VISIBLE
+									? actionsContainer : bottomButtons;
+							menuButtonsHeight = bottomButtons.getBottom() - firstPinnedView.getTop();
 						}
 						menuTopViewHeight = newMenuTopViewHeight;
 						menuTopShadowAllHeight = newMenuTopShadowAllHeight;
@@ -2008,6 +2095,13 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 		}
 	}
 
+	private int getHeaderTapAreaHeight() {
+		// Taps on children also reach the touch listener, so the area must end above the actions row
+		View actionsContainer = view.findViewById(R.id.context_menu_actions_container);
+		return actionsContainer.getVisibility() == View.VISIBLE
+				? actionsContainer.getTop() : menuTopViewHeight;
+	}
+
 	private int getHeaderOnlyTopY() {
 		return viewHeight - menuTitleHeight - navBarHeight;
 	}
@@ -2037,7 +2131,7 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 	@Override
 	public Integer getNavigationBarColor() {
 		if (menu.getCurrentMenuState() == MenuState.HEADER_ONLY && menu.isVisible()) {
-			int colorId = nightMode ? R.color.list_background_color_dark : R.color.activity_background_color_light;
+			int colorId = nightMode ? R.color.list_background_color_dark : R.color.list_background_color_light;
 			return ContextCompat.getColor(requireContext(), colorId);
 		} else {
 			return super.getNavigationBarColor();

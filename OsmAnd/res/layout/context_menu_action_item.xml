@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto"
+	xmlns:tools="http://schemas.android.com/tools"
 	android:id="@+id/item"
 	android:layout_width="wrap_content"
 	android:layout_height="wrap_content"
-	android:background="?selectableItemBackground"
+	android:focusable="true"
 	android:gravity="center"
+	android:minHeight="56dp"
 	android:orientation="vertical"
+	android:paddingHorizontal="2dp"
 	android:paddingTop="@dimen/context_menu_main_actions_padding_top"
 	android:paddingBottom="@dimen/context_menu_main_actions_padding_bottom">
 
@@ -14,16 +17,20 @@
 		android:id="@+id/icon"
 		android:layout_width="@dimen/standard_icon_size"
 		android:layout_height="@dimen/standard_icon_size"
-		android:layout_marginBottom="@dimen/context_menu_main_actions_icon_margin" />
+		android:layout_marginBottom="@dimen/context_menu_main_actions_icon_margin"
+		android:importantForAccessibility="no"
+		tools:src="@drawable/ic_action_gdirections_dark" />
 
 	<net.osmand.plus.widgets.TextViewEx
 		android:id="@+id/text"
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
 		android:ellipsize="end"
+		android:gravity="center"
 		android:maxLines="1"
-		android:textColor="?android:attr/textColorSecondary"
-		android:textSize="@dimen/default_desc_text_size"
-		android:textStyle="normal" />
+		android:textColor="?android:attr/textColorPrimary"
+		android:textSize="@dimen/default_sub_text_size"
+		app:typefaceWeight="medium"
+		tools:text="Save" />
 
 </LinearLayout>

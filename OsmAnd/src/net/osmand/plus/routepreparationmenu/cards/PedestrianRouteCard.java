@@ -5,7 +5,6 @@ import android.graphics.drawable.Drawable;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.StyleSpan;
-import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -15,6 +14,7 @@ import androidx.annotation.NonNull;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.R;
+import net.osmand.plus.routepreparationmenu.RouteScreenStyle;
 import net.osmand.plus.activities.MapActivity;
 
 public class PedestrianRouteCard extends MapBaseCard {
@@ -44,17 +44,13 @@ public class PedestrianRouteCard extends MapBaseCard {
 		titleView.setText(spannable);
 
 		FrameLayout button = view.findViewById(R.id.button);
-		View buttonDescr = view.findViewById(R.id.button_descr);
 		button.setOnClickListener(v -> notifyButtonPressed(0));
-		AndroidUtils.setBackground(app, button, nightMode, R.drawable.btn_border_light, R.drawable.btn_border_dark);
-		AndroidUtils.setBackground(app, buttonDescr, nightMode, R.drawable.ripple_light, R.drawable.ripple_dark);
+		RouteScreenStyle.applyButton(button, false, nightMode);
 
 		Drawable icPedestrian = app.getUIUtilities().getIcon(
 				R.drawable.ic_action_pedestrian_dark,
 				R.color.icon_color_default_light);
 		((ImageView) view.findViewById(R.id.image)).setImageDrawable(
 				AndroidUtils.getDrawableForDirection(app, icPedestrian));
-		view.findViewById(R.id.card_divider).setVisibility(View.VISIBLE);
-		view.findViewById(R.id.top_divider).setVisibility(View.GONE);
 	}
 }

@@ -2,8 +2,6 @@ package net.osmand.plus.routepreparationmenu.cards;
 
 import static net.osmand.plus.mapcontextmenu.other.TrackDetailsMenu.ChartPointLayer.ROUTE;
 
-import android.text.SpannableStringBuilder;
-import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.widget.FrameLayout;
@@ -25,10 +23,10 @@ import net.osmand.plus.charts.GPXDataSetAxisType;
 import net.osmand.plus.charts.GPXDataSetType;
 import net.osmand.plus.charts.OrderedLineDataSet;
 import net.osmand.plus.measurementtool.graph.CommonChartAdapter;
+import net.osmand.plus.routepreparationmenu.RouteScreenStyle;
 import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.track.helpers.GpxDisplayItem;
 import net.osmand.plus.track.helpers.GpxUiHelper;
-import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.shared.gpx.GpxFile;
 import net.osmand.shared.gpx.GpxTrackAnalysis;
@@ -77,28 +75,13 @@ public class RouteStatisticCard extends MapBaseCard {
 		OsmandApplication app = getMyApplication();
 		RoutingHelper routingHelper = app.getRoutingHelper();
 
-		((ImageView) view.findViewById(R.id.distance_icon)).setImageDrawable(app.getUIUtilities().getThemedIcon(R.drawable.ic_action_route_distance));
-		((ImageView) view.findViewById(R.id.time_icon)).setImageDrawable(app.getUIUtilities().getThemedIcon(R.drawable.ic_action_time_span));
-
 		int dist = routingHelper.getLeftDistance();
-		String text = OsmAndFormatter.getFormattedDistance(dist, app);
-		SpannableStringBuilder distanceStr = new SpannableStringBuilder(text);
-		int spaceIndex = text.indexOf(" ");
-		if (spaceIndex != -1) {
-			distanceStr.setSpan(new ForegroundColorSpan(getMainFontColor()), 0, spaceIndex, 0);
-		}
 		TextView distanceTv = view.findViewById(R.id.distance);
-		distanceTv.setText(distanceStr);
+		distanceTv.setText(OsmAndFormatter.getFormattedDistance(dist, app));
 
 		int time = routingHelper.getLeftTime();
-		SpannableStringBuilder timeStr = new SpannableStringBuilder();
-		timeStr.append(OsmAndFormatter.getFormattedDuration(time, app));
-		spaceIndex = timeStr.toString().lastIndexOf(" ");
-		if (spaceIndex != -1) {
-			timeStr.setSpan(new ForegroundColorSpan(getMainFontColor()), 0, spaceIndex, 0);
-		}
 		TextView timeTv = view.findViewById(R.id.time);
-		timeTv.setText(timeStr);
+		timeTv.setText(OsmAndFormatter.getFormattedDuration(time, app));
 
 		TextView arriveTimeTv = view.findViewById(R.id.time_desc);
 		String arriveStr = app.getString(R.string.arrive_at_time, OsmAndFormatter.getFormattedTimeShort(time, true));
@@ -120,14 +103,12 @@ public class RouteStatisticCard extends MapBaseCard {
 
 	private void updateButtons() {
 		FrameLayout detailsButton = view.findViewById(R.id.details_button);
-		TextView detailsButtonDescr = view.findViewById(R.id.details_button_descr);
-		AndroidUtils.setBackground(app, detailsButton, nightMode, R.drawable.btn_border_light, R.drawable.btn_border_dark);
-		AndroidUtils.setBackground(app, detailsButtonDescr, nightMode, R.drawable.ripple_light, R.drawable.ripple_dark);
+		RouteScreenStyle.applyButton(detailsButton, false, nightMode);
 		detailsButton.setOnClickListener(v -> notifyButtonPressed(DETAILS_BUTTON_INDEX));
 
 		FrameLayout startButton = view.findViewById(R.id.start_button);
 		TextView startButtonDescr = view.findViewById(R.id.start_button_descr);
-		AndroidUtils.setBackground(app, startButton, nightMode, R.drawable.btn_active_light, R.drawable.btn_active_dark);
+		RouteScreenStyle.applyButton(startButton, true, nightMode);
 		int color = ContextCompat.getColor(app, R.color.card_and_list_background_light);
 		startButton.setOnClickListener(v -> notifyButtonPressed(START_BUTTON_INDEX));
 		RoutingHelper helper = app.getRoutingHelper();
@@ -161,11 +142,8 @@ public class RouteStatisticCard extends MapBaseCard {
 			((ImageView) view.findViewById(R.id.descent_icon)).setImageDrawable(getContentIcon(R.drawable.ic_action_altitude_descent));
 			((ImageView) view.findViewById(R.id.ascent_icon)).setImageDrawable(getContentIcon(R.drawable.ic_action_altitude_ascent));
 
-			TextView analyseButtonDescr = view.findViewById(R.id.analyse_button_descr);
-
 			FrameLayout analyseButton = view.findViewById(R.id.analyse_button);
-			AndroidUtils.setBackground(app, analyseButton, nightMode, R.drawable.btn_border_light, R.drawable.btn_border_dark);
-			AndroidUtils.setBackground(app, analyseButtonDescr, nightMode, R.drawable.ripple_light, R.drawable.ripple_dark);
+			RouteScreenStyle.applyButton(analyseButton, false, nightMode);
 			analyseButton.setOnClickListener(onAnalyseClickListener);
 		}
 		view.findViewById(R.id.altitude_container).setVisibility(hasElevationData ? View.VISIBLE : View.GONE);

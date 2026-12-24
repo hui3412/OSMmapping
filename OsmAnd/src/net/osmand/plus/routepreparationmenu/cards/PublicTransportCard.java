@@ -24,6 +24,7 @@ import net.osmand.plus.stm.ScheduledResult;
 import net.osmand.plus.stm.ScheduledLeg;
 import net.osmand.plus.stm.StmPlanner;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.routepreparationmenu.RouteScreenStyle;
 import net.osmand.plus.routing.RouteCalculationResult;
 import net.osmand.plus.routing.TransportRoutingHelper;
 import net.osmand.plus.transport.TransportStopRoute;
@@ -211,15 +212,20 @@ public class PublicTransportCard extends MapBaseCard {
 			view.findViewById(R.id.badges_padding).setVisibility(View.GONE);
 		}
 
+		TextView durationLine = view.findViewById(R.id.route_duration);
 		TextView fromLine = view.findViewById(R.id.from_line);
 		TextView wayLine = view.findViewById(R.id.way_line);
 		TextView intervalLine = view.findViewById(R.id.interval_line);
 
+		durationLine.setText(OsmAndFormatter.getFormattedDuration(getTravelTime(segments), app));
 		fromLine.setText(getFirstLineDescrSpan());
 		wayLine.setText(getSecondLineDescrSpan(segments));
 		if (routeResult instanceof ScheduledResult) {
 			ScheduledResult result = (ScheduledResult) routeResult;
-			fromLine.setText(result.summary());
+			String duration = StmPlanner.duration(result.getFinish() - result.getLeave());
+			durationLine.setText(duration);
+			// The duration has its own line above
+			fromLine.setText(result.summary().replace("  ·  " + duration, ""));
 			ScheduledLeg first = (ScheduledLeg) segments.get(0);
 			ScheduledLeg last = (ScheduledLeg) segments.get(segments.size() - 1);
 			intervalLine.setText(result.getDay() + " · " + result.sourceLabel() + " · Access times estimated");
@@ -256,10 +262,8 @@ public class PublicTransportCard extends MapBaseCard {
 	public void updateButtons() {
 		int color = getActiveColor();
 		FrameLayout detailsButton = view.findViewById(R.id.details_button);
-		TextView detailsButtonDescr = view.findViewById(R.id.details_button_descr);
 
-		AndroidUtils.setBackground(app, detailsButton, nightMode, R.drawable.btn_border_light, R.drawable.btn_border_dark);
-		AndroidUtils.setBackground(app, detailsButtonDescr, nightMode, R.drawable.ripple_light, R.drawable.ripple_dark);
+		RouteScreenStyle.applyButton(detailsButton, false, nightMode);
 		detailsButton.setOnClickListener(v -> {
 			app.getTransportRoutingHelper().setCurrentRoute(routeId);
 			getMapActivity().refreshMap();
@@ -270,7 +274,7 @@ public class PublicTransportCard extends MapBaseCard {
 		TextView showButtonDescr = view.findViewById(R.id.show_button_descr);
 		if (isCurrentRoute()) {
 			color = ContextCompat.getColor(app, R.color.card_and_list_background_light);
-			AndroidUtils.setBackground(app, showButton, nightMode, R.drawable.btn_active_light, R.drawable.btn_active_dark);
+			RouteScreenStyle.applyButton(showButton, true, nightMode);
 			if (!Algorithms.isEmpty(showButtonCustomTitle)) {
 				showButtonDescr.setText(showButtonCustomTitle);
 			} else {
@@ -278,8 +282,7 @@ public class PublicTransportCard extends MapBaseCard {
 			}
 			showButton.setOnClickListener(v -> notifyButtonPressed(SHOW_BUTTON_INDEX));
 		} else {
-			AndroidUtils.setBackground(app, showButton, nightMode, R.drawable.btn_border_light, R.drawable.btn_border_dark);
-			AndroidUtils.setBackground(app, showButtonDescr, nightMode, R.drawable.ripple_light, R.drawable.ripple_dark);
+			RouteScreenStyle.applyButton(showButton, false, nightMode);
 			if (!Algorithms.isEmpty(showButtonCustomTitle)) {
 				showButtonDescr.setText(showButtonCustomTitle);
 			} else {
@@ -321,31 +324,32 @@ public class PublicTransportCard extends MapBaseCard {
 		return firstLineDesc;
 	}
 
+	private int getWalkTime(@NonNull List<TransportRouteResultSegment> segments) {
+		int walkTimeReal = app.getTransportRoutingHelper().getWalkingTime(segments);
+		return walkTimeReal > 0 ? walkTimeReal : (int) routeResult.getWalkTime();
+	}
+
+	private int getTravelTime(@NonNull List<TransportRouteResultSegment> segments) {
+		return (int) routeResult.getTravelTime() + getWalkTime(segments);
+	}
+
 	private SpannableString getSecondLineDescrSpan(List<TransportRouteResultSegment> segments) {
 		TransportRoutingHelper transportRoutingHelper = app.getTransportRoutingHelper();
 		Typeface typeface = FontCache.getMediumFont();
-		int walkTimeReal = transportRoutingHelper.getWalkingTime(segments);
-		int walkTimePT = (int) routeResult.getWalkTime();
-		int walkTime = walkTimeReal > 0 ? walkTimeReal : walkTimePT;
+		int walkTime = getWalkTime(segments);
 		String walkTimeStr = OsmAndFormatter.getFormattedDuration(walkTime, app);
 		int walkDistanceReal = transportRoutingHelper.getWalkingDistance(segments);
 		int walkDistancePT = (int) routeResult.getWalkDist();
 		int walkDistance = walkDistanceReal > 0 ? walkDistanceReal : walkDistancePT;
 		String walkDistanceStr = OsmAndFormatter.getFormattedDistance(walkDistance, app);
-		int travelTime = (int) routeResult.getTravelTime() + walkTime;
-		String travelTimeStr = OsmAndFormatter.getFormattedDuration(travelTime, app);
 		int travelDist = (int) routeResult.getTravelDist() + walkDistance;
 		String travelDistStr = OsmAndFormatter.getFormattedDistance(travelDist, app);
 
-		String secondLine = travelTimeStr + ", " + travelDistStr + "  •  " + app.getString(R.string.shared_string_walk) + " " + walkTimeStr + ", " + walkDistanceStr;
+		String secondLine = travelDistStr + "  •  " + app.getString(R.string.shared_string_walk) + " " + walkTimeStr + ", " + walkDistanceStr;
 
 		SpannableString secondLineDesc = new SpannableString(secondLine);
 
 		int mainFontColor = getMainFontColor();
-		int startTravelTime = secondLine.indexOf(travelTimeStr);
-		secondLineDesc.setSpan(new ForegroundColorSpan(mainFontColor), startTravelTime, startTravelTime + travelTimeStr.length(), 0);
-		secondLineDesc.setSpan(new CustomTypefaceSpan(typeface), startTravelTime, startTravelTime + travelTimeStr.length(), 0);
-
 		int startWalkTime = secondLine.lastIndexOf(walkTimeStr);
 		secondLineDesc.setSpan(new ForegroundColorSpan(mainFontColor), startWalkTime, startWalkTime + walkTimeStr.length(), 0);
 		secondLineDesc.setSpan(new CustomTypefaceSpan(typeface), startWalkTime, startWalkTime + walkTimeStr.length(), 0);

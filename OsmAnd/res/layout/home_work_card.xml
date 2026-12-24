@@ -8,20 +8,6 @@
 	android:orientation="vertical">
 
 	<LinearLayout
-		android:id="@+id/card_divider"
-		android:layout_width="match_parent"
-		android:layout_height="wrap_content"
-		android:orientation="vertical">
-
-		<View
-			android:layout_width="match_parent"
-			android:layout_height="8dp" />
-
-		<include layout="@layout/card_top_divider" />
-
-	</LinearLayout>
-
-	<LinearLayout
 		android:id="@+id/card_content"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
@@ -80,7 +66,7 @@
 					android:letterSpacing="@dimen/text_button_letter_spacing"
 					android:maxLines="1"
 					android:text="@string/home_button"
-					android:textColor="@color/text_color_secondary_light"
+					android:textColor="?android:textColorSecondary"
 					android:textSize="@dimen/default_desc_text_size"
 					tools:ignore="UnusedAttribute"
 					tools:text="Amsterdam" />
@@ -146,7 +132,7 @@
 					android:letterSpacing="@dimen/text_button_letter_spacing"
 					android:maxLines="1"
 					android:text="@string/work_button"
-					android:textColor="@color/text_color_secondary_light"
+					android:textColor="?android:textColorSecondary"
 					android:textSize="@dimen/default_desc_text_size"
 					tools:ignore="UnusedAttribute"
 					tools:text="Business centre" />
@@ -154,19 +140,6 @@
 			</LinearLayout>
 
 		</LinearLayout>
-
-	</LinearLayout>
-
-	<LinearLayout
-		android:layout_width="match_parent"
-		android:layout_height="14dp">
-
-		<androidx.appcompat.widget.AppCompatImageView
-			android:id="@+id/bottom_shadow"
-			android:layout_width="match_parent"
-			android:layout_height="wrap_content"
-			android:scaleType="fitXY"
-			app:srcCompat="@drawable/bg_shadow_list_bottom" />
 
 	</LinearLayout>
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:tools="http://schemas.android.com/tools"
-	android:title="@string/voice_announces">
+	android:title="@string/settings_voice">
 
 	<Preference
 		android:key="voice_announces_info"
@@ -15,6 +15,24 @@
 		android:key="driving_tones"
 		android:layout="@layout/preference_switch"
 		android:title="@string/driving_tones" />
+
+	<Preference
+		android:key="tone_low"
+		android:layout="@layout/preference_button"
+		android:persistent="false"
+		android:title="@string/tone_preview_low" />
+
+	<Preference
+		android:key="tone_high"
+		android:layout="@layout/preference_button"
+		android:persistent="false"
+		android:title="@string/tone_preview_high" />
+
+	<Preference
+		android:key="tone_stop"
+		android:layout="@layout/preference_button"
+		android:persistent="false"
+		android:title="@string/tone_preview_stop" />
 
 	<PreferenceCategory
 		android:key="announce_header"

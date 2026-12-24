@@ -11,7 +11,7 @@
 		android:id="@+id/route_option_container"
 		android:layout_width="match_parent"
 		android:layout_height="match_parent"
-		android:gravity="start"
+		android:gravity="start|center_vertical"
 		android:visibility="visible"
 		tools:background="@drawable/btn_border_dark">
 
@@ -23,6 +23,7 @@
 			android:paddingLeft="@dimen/route_info_icon_vertical_padding"
 			android:paddingRight="@dimen/route_info_icon_vertical_padding"
 			android:paddingTop="@dimen/route_info_icon_vertical_padding"
+			android:importantForAccessibility="no"
 			app:srcCompat="@drawable/ic_action_edit_dark"
 			tools:visibility="visible"
 			android:paddingEnd="@dimen/route_info_icon_vertical_padding"
@@ -37,6 +38,7 @@
 			android:gravity="center"
 			android:letterSpacing="@dimen/text_button_letter_spacing"
 			android:maxLines="1"
+			android:maxWidth="180dp"
 			android:paddingBottom="3dp"
 			android:layout_marginLeft="3dp"
 			android:layout_marginStart="3dp"

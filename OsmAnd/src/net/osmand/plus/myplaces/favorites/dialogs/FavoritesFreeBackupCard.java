@@ -47,6 +47,6 @@ public class FavoritesFreeBackupCard extends BaseCard {
 		boolean backupAvailable = InAppPurchaseUtils.isBackupAvailable(app);
 		boolean registered = app.getBackupHelper().isRegistered();
 		boolean dismissed = app.getSettings().FAVORITES_FREE_ACCOUNT_CARD_DISMISSED.get();
-		return hasFavorites && !backupAvailable && !registered && !dismissed;
+		return app.getSettings().SHOW_OSMAND_OFFERS.get() && hasFavorites && !backupAvailable && !registered && !dismissed;
 	}
 }

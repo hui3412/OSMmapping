@@ -10,7 +10,7 @@ import net.osmand.plus.settings.backend.ApplicationMode;
 public class NavigateButtonController extends BottomButtonController {
 
 	public NavigateButtonController(@NonNull MenuController controller) {
-		super(controller, getIconId(controller), R.string.shared_string_navigation);
+		super(controller, getIconId(controller), R.string.map_menu_directions);
 	}
 
 	@Override

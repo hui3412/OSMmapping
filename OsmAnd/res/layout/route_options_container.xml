@@ -14,10 +14,8 @@
 		android:layout_width="match_parent"
 		android:layout_height="match_parent"
 		android:gravity="start|center_vertical"
-		android:paddingLeft="8dp"
-		android:paddingRight="8dp"
-		android:paddingStart="8dp"
-		android:paddingEnd="8dp">
+		android:paddingStart="12dp"
+		android:paddingEnd="38dp">
 
 		<net.osmand.plus.widgets.TextViewEx
 			android:id="@+id/route_removable_option_title"
@@ -28,6 +26,7 @@
 			android:gravity="center"
 			android:letterSpacing="@dimen/text_button_letter_spacing"
 			android:maxLines="1"
+			android:maxWidth="160dp"
 			android:paddingTop="3dp"
 			android:paddingBottom="3dp"
 			android:text="@string/routing_attr_avoid_motorway_name"
@@ -40,14 +39,12 @@
 
 	<View
 		android:id="@+id/title_divider"
-		android:layout_width="wrap_content"
+		android:layout_width="match_parent"
 		android:layout_height="1dp"
 		android:layout_gravity="center_vertical"
-		android:layout_marginLeft="8dp"
-		android:layout_marginRight="8dp"
 		android:background="@color/icon_color_default_light"
 		android:layout_marginStart="8dp"
-		android:layout_marginEnd="8dp" />
+		android:layout_marginEnd="34dp" />
 
 	<androidx.appcompat.widget.AppCompatImageView
 		android:id="@+id/removable_option_icon"

@@ -22,6 +22,7 @@ import net.osmand.plus.wikipedia.WikipediaSettingsFragment;
 public enum SettingsScreenType {
 
 	MAIN_SETTINGS(MainSettingsFragment.class.getName(), false, null, R.xml.settings_main_screen, R.layout.global_preference_toolbar),
+	TRAVEL_SETTINGS(TravelSettingsFragment.class.getName(), false, null, R.xml.travel_settings, R.layout.global_preference_toolbar),
 	GLOBAL_SETTINGS(GlobalSettingsFragment.class.getName(), false, null, R.xml.global_settings, R.layout.global_preference_toolbar),
 	CONFIGURE_PROFILE(ConfigureProfileFragment.class.getName(), true, null, R.xml.configure_profile, R.layout.profile_preference_toolbar_with_switch),
 	PROXY_SETTINGS(ProxySettingsFragment.class.getName(), false, null, R.xml.proxy_preferences, R.layout.global_preferences_toolbar_with_switch),

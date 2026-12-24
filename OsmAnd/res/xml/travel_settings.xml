@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:title="@string/settings_travel">
+
+	<Preference
+		android:key="open_transit"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:title="@string/travel_open_transit"
+		app:iconSpaceReserved="true" />
+
+	<Preference
+		android:key="open_mixed"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:title="@string/travel_open_mixed"
+		app:iconSpaceReserved="true" />
+
+	<Preference
+		android:key="travel_modes"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:summary="@string/travel_modes_descr"
+		android:title="@string/travel_modes"
+		app:iconSpaceReserved="true" />
+
+	<Preference
+		android:layout="@layout/list_item_divider"
+		android:selectable="false" />
+
+	<PreferenceCategory
+		android:key="group_mixed"
+		android:layout="@layout/preference_category_with_descr"
+		android:title="@string/mixed_transport"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:key="mixed_departure"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:title="@string/mixed_departure"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:key="mixed_arrival"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:title="@string/mixed_arrival"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:key="mixed_vehicle_buffer"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:title="@string/mixed_vehicle_buffer"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:layout="@layout/list_item_divider"
+		android:selectable="false" />
+
+	<PreferenceCategory
+		android:key="group_stm"
+		android:layout="@layout/preference_category_with_descr"
+		android:title="@string/timetable_profile"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:key="stm_walking"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:title="@string/local_walk_speed"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:key="stm_buffer"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:title="@string/local_transfer_buffer"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:key="stm_limit"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:title="@string/local_route_limit"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:layout="@layout/list_item_divider"
+		android:selectable="false" />
+
+	<PreferenceCategory
+		android:key="group_ebike"
+		android:layout="@layout/preference_category_with_descr"
+		android:title="@string/local_ebike"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:key="ebike_speed"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:title="@string/local_ebike_speed"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:key="ebike_shortcuts"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:title="@string/local_shortcuts"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:layout="@layout/card_bottom_divider"
+		android:selectable="false" />
+
+</PreferenceScreen>

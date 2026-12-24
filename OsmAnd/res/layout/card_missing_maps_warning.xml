@@ -5,7 +5,8 @@
 	android:id="@+id/warning_card"
 	android:layout_width="match_parent"
 	android:layout_height="wrap_content"
-	android:orientation="horizontal">
+	android:orientation="horizontal"
+	android:paddingBottom="@dimen/content_padding">
 
 	<androidx.appcompat.widget.AppCompatImageView
 		android:id="@+id/warning_icon"
@@ -21,7 +22,7 @@
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:layout_marginTop="@dimen/context_menu_padding_margin_large"
-		android:layout_marginEnd="@dimen/route_info_settings_buttons_height"
+		android:layout_marginEnd="@dimen/content_padding"
 		android:orientation="vertical">
 
 		<net.osmand.plus.widgets.TextViewEx

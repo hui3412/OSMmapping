@@ -11,7 +11,7 @@
 		android:id="@+id/button_container"
 		android:layout_width="match_parent"
 		android:layout_height="match_parent"
-		android:minHeight="@dimen/context_menu_controller_height"
+		android:minHeight="44dp"
 		android:duplicateParentState="true"
 		tools:ignore="UselessParent">
 
@@ -21,15 +21,14 @@
 			android:layout_height="match_parent"
 			android:background="@null"
 			android:gravity="center_vertical"
-			android:paddingLeft="@dimen/content_padding_half"
-			android:paddingRight="@dimen/content_padding_half"
-			android:textAllCaps="true"
+			android:paddingLeft="@dimen/content_padding_small"
+			android:paddingRight="@dimen/content_padding_small"
 			android:textSize="@dimen/default_desc_text_size"
 			app:typefaceWeight="medium"
 			android:duplicateParentState="true"
 			tools:text="Button"
-			android:paddingStart="@dimen/content_padding_half"
-			android:paddingEnd="@dimen/content_padding_half" />
+			android:paddingStart="@dimen/content_padding_small"
+			android:paddingEnd="@dimen/content_padding_small" />
 
 	</LinearLayout>
 

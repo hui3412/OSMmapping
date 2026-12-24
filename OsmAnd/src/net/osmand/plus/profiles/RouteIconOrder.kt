@@ -4,11 +4,46 @@ import android.view.Gravity
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
 import net.osmand.plus.OsmandApplication
+import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
 import net.osmand.plus.settings.backend.ApplicationMode
 import java.util.Collections
 
 object RouteIconOrder {
+	/** Travel modes shown on a fresh install, in this order. All others can be turned on in [show]. */
+	private val defaultModes = listOf(ApplicationMode.CAR, ApplicationMode.EBIKE, ApplicationMode.TIMETABLE,
+		ApplicationMode.PEDESTRIAN, ApplicationMode.BICYCLE, ApplicationMode.MIXED)
+
+	/** [defaultModes] first, then the other built-in modes. */
+	private fun defaultOrder(): List<ApplicationMode> =
+		(listOf(ApplicationMode.DEFAULT) + defaultModes + ApplicationMode.getDefaultValues()).distinct()
+
+	/**
+	 * Saves the default tabs and their order. Anything already saved is left alone.
+	 * Has to run before [ApplicationMode.onApplicationStart], which sorts the modes and saves orders itself.
+	 */
+	@JvmStatic fun applyDefaults(app: OsmandApplication) {
+		val settings = app.settings
+		if (!settings.AVAILABLE_APP_MODES.isSet) {
+			settings.AVAILABLE_APP_MODES.set(
+				(listOf(ApplicationMode.DEFAULT) + defaultModes).joinToString("") { it.stringKey + "," })
+		}
+		val order = settings.APP_MODE_ORDER
+		if (ApplicationMode.getDefaultValues().none { order.isSetForMode(it) }) {
+			defaultOrder().forEachIndexed { index, mode -> order.setModeValue(mode, index) }
+		}
+	}
+
+	/** Name under the tab icon: the long built-in names are shortened, names chosen by the user are not. */
+	@JvmStatic fun getTabTitle(app: OsmandApplication, mode: ApplicationMode): String {
+		val short = when (mode) {
+			ApplicationMode.TIMETABLE -> R.string.route_tab_timetable
+			ApplicationMode.MIXED -> R.string.route_tab_mixed
+			else -> null
+		}
+		return if (short != null && mode.userProfileName.isNullOrEmpty()) app.getString(short) else mode.toHumanString()
+	}
+
 	@JvmStatic fun show(activity: MapActivity) {
 		val app = activity.application as OsmandApplication
 		val modes = ApplicationMode.allPossibleValues().filter { it != ApplicationMode.DEFAULT }.toMutableList()
@@ -49,7 +84,16 @@ object RouteIconOrder {
 		}
 		render()
 		val dialog = builder.setView(ScrollView(ctx).apply { addView(rows) })
-			.setNegativeButton(android.R.string.cancel,null).setPositiveButton("Save",null).show()
+			.setNegativeButton(android.R.string.cancel,null).setPositiveButton("Save",null)
+			.setNeutralButton(R.string.reset_to_default,null).show()
+		// Shows the default tabs in the list, nothing changes until Save
+		dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+			val order = defaultOrder()
+			modes.sortBy { mode -> order.indexOf(mode).let { if (it < 0) order.size else it } }
+			active.clear()
+			active.addAll(defaultModes)
+			render()
+		}
 		dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
 			if (active.isEmpty()) {
 				Toast.makeText(ctx, "Keep at least one navigation profile enabled.", Toast.LENGTH_SHORT).show()

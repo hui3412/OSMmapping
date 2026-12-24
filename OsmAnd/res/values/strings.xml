@@ -48,9 +48,35 @@
 	<string name="settings_display_descr">Theme, rotation, units and controls</string>
 	<string name="settings_app_general">Language, storage and privacy</string>
 	<string name="settings_app_general_descr">Settings shared by every profile</string>
-	<string name="settings_plugins_descr">Turn extra features on or off</string>
+	<string name="settings_plugins_descr">Weather, star map, nautical, ski, sensors and more</string>
 	<string name="settings_menu_items">Menu items</string>
 	<string name="settings_menu_items_descr">Reorder or hide items in the menus</string>
+	<string name="settings_voice">Voice and driving alerts</string>
+	<string name="settings_travel">Transit, mixed and e-bike</string>
+	<string name="settings_travel_descr">Timetables, transfers, walking and e-bike speed</string>
+	<string name="travel_open_transit">Plan a transit trip</string>
+	<string name="travel_open_mixed">Plan a mixed trip</string>
+	<string name="travel_modes">Travel modes</string>
+	<string name="travel_modes_descr">Show, hide and reorder the icons on the route screen</string>
+	<string name="tone_preview_low">Play low tone</string>
+	<string name="tone_preview_high">Play high tone</string>
+	<string name="tone_preview_stop">Play stop sign tone</string>
+	<string name="settings_group_osmand">OsmAnd services</string>
+	<string name="settings_offers">Show OsmAnd offers</string>
+	<string name="settings_offers_descr">Sales, discounts and free backup cards</string>
+	<string name="settings_about">About</string>
+	<string name="settings_search_hint">Search settings</string>
+	<string name="settings_search_empty">No setting found. Try another word.</string>
+	<string name="menu_library">Library</string>
+	<string name="menu_library_descr">Favorites, markers, tracks</string>
+	<string name="menu_extras">Extras</string>
+	<string name="menu_extras_descr">Weather, star map, sensors, travel guides</string>
+	<string name="menu_manage_extras">Turn extras on or off</string>
+	<string name="library_favorites_descr">Places you save and keep</string>
+	<string name="library_markers_descr">Temporary pins, for places to visit next</string>
+	<string name="library_tracks_descr">Routes you recorded or imported</string>
+	<string name="library_all">All my places</string>
+	<string name="library_all_descr">Everything above, in tabs</string>
 	<string name="additional_features">Additional features</string>
 	<string name="extra_profile">Edit settings for this profile</string>
 	<string name="extra_audio">Offline Kokoro voice</string>
@@ -1252,7 +1278,7 @@ You will be able to pair this scanner again at any time.</string>
     <string name="app_mode_suv">SUV</string>
 	<string name="graph_axis">Graph axis</string>
 	<string name="y_axis_description">Select up to two options for Y-Axis.</string>
-	<string name="delete_widget_description">This widget will be removed. You can restore it later in Configure Screen.</string>
+	<string name="delete_widget_description">This widget will be removed. You can restore it later in Buttons and widgets.</string>
 	<string name="delete_widget">Remove widget?</string>
 	<string name="add_widget_below">Add widget below</string>
 	<string name="add_widget_above">Add widget above</string>
@@ -3393,7 +3419,7 @@ You need to activate the sensor so OsmAnd can find it.</string>
     <string name="shared_string_drawer">Drawer</string>
     <string name="ui_customization">UI Customization</string>
     <string name="ui_customization_short_descr">Drawer items, context menu</string>
-    <string name="ui_customization_description">Customize the quantity of items in \"Drawer\", \"Configure Map\" and \"Context Menu\".\n\nTurn off unused plugins to hide all their controls. %1$s.</string>
+    <string name="ui_customization_description">Customize the quantity of items in \"Drawer\", \"Map appearance\" and \"Context Menu\".\n\nTurn off unused plugins to hide all their controls. %1$s.</string>
     <string name="shared_string_min">Min</string>
     <string name="shared_string_square">Square</string>
     <string name="shared_string_octagon">Octagon</string>
@@ -4241,7 +4267,7 @@ You need to activate the sensor so OsmAnd can find it.</string>
     <string name="mapillary_widget_descr">Allows quick contributions to Mapillary.</string>
     <string name="mapillary_descr">Online street-level photos for everyone. Discover places, collaborate, capture the world.</string>
     <string name="mapillary">Mapillary</string>
-    <string name="plugin_mapillary_descr">Imagery of street-level views. You can also contribute yourself. To see the existing data as a map layer, turn on \"Street-level imagery\" in the \"Configure map\" menu.</string>
+    <string name="plugin_mapillary_descr">Imagery of street-level views. You can also contribute yourself. To see the existing data as a map layer, turn on \"Street-level imagery\" in the \"Map appearance\" menu.</string>
     <string name="private_access_routing_req">Your destination is located in an area with private access. Allow using private roads for this trip?</string>
     <string name="restart_search">Restart search</string>
     <string name="increase_search_radius">Increase search radius</string>
@@ -4843,7 +4869,7 @@ You need to activate the sensor so OsmAnd can find it.</string>
     <string name="track_points">Track points</string>
     <string name="shared_string_online_maps">Online maps</string>
     <string name="osmand_rastermaps_plugin_description">Access many types of online (so called tile or raster) maps, like pre-rendered OSM tiles, satellite images, and special purpose layers like weather maps, climate maps, geological maps, hillshade layers, etc.\n\n
-Any of these maps can be displayed as the main (base) map, or as an overlay or underlay to another base map (like OsmAnd\'s offline vector maps). Certain elements of the OsmAnd vector maps can be hidden via the \'Configure map\' menu to make any underlay map more visible.\n\n
+Any of these maps can be displayed as the main (base) map, or as an overlay or underlay to another base map (like OsmAnd\'s offline vector maps). Certain elements of the OsmAnd vector maps can be hidden via the \'Map appearance\' menu to make any underlay map more visible.\n\n
 Download tile maps directly, or copy them as SQLite database files to OsmAnd\'s data folder using one of the many third-party map preparation tools.</string>
     <string name="record_plugin_name">Trip recording</string>
     <string name="record_plugin_description">Record your trips or trainings, and analyze the data in terms of speed, accumulated ascents and descents, elevation profile, etc. Recorded tracks can be archived, shared with friends, edited, and post-processed.\n\nFurther reading at %1$s.</string>
@@ -4855,12 +4881,12 @@ Download tile maps directly, or copy them as SQLite database files to OsmAnd\'s 
 		\n\nIt also clearly depicts all types of roads unambiguously by color coding, which is useful when e.g. driving large vehicles.
 		\n\nAnd it provides special touring options like showing bicycle routes or Alpine mountain routes.
 		\n\nA special map download is not needed, the view is created from our standard maps.
-		\n\nThis view can be reverted by either de-activating it again here, or by changing the \'Map style\' under \'Configure map\' as desired.
+		\n\nThis view can be reverted by either de-activating it again here, or by changing the \'Map style\' under \'Map appearance\' as desired.
 	</string>
     <string name="plugin_nautical_name">Nautical map view</string>
-    <string name="plugin_nautical_descr">Enriches your map with information about sailing routes, navigation lights, nautical danger zones, zones with sailing or docking restrictions, etc. To use, download the respective Nautical maps and enable the \"Nautical map\" style under \"Configure map\". \n\nFurther reading at %1$s.</string>
+    <string name="plugin_nautical_descr">Enriches your map with information about sailing routes, navigation lights, nautical danger zones, zones with sailing or docking restrictions, etc. To use, download the respective Nautical maps and enable the \"Nautical map\" style under \"Map appearance\". \n\nFurther reading at %1$s.</string>
     <string name="plugin_ski_name">Ski map view</string>
-    <string name="plugin_ski_descr">Designed to navigate winter sports areas: See ski pistes and ski lifts, and cross country ski tracks, with colored lines indicating the difficulty ratings. To use, enable this plugin and also go to \"Configure map\" and choose the \"Winter and ski\" map style.</string>
+    <string name="plugin_ski_descr">Designed to navigate winter sports areas: See ski pistes and ski lifts, and cross country ski tracks, with colored lines indicating the difficulty ratings. To use, enable this plugin and also go to \"Map appearance\" and choose the \"Winter and ski\" map style.</string>
     <string name="audionotes_plugin_description">Take audio/photo/video notes during a trip, using either a map button or the location context menu.</string>
     <string name="osmand_parking_plugin_name">Parking position</string>
     <string name="osmand_parking_plugin_description">Mark where your car is parked, and notify your calendar when the parking meter will expire. To place the marker, choose a place on the map, go to \"Actions\", and tap \"Add parking\".</string>
@@ -4937,7 +4963,7 @@ Download tile maps directly, or copy them as SQLite database files to OsmAnd\'s 
     <string name="rendering_category_others">Other map attributes</string>
     <string name="map_widget_right">Right panel</string>
     <string name="map_widget_left">Left panel</string>
-    <string name="configure_map">Configure map</string>
+    <string name="configure_map">Map appearance</string>
     <string name="search_radius_proximity">Within</string>
     <string name="speed_limit_exceed">Speed limit tolerance</string>
     <string name="speed_limit_exceed_message">Choose speed limit tolerance margin, above which you will receive a voice warning.</string>
@@ -5421,13 +5447,13 @@ Download tile maps directly, or copy them as SQLite database files to OsmAnd\'s 
     <string name="day_night_info_description">Sunrise: %1$s \nSunset: %2$s</string>
     <string name="day_night_info">Day/night info</string>
     <string name="map_widget_renderer">Map style</string>
-    <string name="layer_map_appearance">Configure screen</string>
+    <string name="layer_map_appearance">Buttons and widgets</string>
     <string name="show_lanes">Lanes</string>
     <string name="avoid_unpaved">No unpaved roads</string>
     <string name="avoid_ferries">No ferries</string>
     <string name="map_widget_transparent">Transparent widgets</string>
     <string name="int_continuosly">Continuous</string>
-    <string name="map_widget_config">Configure screen</string>
+    <string name="map_widget_config">Buttons and widgets</string>
     <string name="map_widget_back_to_loc">Where am I</string>
     <string name="map_widget_compass">Compass</string>
     <string name="map_widget_parking">Parking</string>
@@ -5492,7 +5518,7 @@ Download tile maps directly, or copy them as SQLite database files to OsmAnd\'s 
     <string name="map_online_plugin_is_not_installed">Enable the \'Online maps\' plugin to select different map sources</string>
     <string name="map_online_data">Online and tile maps</string>
     <string name="plugins_screen">Plugins</string>
-    <string name="prefs_plugins">Plugins</string>
+    <string name="prefs_plugins">Extras</string>
     <string name="play_commands_of_currently_selected_voice">Select a voice and test by playing announcements:</string>
     <string name="test_voice_prompts">Test voice prompts</string>
     <string name="gpx_visibility_txt">Visibility</string>
@@ -5635,7 +5661,7 @@ Download tile maps directly, or copy them as SQLite database files to OsmAnd\'s 
     <string name="gpx_option_reverse_route">Reverse track direction</string>
     <string name="gpx_option_from_start_point">Pass along entire track</string>
     <!-- Use ← for RTL languages -->
-    <string name="switch_to_vector_map_to_see">Offline vector map present for this location. \n\t\n\tTo use activate \'Menu\' → \'Configure map\' → \'Map Source…\' → \'Offline vector maps\'.</string>
+    <string name="switch_to_vector_map_to_see">Offline vector map present for this location. \n\t\n\tTo use activate \'Menu\' → \'Map appearance\' → \'Map Source…\' → \'Offline vector maps\'.</string>
     <string name="choose_audio_stream">Voice guidance output</string>
     <string name="voice_stream_voice_call">Phone call audio (to interrupt car Bluetooth stereos)</string>
     <string name="voice_stream_notification">Notification audio</string>
@@ -5957,7 +5983,7 @@ Download tile maps directly, or copy them as SQLite database files to OsmAnd\'s 
     <string name="quick_action_showhide_favorites_descr">A toggle to show or hide the Favorite points on the map.</string>
     <string name="quick_action_add_category">Add a category</string>
     <string name="quick_action_add_create_items">Create items</string>
-    <string name="quick_action_add_configure_map">Configure map</string>
+    <string name="quick_action_add_configure_map">Map appearance</string>
     <string name="quick_action_fav_name_descr">Leave blank to use the address or place name.</string>
     <string name="quick_action_bug_descr">This message is included in the comment field.</string>
     <string name="quick_action_bug_message">Message</string>

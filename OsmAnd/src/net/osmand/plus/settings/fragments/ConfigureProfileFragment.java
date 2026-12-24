@@ -264,7 +264,7 @@ public class ConfigureProfileFragment extends BaseSettingsFragment implements Co
 	private void setupFreeFavoritesBackupCard() {
 		boolean available = InAppPurchaseUtils.isBackupAvailable(app);
 		boolean isRegistered = app.getBackupHelper().isRegistered();
-		boolean shouldShowFreeBackupCard = !available && !isRegistered
+		boolean shouldShowFreeBackupCard = settings.SHOW_OSMAND_OFFERS.get() && !available && !isRegistered
 				&& !app.getSettings().CONFIGURE_PROFILE_FREE_ACCOUNT_CARD_DISMISSED.get();
 		Preference freeBackupCard = findPreference("free_favorites_backup_card");
 		if (freeBackupCard != null) {

@@ -38,13 +38,14 @@ public class MapRouteInfoMenuFragment extends ContextMenuFragment
 
 	@Nullable
 	private MapRouteInfoMenu menu;
-	private FrameLayout bottomContainer;
 	private View modesLayoutToolbar;
 	private View modesLayoutToolbarContainer;
 	private View modesLayoutListContainer;
 	private View modesLayout;
 
 	private int menuTitleHeight;
+	@Nullable
+	private Boolean headerSquare;
 
 	@Override
 	public int getMainLayoutId() {
@@ -119,11 +120,17 @@ public class MapRouteInfoMenuFragment extends ContextMenuFragment
 
 		View view = super.onCreateView(inflater, container, savedInstanceState);
 		if (view != null) {
-			bottomContainer = view.findViewById(R.id.bottom_container);
 			modesLayoutToolbar = view.findViewById(R.id.modes_layout_toolbar);
 			modesLayoutToolbarContainer = view.findViewById(R.id.modes_layout_toolbar_container);
 			modesLayoutListContainer = view.findViewById(R.id.modes_layout_list_container);
 			modesLayout = view.findViewById(R.id.modes_layout);
+
+			int modesHeight = MapRouteInfoMenu.getModesRowHeight(app);
+			modesLayoutListContainer.getLayoutParams().height = modesHeight;
+			modesLayoutToolbarContainer.getLayoutParams().height = modesHeight;
+			AndroidUiHelper.updateVisibility(view.findViewById(R.id.route_menu_grabber), isPortrait());
+			headerSquare = null;
+			updateHeaderShape();
 
 			view.setOnClickListener(v -> dismiss());
 
@@ -237,7 +244,7 @@ public class MapRouteInfoMenuFragment extends ContextMenuFragment
 				if (!nightMode) {
 					AndroidUiHelper.setStatusBarContentColor(view, true);
 				}
-				return ColorUtilities.getDividerColorId(nightMode);
+				return ColorUtilities.getCardAndListBackgroundColorId(nightMode);
 			} else if (!nightMode) {
 				AndroidUiHelper.setStatusBarContentColor(view, false);
 			}
@@ -269,8 +276,46 @@ public class MapRouteInfoMenuFragment extends ContextMenuFragment
 			}
 			modesLayoutToolbar.setVisibility(View.GONE);
 		}
+		updateHeaderShape();
 		mapActivity.updateStatusBarColor();
 		menu.updateApplicationModesOptions();
+	}
+
+	/**
+	 * The card has round top corners and a shadow over the map. They are not needed when the card fills the screen
+	 * or is attached to its side.
+	 */
+	private void updateHeaderShape() {
+		View mainView = getMainView();
+		View topView = getTopView();
+		if (mainView == null || topView == null) {
+			return;
+		}
+		boolean square = !isPortrait() || getViewY() <= getFullScreenTopPosY();
+		if (headerSquare != null && headerSquare == square) {
+			return;
+		}
+		headerSquare = square;
+		boolean nightMode = isNightMode();
+		if (square) {
+			topView.setBackgroundColor(ColorUtilities.getCardAndListBackgroundColor(app, nightMode));
+		} else {
+			topView.setBackground(null);
+		}
+		if (isPortrait()) {
+			int left = mainView.getPaddingLeft();
+			int top = mainView.getPaddingTop();
+			int right = mainView.getPaddingRight();
+			int bottom = mainView.getPaddingBottom();
+			if (square) {
+				mainView.setBackground(null);
+			} else {
+				AndroidUtils.setBackground(app, mainView, nightMode,
+						R.drawable.bg_map_context_menu_light, R.drawable.bg_map_context_menu_dark);
+			}
+			// The shadow image brings its own padding, the layout already has room for it
+			mainView.setPadding(left, top, right, bottom);
+		}
 	}
 
 	@Override
@@ -284,7 +329,7 @@ public class MapRouteInfoMenuFragment extends ContextMenuFragment
 			View badgesView = topRouteCard.findViewById(R.id.routes_badges);
 			View badgesPaddingView = topRouteCard.findViewById(R.id.badges_padding);
 			int paddingHeight = badgesPaddingView != null ? badgesPaddingView.getHeight() : 0;
-			menuTitleHeight += badgesView != null ? badgesView.getBottom() + paddingHeight : 0;
+			menuTitleHeight += badgesView != null ? topRouteCard.getTop() + badgesView.getBottom() + paddingHeight : 0;
 		}
 		super.calculateLayout(view, initLayout);
 	}
@@ -332,14 +377,9 @@ public class MapRouteInfoMenuFragment extends ContextMenuFragment
 	}
 
 	public void setBottomShadowVisible(boolean visible) {
-		MapActivity mapActivity = getMapActivity();
-		if (mapActivity != null && bottomContainer != null) {
-			if (visible) {
-				AndroidUtils.setForeground(mapActivity, bottomContainer, isNightMode(),
-						R.drawable.bg_contextmenu_shadow, R.drawable.bg_contextmenu_shadow);
-			} else {
-				bottomContainer.setForeground(null);
-			}
+		View mainView = getMainView();
+		if (mainView != null) {
+			AndroidUiHelper.updateVisibility(mainView.findViewById(R.id.dividerButtons), visible);
 		}
 	}
 
@@ -455,11 +495,16 @@ public class MapRouteInfoMenuFragment extends ContextMenuFragment
 		updateNightMode();
 
 		int dividerColorId = ColorUtilities.getDividerColorId(isNightMode());
-		AndroidUtils.setBackground(ctx, view.findViewById(R.id.modes_layout_toolbar_container), dividerColorId);
-		AndroidUtils.setBackground(ctx, mainView.findViewById(R.id.dividerFromDropDown), dividerColorId);
-		AndroidUtils.setBackground(ctx, mainView.findViewById(R.id.toLayoutDivider), dividerColorId);
+		int separatorColorId = RouteScreenStyle.getSeparatorColorId(isNightMode());
+		int cardColorId = ColorUtilities.getCardAndListBackgroundColorId(isNightMode());
+		AndroidUtils.setBackground(ctx, view.findViewById(R.id.modes_layout_toolbar_container), cardColorId);
+		AndroidUtils.setBackground(ctx, view.findViewById(R.id.bottom_buttons_container), cardColorId);
+		AndroidUtils.setBackground(ctx, mainView.findViewById(R.id.dividerFromDropDown), separatorColorId);
+		AndroidUtils.setBackground(ctx, mainView.findViewById(R.id.toLayoutDivider), separatorColorId);
+		RouteScreenStyle.applyFieldGroup(mainView.findViewById(R.id.route_points_group), isNightMode());
+		mainView.findViewById(R.id.route_menu_grabber).setBackground(RouteScreenStyle.rounded(ctx,
+				ColorUtilities.getTertiaryTextColor(ctx, isNightMode()), 3));
 		AndroidUtils.setBackground(ctx, mainView.findViewById(R.id.dividerButtons), dividerColorId);
-		AndroidUtils.setBackground(ctx, view.findViewById(R.id.controls_divider), dividerColorId);
 		AndroidUtils.setBackground(ctx, view.findViewById(R.id.app_modes_options_container), isNightMode(),
 				R.drawable.route_info_trans_gradient_light, R.drawable.route_info_trans_gradient_dark);
 		AndroidUtils.setBackground(ctx, view.findViewById(R.id.app_modes_fold_container), isNightMode(),
@@ -469,10 +514,8 @@ public class MapRouteInfoMenuFragment extends ContextMenuFragment
 		AndroidUtils.setBackground(ctx, getCardsContainer(), isNightMode(),
 				R.color.activity_background_color_light, R.color.activity_background_color_dark);
 
-		if (getTopView() != null) {
-			View topView = getTopView();
-			AndroidUtils.setBackground(ctx, topView, ColorUtilities.getCardAndListBackgroundColorId(isNightMode()));
-		}
+		headerSquare = null;
+		updateHeaderShape();
 
 		int activeColor = ContextCompat.getColor(ctx, ColorUtilities.getActiveColorId(isNightMode()));
 		((TextView) view.findViewById(R.id.cancel_button_descr)).setTextColor(activeColor);
@@ -486,7 +529,7 @@ public class MapRouteInfoMenuFragment extends ContextMenuFragment
 		((TextView) mainView.findViewById(R.id.ViaView)).setTextColor(mainFontColor);
 		((TextView) mainView.findViewById(R.id.toText)).setTextColor(mainFontColor);
 
-		int descriptionColor = ContextCompat.getColor(ctx, R.color.text_color_secondary_light);
+		int descriptionColor = ColorUtilities.getSecondaryTextColor(ctx, isNightMode());
 		((TextView) mainView.findViewById(R.id.fromTitle)).setTextColor(descriptionColor);
 		((TextView) mainView.findViewById(R.id.ViaSubView)).setTextColor(descriptionColor);
 		((TextView) mainView.findViewById(R.id.toTitle)).setTextColor(descriptionColor);

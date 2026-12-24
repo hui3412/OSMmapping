@@ -8,19 +8,6 @@
 	android:orientation="vertical">
 
 	<LinearLayout
-		android:id="@+id/card_divider"
-		android:layout_width="match_parent"
-		android:layout_height="wrap_content">
-
-		<androidx.appcompat.widget.AppCompatImageView
-			android:layout_width="match_parent"
-			android:layout_height="wrap_content"
-			android:scaleType="fitXY"
-			app:srcCompat="@drawable/bg_shadow_list_top" />
-
-	</LinearLayout>
-
-	<LinearLayout
 		android:id="@+id/card_content"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
@@ -44,7 +31,7 @@
 				android:layout_height="wrap_content"
 				android:layout_marginStart="@dimen/list_content_padding"
 				android:layout_marginLeft="@dimen/list_content_padding"
-				android:textColor="@color/text_color_secondary_light"
+				android:textColor="?android:textColorSecondary"
 				android:textSize="@dimen/default_desc_text_size"
 				tools:text="Tracks on the map - 10" />
 
@@ -90,19 +77,6 @@
 				tools:visibility="visible" />
 
 		</FrameLayout>
-
-	</LinearLayout>
-
-	<LinearLayout
-		android:layout_width="match_parent"
-		android:layout_height="14dp">
-
-		<androidx.appcompat.widget.AppCompatImageView
-			android:id="@+id/bottom_shadow"
-			android:layout_width="match_parent"
-			android:layout_height="wrap_content"
-			android:scaleType="fitXY"
-			app:srcCompat="@drawable/bg_shadow_list_bottom" />
 
 	</LinearLayout>
 

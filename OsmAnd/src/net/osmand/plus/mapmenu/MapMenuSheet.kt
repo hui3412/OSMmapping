@@ -15,23 +15,22 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import net.osmand.aidlapi.OsmAndCustomizationConstants.DRAWER_DIVIDER_ID
-import net.osmand.aidlapi.OsmAndCustomizationConstants.DRAWER_OSMAND_VERSION_ID
-import net.osmand.aidlapi.OsmAndCustomizationConstants.DRAWER_SALE_ID
-import net.osmand.aidlapi.OsmAndCustomizationConstants.DRAWER_SWITCH_PROFILE_ID
-import net.osmand.aidlapi.OsmAndCustomizationConstants.DRAWER_CONFIGURE_PROFILE_ID
+import net.osmand.aidlapi.OsmAndCustomizationConstants.*
 import net.osmand.data.LatLon
 import net.osmand.data.SpecialPointType
 import net.osmand.plus.OsmAndLocationProvider
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
+import net.osmand.plus.activities.AdditionalFeatures
 import net.osmand.plus.activities.MapActivity
+import net.osmand.plus.plugins.PluginsFragment
 import net.osmand.plus.routepreparationmenu.AddPointBottomSheetDialog
 import net.osmand.plus.routepreparationmenu.data.PointType
 import net.osmand.plus.search.ShowQuickSearchMode
@@ -44,6 +43,7 @@ import net.osmand.plus.settings.fragments.SettingsScreenType
 import net.osmand.plus.stm.StmPlanner
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.ColorUtilities
+import net.osmand.plus.widgets.ctxmenu.ContextMenuAdapter
 import net.osmand.plus.widgets.ctxmenu.ContextMenuUtils
 import net.osmand.plus.widgets.ctxmenu.callback.OnDataChangeUiAdapter
 import net.osmand.plus.widgets.ctxmenu.data.ContextMenuItem
@@ -59,6 +59,10 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 	private val settings get() = app.settings
 	private var night = false
 	private lateinit var content: LinearLayout
+	private lateinit var backToMain: OnBackPressedCallback
+	private var page = Page.MAIN
+
+	private enum class Page { MAIN, LIBRARY, EXTRAS }
 
 	override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
 		val dialog = BottomSheetDialog(requireContext(), theme)
@@ -72,7 +76,11 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			insets
 		}
 		render(scroll)
+		backToMain = object : OnBackPressedCallback(false) {
+			override fun handleOnBackPressed() = openPage(Page.MAIN, scroll)
+		}
 		dialog.setContentView(scroll)
+		dialog.onBackPressedDispatcher.addCallback(this, backToMain)
 		dialog.setOnShowListener {
 			(scroll.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
 			if (resources.displayMetrics.run { widthPixels > heightPixels }) {
@@ -99,12 +107,16 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 		val adapter = activity.mapActions.createNormalOptionsMenu()
 		ContextMenuUtils.removeHiddenItems(adapter)
 		ContextMenuUtils.hideExtraDividers(adapter)
+		if (page != Page.MAIN) {
+			addSubPage(activity, scroll, adapter)
+			return
+		}
 		addLogo(activity)
 		addSearch(activity)
 		addPlaces(activity)
 		if (adapter.getItemById(DRAWER_SWITCH_PROFILE_ID) != null) addProfiles(activity, scroll)
 		addQuickSettings(activity, scroll, adapter.getItemById(DRAWER_CONFIGURE_PROFILE_ID) != null)
-		addItems(adapter.visibleItems)
+		addItems(adapter.visibleItems, scroll)
 	}
 
 	/** Logo set by another app through the OsmAnd API. */
@@ -243,62 +255,138 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
 	}
 
-	private fun addItems(items: List<ContextMenuItem>) {
-		val skip = setOf(DRAWER_SWITCH_PROFILE_ID, DRAWER_CONFIGURE_PROFILE_ID)
-		var card: LinearLayout? = null
-		var index = 0
+	private fun addItems(items: List<ContextMenuItem>, scroll: NestedScrollView) {
+		var libraryShown = false
+		val main = ArrayList<View>()
+		val setup = ArrayList<View>()
 		for (item in items) {
-			if (item.id in skip) continue
-			if (item.id == DRAWER_DIVIDER_ID) {
-				card = null
-				continue
+			val id = item.id ?: ""
+			when {
+				id in libraryIds -> if (!libraryShown) {
+					libraryShown = true
+					main.add(row(getString(R.string.menu_library), getString(R.string.menu_library_descr),
+						R.drawable.ic_action_favorite, R.color.settings_tile_orange) { openPage(Page.LIBRARY, scroll) })
+				}
+				id in elsewhereIds || isExtra(item) || item.title.isNullOrEmpty() -> Unit
+				id in setupIds -> setup.add(itemRow(item))
+				else -> main.add(itemRow(item))
 			}
-			if (item.id == DRAWER_OSMAND_VERSION_ID) {
-				content.addView(text(listOfNotNull(item.title, item.description).joinToString("\n"), 13f,
-					ColorUtilities.getSecondaryTextColor(requireContext(), night)).apply {
-					gravity = Gravity.CENTER
-					setOnClickListener { click(item, it) }
-				}, block(ViewGroup.LayoutParams.WRAP_CONTENT, dp(20)))
-				card = null
-				continue
-			}
-			if (item.title.isNullOrEmpty()) continue
-			val group = card ?: LinearLayout(requireContext()).also {
-				it.orientation = LinearLayout.VERTICAL
-				it.background = rounded(ColorUtilities.getListBgColor(requireContext(), night), 12)
-				it.clipToOutline = true
-				content.addView(it, block(ViewGroup.LayoutParams.WRAP_CONTENT, dp(16)))
-				card = it
-			}
-			if (group.childCount > 0) {
-				group.addView(View(requireContext()).apply {
-					setBackgroundColor(ColorUtilities.getDividerColor(context, night))
-				}, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { marginStart = dp(60) })
-			}
-			group.addView(itemRow(item, tiles[index++ % tiles.size]))
 		}
+		val extras = row(getString(R.string.menu_extras), getString(R.string.menu_extras_descr),
+			R.drawable.ic_extension_dark, R.color.settings_tile_purple) { openPage(Page.EXTRAS, scroll) }
+		val settingsRow = setup.indexOfFirst { it.tag == DRAWER_SETTINGS_ID }
+		setup.add(if (settingsRow >= 0) settingsRow else setup.size, extras)
+		addCard(main)
+		addCard(setup)
 	}
 
-	private fun itemRow(item: ContextMenuItem, tile: Int) = LinearLayout(requireContext()).apply {
-		gravity = Gravity.CENTER_VERTICAL
-		minimumHeight = dp(52)
-		setPadding(dp(16), dp(6), dp(14), dp(6))
-		background = pressable(ColorDrawable(Color.TRANSPARENT))
-		val iconView = ImageView(context)
-		if (item.icon != ContextMenuItem.INVALID_ID) {
-			if (item.id == DRAWER_SALE_ID) iconView.setImageResource(item.icon)
-			else iconView.setImageDrawable(SettingsCards.tile(context, item.icon, color(tile)))
-		}
-		addView(iconView, LinearLayout.LayoutParams(dp(30), dp(30)))
-		addView(text(item.title, 17f, primary()).apply { setPaddingRelative(dp(14), 0, dp(8), 0) },
-			LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-		if (item.id == DRAWER_SALE_ID && !item.secondaryDescription.isNullOrEmpty()) {
-			addView(text(item.secondaryDescription, 15f, ColorUtilities.getActiveColor(context, night)))
-		}
-		addView(ImageView(context).apply { setImageResource(R.drawable.ic_settings_chevron) },
-			LinearLayout.LayoutParams(dp(16), dp(16)))
-		setOnClickListener { click(item, it) }
+	private fun isExtra(item: ContextMenuItem) = item.id !in tiles && item.id !in elsewhereIds &&
+		item.id !in libraryIds && !item.title.isNullOrEmpty()
+
+	private fun openPage(target: Page, scroll: NestedScrollView) {
+		page = target
+		backToMain.isEnabled = target != Page.MAIN
+		render(scroll)
+		scroll.scrollTo(0, 0)
 	}
+
+	private fun addSubPage(activity: MapActivity, scroll: NestedScrollView, visible: ContextMenuAdapter) {
+		val title = getString(if (page == Page.LIBRARY) R.string.menu_library else R.string.menu_extras)
+		content.addView(LinearLayout(requireContext()).apply {
+			gravity = Gravity.CENTER_VERTICAL
+			addView(ImageView(context).apply {
+				setImageResource(AndroidUtils.getNavigationIconResId(context))
+				scaleType = ImageView.ScaleType.CENTER
+				background = pressable(rounded(Color.TRANSPARENT, 24))
+				contentDescription = getString(R.string.access_shared_string_navigate_up)
+				setOnClickListener { openPage(Page.MAIN, scroll) }
+			}, LinearLayout.LayoutParams(dp(48), dp(48)))
+			addView(text(title, 24f, primary()).apply {
+				typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+				ViewCompat.setAccessibilityHeading(this, true)
+			})
+		}, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply {
+			topMargin = dp(4); marginStart = dp(4)
+		})
+		if (page == Page.LIBRARY) addLibrary(activity) else addExtras(activity, visible)
+	}
+
+	private fun addLibrary(activity: MapActivity) {
+		// Some of these are hidden in the menu by default, so they come from the full list
+		val all = activity.mapActions.createNormalOptionsMenu()
+		fun entry(id: String, descr: String?, icon: Int, tile: Int): View? {
+			val item = all.getItemById(id) ?: return null
+			if (!app.appCustomization.isFeatureEnabled(id)) return null
+			return row(item.title, descr, icon, tile) { click(item, it) }
+		}
+		fun counted(count: Int, descr: Int) = if (count > 0) "$count · " + getString(descr) else getString(descr)
+		addCard(listOfNotNull(
+			entry(DRAWER_FAVORITES_ID, counted(app.favoritesHelper.favouritePoints.size, R.string.library_favorites_descr),
+				R.drawable.ic_action_favorite, R.color.settings_tile_orange),
+			entry(DRAWER_MAP_MARKERS_ID, counted(app.mapMarkersHelper.mapMarkers.size, R.string.library_markers_descr),
+				R.drawable.ic_action_flag, R.color.settings_tile_red),
+			entry(DRAWER_TRACKS_ID, getString(R.string.library_tracks_descr),
+				R.drawable.ic_action_polygom_dark, R.color.settings_tile_green)))
+		addCard(listOfNotNull(
+			entry(DRAWER_AV_NOTES_ID, null, R.drawable.ic_action_folder_av_notes, R.color.settings_tile_purple),
+			entry(DRAWER_OSM_EDITS_ID, null, R.drawable.ic_action_folder_osm_notes, R.color.settings_tile_teal),
+			all.getItemById(DRAWER_MY_PLACES_ID)?.let { item ->
+				row(getString(R.string.library_all), getString(R.string.library_all_descr),
+					R.drawable.ic_action_folder, R.color.settings_tile_gray) { click(item, it) }
+			}))
+	}
+
+	private fun addExtras(activity: MapActivity, visible: ContextMenuAdapter) {
+		val rows = visible.visibleItems.filter { isExtra(it) || it.id == DRAWER_TRAVEL_GUIDES_ID }.map { itemRow(it) }
+		addCard(rows)
+		addCard(listOf(row(getString(R.string.menu_manage_extras), null, R.drawable.ic_extension_dark,
+			R.color.settings_tile_gray) {
+			dismiss()
+			PluginsFragment.showInstance(activity.supportFragmentManager)
+		}))
+	}
+
+	private fun addCard(rows: List<View>) {
+		if (rows.isEmpty()) return
+		val card = LinearLayout(requireContext()).apply {
+			orientation = LinearLayout.VERTICAL
+			background = rounded(ColorUtilities.getListBgColor(context, night), 12)
+			clipToOutline = true
+		}
+		for ((index, view) in rows.withIndex()) {
+			if (index > 0) card.addView(View(requireContext()).apply {
+				setBackgroundColor(ColorUtilities.getDividerColor(context, night))
+			}, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { marginStart = dp(60) })
+			card.addView(view)
+		}
+		content.addView(card, block(ViewGroup.LayoutParams.WRAP_CONTENT, dp(16)))
+	}
+
+	private fun itemRow(item: ContextMenuItem) =
+		row(item.title, null, item.icon, tiles[item.id] ?: R.color.settings_tile_gray) { click(item, it) }
+			.apply { tag = item.id }
+
+	private fun row(title: String?, descr: String?, icon: Int, tile: Int, click: (View) -> Unit) =
+		LinearLayout(requireContext()).apply {
+			gravity = Gravity.CENTER_VERTICAL
+			minimumHeight = dp(52)
+			setPadding(dp(16), dp(6), dp(14), dp(6))
+			background = pressable(ColorDrawable(Color.TRANSPARENT))
+			val iconView = ImageView(context)
+			if (icon != ContextMenuItem.INVALID_ID && icon != 0) {
+				iconView.setImageDrawable(SettingsCards.tile(context, icon, color(tile)))
+			}
+			addView(iconView, LinearLayout.LayoutParams(dp(30), dp(30)))
+			addView(LinearLayout(context).apply {
+				orientation = LinearLayout.VERTICAL
+				setPaddingRelative(dp(14), 0, dp(8), 0)
+				addView(text(title, 17f, primary()))
+				if (descr != null) addView(text(descr, 13f, ColorUtilities.getSecondaryTextColor(context, night)))
+			}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+			addView(ImageView(context).apply { setImageResource(R.drawable.ic_settings_chevron) },
+				LinearLayout.LayoutParams(dp(16), dp(16)))
+			setOnClickListener { click(it) }
+		}
 
 	private fun click(item: ContextMenuItem, view: View) {
 		activityOrNull?.fragmentsHelper?.dismissCardDialog()
@@ -354,9 +442,28 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			override fun onRefreshItem(itemId: String) = Unit
 		}
 
-		private val tiles = intArrayOf(R.color.settings_tile_blue, R.color.settings_tile_orange,
-			R.color.settings_tile_green, R.color.settings_tile_indigo, R.color.settings_tile_red,
-			R.color.settings_tile_teal, R.color.settings_tile_purple, R.color.settings_tile_gray)
+		private val libraryIds = setOf(DRAWER_MY_PLACES_ID, DRAWER_FAVORITES_ID, DRAWER_TRACKS_ID,
+			DRAWER_MAP_MARKERS_ID, DRAWER_AV_NOTES_ID, DRAWER_OSM_EDITS_ID)
+
+		/** Shown at the top of the sheet, on the Extras page or in Settings instead. */
+		private val elsewhereIds = setOf(DRAWER_SWITCH_PROFILE_ID, DRAWER_CONFIGURE_PROFILE_ID, DRAWER_DIVIDER_ID,
+			DRAWER_SEARCH_ID, DRAWER_SALE_ID, DRAWER_BACKUP_RESTORE_ID, DRAWER_LIVE_UPDATES_ID, DRAWER_TRAVEL_GUIDES_ID,
+			DRAWER_PLUGINS_ID, DRAWER_HELP_ID, DRAWER_OSMAND_VERSION_ID)
+
+		private val setupIds = setOf(DRAWER_CONFIGURE_MAP_ID, DRAWER_CONFIGURE_SCREEN_ID, DRAWER_DOWNLOAD_MAPS_ID,
+			AdditionalFeatures.ID, DRAWER_SETTINGS_ID)
+
+		/** OsmAnd's own entries; anything not listed comes from a plugin or another app and goes to Extras. */
+		private val tiles = mapOf(
+			DRAWER_DASHBOARD_ID to R.color.settings_tile_gray,
+			DRAWER_DIRECTIONS_ID to R.color.settings_tile_blue,
+			DRAWER_TRIP_RECORDING_ID to R.color.settings_tile_red,
+			DRAWER_MEASURE_DISTANCE_ID to R.color.settings_tile_green,
+			DRAWER_CONFIGURE_MAP_ID to R.color.settings_tile_green,
+			DRAWER_CONFIGURE_SCREEN_ID to R.color.settings_tile_indigo,
+			DRAWER_DOWNLOAD_MAPS_ID to R.color.settings_tile_teal,
+			AdditionalFeatures.ID to R.color.settings_tile_red,
+			DRAWER_SETTINGS_ID to R.color.settings_tile_gray)
 
 		@JvmStatic
 		fun find(activity: MapActivity) =

@@ -12,7 +12,11 @@
 		android:layout_height="match_parent"
 		android:orientation="vertical">
 
-		<include layout="@layout/context_menu_top_shadow" />
+		<!-- Room for the shadow, which is part of the rounded background of main_view -->
+		<FrameLayout
+			android:id="@+id/context_menu_top_shadow"
+			android:layout_width="match_parent"
+			android:layout_height="@dimen/contex_menu_top_shadow_height" />
 
 		<LinearLayout
 			android:id="@+id/route_menu_top_shadow_all"
@@ -21,10 +25,18 @@
 			android:background="?attr/card_and_list_background_basic"
 			android:orientation="vertical">
 
+			<View
+				android:id="@+id/route_menu_grabber"
+				android:layout_width="36dp"
+				android:layout_height="5dp"
+				android:layout_gravity="center_horizontal"
+				android:layout_marginTop="@dimen/content_padding_small_half"
+				android:importantForAccessibility="no" />
+
 			<FrameLayout
 				android:id="@+id/modes_layout_list_container"
 				android:layout_width="match_parent"
-				android:layout_height="@dimen/route_info_modes_height">
+				android:layout_height="@dimen/route_screen_modes_height">
 
 				<FrameLayout
 					android:id="@+id/modes_layout"
@@ -37,15 +49,11 @@
 						android:layout_width="match_parent"
 						android:layout_height="match_parent"
 						android:layout_gravity="center_vertical"
-						android:layout_marginStart="@dimen/context_menu_buttons_padding_bottom"
-						android:layout_marginLeft="@dimen/context_menu_buttons_padding_bottom"
-						android:layout_marginEnd="@dimen/context_menu_buttons_padding_bottom"
-						android:layout_marginRight="@dimen/context_menu_buttons_padding_bottom"
 						android:orientation="horizontal"
-						android:paddingStart="@dimen/route_info_app_modes_padding"
-						android:paddingLeft="@dimen/route_info_app_modes_padding"
-						android:paddingEnd="@dimen/route_info_app_modes_padding"
-						android:paddingRight="@dimen/route_info_app_modes_padding" />
+						android:paddingStart="@dimen/route_screen_touch_size"
+						android:paddingLeft="@dimen/route_screen_touch_size"
+						android:paddingEnd="@dimen/route_screen_touch_size"
+						android:paddingRight="@dimen/route_screen_touch_size" />
 
 					<LinearLayout
 						android:id="@+id/app_modes_fold_container"
@@ -61,12 +69,12 @@
 							android:contentDescription="@string/fold_unfold"
 							android:layout_height="match_parent"
 							android:background="?attr/selectableItemBackgroundBorderless"
-							android:paddingLeft="@dimen/route_info_icon_padding_right"
-							android:paddingRight="@dimen/route_info_icon_padding_right"
+							android:paddingLeft="@dimen/content_padding_round_medium"
+							android:paddingRight="@dimen/content_padding_round_medium"
 							app:srcCompat="@drawable/ic_action_arrow_down"
 							android:tint="@color/icon_color_default_light"
-							android:paddingStart="@dimen/route_info_icon_padding_right"
-							android:paddingEnd="@dimen/route_info_icon_padding_right" />
+							android:paddingStart="@dimen/content_padding_round_medium"
+							android:paddingEnd="@dimen/content_padding_round_medium" />
 
 					</LinearLayout>
 
@@ -83,11 +91,11 @@
 							android:layout_width="wrap_content"
 							android:layout_height="match_parent"
 							android:background="?attr/selectableItemBackgroundBorderless"
-							android:paddingLeft="@dimen/route_info_icon_padding_right"
-							android:paddingRight="@dimen/route_info_icon_padding_right"
+							android:paddingLeft="@dimen/content_padding_round_medium"
+							android:paddingRight="@dimen/content_padding_round_medium"
 							app:srcCompat="@drawable/ic_overflow_menu_dark"
-							android:paddingStart="@dimen/route_info_icon_padding_right"
-							android:paddingEnd="@dimen/route_info_icon_padding_right" />
+							android:paddingStart="@dimen/content_padding_round_medium"
+							android:paddingEnd="@dimen/content_padding_round_medium" />
 
 					</LinearLayout>
 
@@ -96,8 +104,11 @@
 			</FrameLayout>
 
 			<LinearLayout
+				android:id="@+id/route_points_group"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
+				android:layout_marginHorizontal="@dimen/content_padding"
+				android:layout_marginTop="@dimen/content_padding_half"
 				android:orientation="vertical">
 
 				<LinearLayout
@@ -105,48 +116,45 @@
 					android:layout_width="match_parent"
 					android:layout_height="wrap_content"
 					android:background="?attr/selectableItemBackground"
-					android:minHeight="@dimen/route_info_list_item_height"
+					android:gravity="center_vertical"
+					android:minHeight="@dimen/route_screen_row_height"
 					android:orientation="horizontal">
 
 					<androidx.appcompat.widget.AppCompatImageView
 						android:id="@+id/fromIcon"
 						android:layout_width="@dimen/standard_icon_size"
 						android:layout_height="@dimen/standard_icon_size"
-						android:layout_marginStart="@dimen/list_content_padding"
-						android:layout_marginLeft="@dimen/list_content_padding"
-						android:layout_marginTop="@dimen/list_header_text_left_margin"
-						android:layout_marginEnd="@dimen/favorites_icon_right_margin"
-						android:layout_marginRight="@dimen/favorites_icon_right_margin"
-						android:layout_marginBottom="@dimen/list_header_text_left_margin"
+						android:layout_marginHorizontal="14dp"
+						android:importantForAccessibility="no"
 						app:srcCompat="@drawable/ic_action_location_color" />
 
 					<LinearLayout
 						android:layout_width="0dp"
 						android:layout_height="wrap_content"
 						android:layout_weight="1"
-						android:minHeight="@dimen/route_info_list_item_height"
-						android:orientation="vertical">
+						android:orientation="vertical"
+						android:paddingVertical="@dimen/content_padding_small_half">
 
 						<TextView
 							android:id="@+id/fromTitle"
-							android:layout_width="wrap_content"
+							android:layout_width="match_parent"
 							android:layout_height="wrap_content"
-							android:layout_marginTop="5dp"
-							android:layout_marginRight="@dimen/list_content_padding"
-							android:layout_marginEnd="@dimen/list_content_padding"
-							android:layout_marginBottom="3dp"
-							android:text="@string/route_from"
-							android:textColor="@color/text_color_secondary_light"
-							android:textSize="@dimen/default_sub_text_size" />
+							android:ellipsize="end"
+							android:gravity="start"
+							android:singleLine="true"
+							android:textAlignment="viewStart"
+							android:textColor="?android:textColorSecondary"
+							android:textSize="@dimen/default_sub_text_size"
+							android:text="@string/route_from" />
 
 						<TextView
 							android:id="@+id/fromText"
 							android:layout_width="match_parent"
 							android:layout_height="wrap_content"
-							android:layout_marginEnd="@dimen/list_content_padding"
-							android:layout_marginRight="@dimen/list_content_padding"
+							android:ellipsize="end"
 							android:gravity="start"
 							android:singleLine="true"
+							android:textAlignment="viewStart"
 							android:textColor="?android:textColorPrimary"
 							android:textSize="@dimen/default_list_text_size"
 							tools:text="My position" />
@@ -157,43 +165,37 @@
 						android:id="@+id/from_button"
 						android:layout_width="wrap_content"
 						android:layout_height="wrap_content"
-						android:layout_marginHorizontal="@dimen/context_menu_padding_margin_medium"
-						android:layout_marginVertical="@dimen/route_info_icon_vertical_padding"
+						android:layout_marginHorizontal="@dimen/content_padding_small_half"
 						android:contentDescription="@string/shared_string_swap"
-						tools:background="@drawable/btn_rounded_dark">
+						android:minWidth="@dimen/route_screen_touch_size"
+						android:minHeight="@dimen/route_screen_touch_size">
 
 						<LinearLayout
 							android:id="@+id/from_button_container"
 							android:layout_width="wrap_content"
 							android:layout_height="match_parent"
-							android:gravity="center"
-							tools:visibility="visible">
+							android:gravity="center">
 
 							<net.osmand.plus.widgets.TextViewEx
 								android:id="@+id/from_button_description"
-								android:layout_width="0dp"
+								android:layout_width="wrap_content"
 								android:layout_height="wrap_content"
-								android:layout_gravity="center"
 								android:layout_marginStart="@dimen/content_padding_small"
-								android:layout_marginLeft="@dimen/content_padding_small"
-								android:layout_weight="1"
 								android:ellipsize="end"
 								android:gravity="center"
-								android:letterSpacing="@dimen/text_button_letter_spacing"
 								android:maxLines="1"
 								android:text="@string/shared_string_swap"
 								android:textColor="?attr/active_color_basic"
 								android:textSize="@dimen/text_button_text_size"
-								app:typefaceWeight="medium"
 								android:visibility="gone"
-								tools:ignore="UnusedAttribute" />
+								app:typefaceWeight="medium" />
 
 							<androidx.appcompat.widget.AppCompatImageView
 								android:id="@+id/from_button_image_view"
 								android:layout_width="@dimen/standard_icon_size"
 								android:layout_height="@dimen/standard_icon_size"
 								android:layout_margin="@dimen/route_info_icon_vertical_padding"
-								tools:src="@drawable/ic_action_change_navigation_points" />
+								tools:src="@drawable/ic_action_plus" />
 
 						</LinearLayout>
 
@@ -205,11 +207,8 @@
 					android:id="@+id/dividerFromDropDown"
 					android:layout_width="match_parent"
 					android:layout_height="1dp"
-					android:layout_marginStart="@dimen/route_info_start_divider_margin"
-					android:layout_marginLeft="@dimen/route_info_start_divider_margin"
-					android:layout_marginEnd="@dimen/route_info_end_divider_margin"
-					android:layout_marginRight="@dimen/route_info_end_divider_margin"
-					android:background="?attr/divider_color_basic"
+					android:layout_marginStart="@dimen/route_screen_row_divider_start"
+					android:background="@color/route_screen_separator_light"
 					android:focusable="false" />
 
 				<LinearLayout
@@ -217,49 +216,45 @@
 					android:layout_width="match_parent"
 					android:layout_height="wrap_content"
 					android:background="?attr/selectableItemBackground"
-					android:minHeight="@dimen/route_info_list_item_height"
+					android:gravity="center_vertical"
+					android:minHeight="@dimen/route_screen_row_height"
 					android:orientation="horizontal">
 
 					<androidx.appcompat.widget.AppCompatImageView
 						android:id="@+id/viaIcon"
 						android:layout_width="@dimen/standard_icon_size"
 						android:layout_height="@dimen/standard_icon_size"
-						android:layout_marginStart="@dimen/list_content_padding"
-						android:layout_marginLeft="@dimen/list_content_padding"
-						android:layout_marginTop="@dimen/list_header_text_left_margin"
-						android:layout_marginEnd="@dimen/favorites_icon_right_margin"
-						android:layout_marginRight="@dimen/favorites_icon_right_margin"
-						android:layout_marginBottom="@dimen/list_header_text_left_margin"
+						android:layout_marginHorizontal="14dp"
+						android:importantForAccessibility="no"
 						app:srcCompat="@drawable/ic_action_location_color" />
 
 					<LinearLayout
 						android:layout_width="0dp"
 						android:layout_height="wrap_content"
 						android:layout_weight="1"
-						android:minHeight="@dimen/route_info_list_item_height"
-						android:orientation="vertical">
+						android:orientation="vertical"
+						android:paddingVertical="@dimen/content_padding_small_half">
 
 						<TextView
 							android:id="@+id/ViaSubView"
 							android:layout_width="match_parent"
 							android:layout_height="wrap_content"
-							android:layout_marginTop="5dp"
-							android:layout_marginBottom="3dp"
 							android:ellipsize="end"
 							android:gravity="start"
 							android:singleLine="true"
-							android:text="@string/intermediate_destinations"
-							android:textColor="@color/text_color_secondary_light"
-							android:textSize="@dimen/default_sub_text_size" />
+							android:textAlignment="viewStart"
+							android:textColor="?android:textColorSecondary"
+							android:textSize="@dimen/default_sub_text_size"
+							android:text="@string/intermediate_destinations" />
 
 						<TextView
 							android:id="@+id/ViaView"
 							android:layout_width="match_parent"
 							android:layout_height="wrap_content"
-							android:layout_marginEnd="@dimen/list_content_padding"
-							android:layout_marginRight="@dimen/list_content_padding"
+							android:ellipsize="end"
 							android:gravity="start"
 							android:singleLine="true"
+							android:textAlignment="viewStart"
 							android:textColor="?android:textColorPrimary"
 							android:textSize="@dimen/default_list_text_size"
 							tools:text="Intermediate point" />
@@ -269,41 +264,36 @@
 					<FrameLayout
 						android:id="@+id/via_button"
 						android:layout_width="wrap_content"
-						android:layout_height="@dimen/route_info_buttons_height"
-						android:layout_marginHorizontal="@dimen/context_menu_padding_margin_medium"
-						android:layout_marginVertical="@dimen/route_info_icon_vertical_padding"
-						tools:background="@drawable/btn_rounded_dark">
+						android:layout_height="wrap_content"
+						android:layout_marginHorizontal="@dimen/content_padding_small_half"
+						android:minWidth="@dimen/route_screen_touch_size"
+						android:minHeight="@dimen/route_screen_touch_size">
 
 						<LinearLayout
 							android:id="@+id/via_button_container"
 							android:layout_width="wrap_content"
 							android:layout_height="match_parent"
-							android:gravity="center"
-							android:visibility="visible">
+							android:gravity="center">
 
 							<net.osmand.plus.widgets.TextViewEx
 								android:id="@+id/via_button_description"
-								android:layout_width="0dp"
+								android:layout_width="wrap_content"
 								android:layout_height="wrap_content"
-								android:layout_gravity="center"
 								android:layout_marginStart="@dimen/content_padding_small"
-								android:layout_weight="1"
 								android:ellipsize="end"
 								android:gravity="center"
-								android:letterSpacing="@dimen/text_button_letter_spacing"
 								android:maxLines="1"
 								android:text="@string/shared_string_edit"
 								android:textColor="?attr/active_color_basic"
 								android:textSize="@dimen/text_button_text_size"
-								app:typefaceWeight="medium"
-								tools:ignore="UnusedAttribute" />
+								app:typefaceWeight="medium" />
 
 							<androidx.appcompat.widget.AppCompatImageView
 								android:id="@+id/via_button_image_view"
 								android:layout_width="@dimen/standard_icon_size"
 								android:layout_height="@dimen/standard_icon_size"
 								android:layout_margin="@dimen/route_info_icon_vertical_padding"
-								tools:src="@drawable/ic_action_edit_dark" />
+								tools:src="@drawable/ic_action_plus" />
 
 						</LinearLayout>
 
@@ -315,11 +305,8 @@
 					android:id="@+id/toLayoutDivider"
 					android:layout_width="match_parent"
 					android:layout_height="1dp"
-					android:layout_marginStart="@dimen/route_info_start_divider_margin"
-					android:layout_marginLeft="@dimen/route_info_start_divider_margin"
-					android:layout_marginEnd="@dimen/route_info_end_divider_margin"
-					android:layout_marginRight="@dimen/route_info_end_divider_margin"
-					android:background="?attr/divider_color_basic"
+					android:layout_marginStart="@dimen/route_screen_row_divider_start"
+					android:background="@color/route_screen_separator_light"
 					android:focusable="false" />
 
 				<LinearLayout
@@ -327,46 +314,45 @@
 					android:layout_width="match_parent"
 					android:layout_height="wrap_content"
 					android:background="?attr/selectableItemBackground"
-					android:minHeight="@dimen/route_info_list_item_height"
+					android:gravity="center_vertical"
+					android:minHeight="@dimen/route_screen_row_height"
 					android:orientation="horizontal">
 
 					<androidx.appcompat.widget.AppCompatImageView
 						android:id="@+id/toIcon"
 						android:layout_width="@dimen/standard_icon_size"
 						android:layout_height="@dimen/standard_icon_size"
-						android:layout_marginStart="@dimen/list_content_padding"
-						android:layout_marginLeft="@dimen/list_content_padding"
-						android:layout_marginTop="@dimen/list_header_text_left_margin"
-						android:layout_marginEnd="@dimen/favorites_icon_right_margin"
-						android:layout_marginRight="@dimen/favorites_icon_right_margin"
-						android:layout_marginBottom="@dimen/list_header_text_left_margin"
+						android:layout_marginHorizontal="14dp"
+						android:importantForAccessibility="no"
 						app:srcCompat="@drawable/ic_action_location_color" />
 
 					<LinearLayout
 						android:layout_width="0dp"
 						android:layout_height="wrap_content"
 						android:layout_weight="1"
-						android:minHeight="@dimen/route_info_list_item_height"
-						android:orientation="vertical">
+						android:orientation="vertical"
+						android:paddingVertical="@dimen/content_padding_small_half">
 
 						<TextView
 							android:id="@+id/toTitle"
-							android:layout_width="wrap_content"
+							android:layout_width="match_parent"
 							android:layout_height="wrap_content"
-							android:layout_marginTop="5dp"
-							android:layout_marginBottom="3dp"
-							android:text="@string/route_to"
-							android:textColor="@color/text_color_secondary_light"
-							android:textSize="@dimen/default_sub_text_size" />
+							android:ellipsize="end"
+							android:gravity="start"
+							android:singleLine="true"
+							android:textAlignment="viewStart"
+							android:textColor="?android:textColorSecondary"
+							android:textSize="@dimen/default_sub_text_size"
+							android:text="@string/route_to" />
 
 						<TextView
 							android:id="@+id/toText"
 							android:layout_width="match_parent"
 							android:layout_height="wrap_content"
-							android:layout_marginEnd="@dimen/list_content_padding"
-							android:layout_marginRight="@dimen/list_content_padding"
+							android:ellipsize="end"
 							android:gravity="start"
 							android:singleLine="true"
+							android:textAlignment="viewStart"
 							android:textColor="?android:textColorPrimary"
 							android:textSize="@dimen/default_list_text_size"
 							tools:text="Destination" />
@@ -376,36 +362,30 @@
 					<FrameLayout
 						android:id="@+id/to_button"
 						android:layout_width="wrap_content"
-						android:layout_height="@dimen/route_info_buttons_height"
-						android:layout_marginHorizontal="@dimen/context_menu_padding_margin_medium"
-						android:layout_marginVertical="@dimen/route_info_icon_vertical_padding"
+						android:layout_height="wrap_content"
+						android:layout_marginHorizontal="@dimen/content_padding_small_half"
 						android:contentDescription="@string/shared_string_add"
-						tools:background="@drawable/btn_rounded_dark">
+						android:minWidth="@dimen/route_screen_touch_size"
+						android:minHeight="@dimen/route_screen_touch_size">
 
 						<LinearLayout
 							android:id="@+id/to_button_container"
 							android:layout_width="wrap_content"
 							android:layout_height="match_parent"
-							android:gravity="center"
-							android:visibility="visible">
+							android:gravity="center">
 
 							<net.osmand.plus.widgets.TextViewEx
 								android:id="@+id/to_button_description"
-								android:layout_width="0dp"
-								android:layout_height="match_parent"
-								android:layout_gravity="center"
+								android:layout_width="wrap_content"
+								android:layout_height="wrap_content"
 								android:layout_marginStart="@dimen/content_padding_small"
-								android:layout_marginLeft="@dimen/content_padding_small"
-								android:layout_weight="1"
 								android:ellipsize="end"
 								android:gravity="center"
-								android:letterSpacing="@dimen/text_button_letter_spacing"
 								android:maxLines="1"
 								android:text="@string/shared_string_add"
 								android:textColor="?attr/active_color_basic"
 								android:textSize="@dimen/text_button_text_size"
-								app:typefaceWeight="medium"
-								tools:ignore="UnusedAttribute" />
+								app:typefaceWeight="medium" />
 
 							<androidx.appcompat.widget.AppCompatImageView
 								android:id="@+id/to_button_image_view"
@@ -422,26 +402,18 @@
 
 			</LinearLayout>
 
-			<View
-				android:id="@+id/dividerButtons"
-				android:layout_width="match_parent"
-				android:layout_height="1dp"
-				android:layout_gravity="bottom"
-				android:background="?attr/divider_color_basic"
-				android:focusable="false" />
-
 			<FrameLayout
 				android:id="@+id/map_route_options"
 				android:layout_width="match_parent"
-				android:layout_height="@dimen/list_item_height">
+				android:layout_height="@dimen/route_screen_row_height">
 
 				<HorizontalScrollView
 					android:id="@+id/route_options_scroll_container"
 					android:layout_width="wrap_content"
 					android:layout_height="match_parent"
 					android:layout_gravity="start"
-					android:paddingTop="@dimen/bottom_sheet_content_margin_small"
-					android:paddingBottom="@dimen/bottom_sheet_content_margin_small">
+					android:paddingTop="4dp"
+					android:paddingBottom="4dp">
 
 					<LinearLayout
 						android:id="@+id/route_options_container"
@@ -449,14 +421,15 @@
 						android:layout_height="match_parent"
 						android:gravity="start"
 						android:layout_gravity="start"
-						android:orientation="horizontal">
-
-					</LinearLayout>
+						android:orientation="horizontal"
+						android:paddingStart="13dp"
+						android:paddingEnd="0dp" />
 
 				</HorizontalScrollView>
 
 				<LinearLayout
 					android:id="@+id/map_options_route_button"
+					android:contentDescription="@string/shared_string_options"
 					android:layout_width="wrap_content"
 					android:layout_height="match_parent"
 					android:layout_gravity="end"
@@ -493,7 +466,7 @@
 				<me.zhanghai.android.materialprogressbar.MaterialProgressBar
 					android:id="@+id/progress_bar"
 					android:layout_width="match_parent"
-					android:layout_height="6dp"
+					android:layout_height="3dp"
 					android:layout_gravity="bottom"
 					android:max="100"
 					android:visibility="gone"
@@ -504,14 +477,20 @@
 
 			</FrameLayout>
 
+			<View
+				android:id="@+id/dividerButtons"
+				android:layout_width="match_parent"
+				android:layout_height="1dp"
+				android:layout_gravity="bottom"
+				android:background="?attr/divider_color_basic"
+				android:focusable="false" />
+
 		</LinearLayout>
 
 		<FrameLayout
 			android:id="@+id/bottom_container"
 			android:layout_width="match_parent"
-			android:layout_height="match_parent"
-			android:foreground="@drawable/bg_contextmenu_shadow"
-			android:foregroundGravity="top|fill_horizontal">
+			android:layout_height="match_parent">
 
 			<net.osmand.plus.LockableScrollView
 				android:id="@+id/route_menu_bottom_scroll"
@@ -546,7 +525,7 @@
 		<FrameLayout
 			android:id="@+id/modes_layout_toolbar_container"
 			android:layout_width="match_parent"
-			android:layout_height="@dimen/route_info_modes_height" />
+			android:layout_height="@dimen/route_screen_modes_height" />
 
 		<androidx.appcompat.widget.AppCompatImageView
 			android:layout_width="match_parent"
@@ -576,13 +555,9 @@
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:orientation="vertical"
-			android:background="?attr/activity_background_basic">
+			android:background="?attr/card_and_list_background_basic">
 
-			<include
-				layout="@layout/route_info_menu_control_buttons"
-				android:layout_width="match_parent"
-				android:layout_height="@dimen/route_info_control_buttons_height"
-				android:layout_gravity="bottom" />
+			<include layout="@layout/route_plan_control_buttons" />
 
 		</LinearLayout>
 

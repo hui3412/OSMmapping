@@ -4,7 +4,8 @@
 	android:id="@+id/warning_card"
 	android:layout_width="match_parent"
 	android:layout_height="wrap_content"
-	android:orientation="horizontal">
+	android:orientation="horizontal"
+	android:paddingBottom="@dimen/content_padding">
 
 	<androidx.appcompat.widget.AppCompatImageView
 		android:id="@+id/warning_img"
@@ -22,8 +23,8 @@
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:layout_marginTop="@dimen/context_menu_padding_margin_large"
-		android:layout_marginEnd="@dimen/route_info_settings_buttons_height"
-		android:layout_marginRight="@dimen/route_info_settings_buttons_height"
+		android:layout_marginEnd="@dimen/content_padding"
+		android:layout_marginRight="@dimen/content_padding"
 		android:orientation="vertical">
 
 		<TextView
@@ -32,7 +33,7 @@
 			android:layout_height="wrap_content"
 			android:layout_marginBottom="@dimen/content_padding"
 			android:letterSpacing="@dimen/text_button_letter_spacing"
-			android:textColor="@color/text_color_secondary_light"
+			android:textColor="?android:textColorSecondary"
 			android:textSize="@dimen/default_desc_text_size"
 			tools:ignore="UnusedAttribute"
 			tools:text="@string/public_transport_warning_title" />
@@ -42,7 +43,7 @@
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:letterSpacing="@dimen/text_button_letter_spacing"
-			android:textColor="@color/text_color_secondary_light"
+			android:textColor="?android:textColorSecondary"
 			android:textSize="@dimen/default_desc_text_size"
 			tools:ignore="UnusedAttribute"
 			tools:text="@string/public_transport_warning_descr_blog" />

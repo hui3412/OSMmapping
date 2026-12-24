@@ -175,7 +175,7 @@ public class FavoritesTreeFragment extends OsmandExpandableListFragment implemen
 			View dividerView = inflater.inflate(R.layout.list_item_divider, null, false);
 			boolean available = InAppPurchaseUtils.isBackupAvailable(app);
 			boolean isRegistered = app.getBackupHelper().isRegistered();
-			if (!available && !isRegistered && !app.getSettings().FAVORITES_FREE_ACCOUNT_CARD_DISMISSED.get()) {
+			if (app.getSettings().SHOW_OSMAND_OFFERS.get() && !available && !isRegistered && !app.getSettings().FAVORITES_FREE_ACCOUNT_CARD_DISMISSED.get()) {
 				freeFavoritesBackupCardDivider = inflater.inflate(R.layout.list_item_divider, listView, false);
 				listView.addHeaderView(freeFavoritesBackupCardDivider, null, false);
 				freeFavoritesBackupCard = inflater.inflate(R.layout.free_backup_card, listView, false);

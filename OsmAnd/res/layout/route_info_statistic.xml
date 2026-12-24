@@ -6,13 +6,6 @@
 	android:layout_height="wrap_content"
 	android:orientation="vertical">
 
-	<View
-		android:id="@+id/dividerToDropDown"
-		android:layout_width="match_parent"
-		android:layout_height="1dp"
-		android:background="?attr/divider_color_basic"
-		android:focusable="false" />
-
 	<LinearLayout
 		android:id="@+id/route_info_controls"
 		android:layout_width="match_parent"
@@ -31,10 +24,23 @@
 
 			<net.osmand.plus.widgets.TextViewEx
 				android:id="@+id/firstRow"
-				style="@style/TitleStyle"
-				android:layout_width="wrap_content"
+				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				tools:text="34,2 km  •  39 min (17:47)" />
+				android:textAlignment="viewStart"
+				android:textColor="?android:textColorPrimary"
+				android:textSize="@dimen/route_screen_duration_text_size"
+				android:textStyle="bold"
+				tools:text="39 min" />
+
+			<TextView
+				android:id="@+id/distance_and_arrival"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginBottom="@dimen/text_margin_small"
+				android:textAlignment="viewStart"
+				android:textColor="?android:textColorSecondary"
+				android:textSize="@dimen/default_list_text_size"
+				tools:text="34,2 km • Arrive at 17:47" />
 
 			<LinearLayout
 				android:id="@+id/secondRow"
@@ -160,10 +166,5 @@
 		</FrameLayout>
 
 	</LinearLayout>
-
-	<include
-		android:id="@+id/shadow"
-		layout="@layout/card_bottom_divider"
-		android:visibility="visible" />
 
 </LinearLayout>

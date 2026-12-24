@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	xmlns:tools="http://schemas.android.com/tools"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:baselineAligned="false"
+	android:orientation="horizontal"
+	android:paddingHorizontal="@dimen/content_padding"
+	android:paddingTop="@dimen/content_padding_half"
+	android:paddingBottom="@dimen/content_padding_small">
+
+	<FrameLayout
+		android:id="@+id/cancel_button"
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		android:layout_weight="1">
+
+		<net.osmand.plus.widgets.TextViewEx
+			android:id="@+id/cancel_button_descr"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:ellipsize="end"
+			android:gravity="center"
+			android:maxLines="1"
+			android:minHeight="@dimen/route_screen_main_button_height"
+			android:paddingHorizontal="@dimen/content_padding_half"
+			android:text="@string/shared_string_cancel"
+			android:textColor="?attr/active_color_basic"
+			android:textSize="17sp"
+			app:typefaceWeight="medium" />
+
+	</FrameLayout>
+
+	<View
+		android:id="@+id/controls_divider"
+		android:layout_width="10dp"
+		android:layout_height="1dp"
+		android:visibility="invisible" />
+
+	<FrameLayout
+		android:id="@+id/start_button"
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		android:layout_weight="2">
+
+		<ProgressBar
+			android:id="@+id/progress_bar_button"
+			style="?android:attr/progressBarStyleHorizontal"
+			android:layout_width="match_parent"
+			android:layout_height="match_parent"
+			android:importantForAccessibility="no"
+			android:max="100"
+			android:visibility="gone"
+			tools:progress="60" />
+
+		<net.osmand.plus.widgets.TextViewExProgress
+			android:id="@+id/start_button_descr"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:ellipsize="end"
+			android:gravity="center"
+			android:maxLines="1"
+			android:minHeight="@dimen/route_screen_main_button_height"
+			android:paddingHorizontal="@dimen/content_padding"
+			android:text="@string/shared_string_control_start"
+			android:textSize="17sp"
+			app:typefaceWeight="medium"
+			tools:drawableStart="@drawable/ic_action_start_navigation" />
+
+	</FrameLayout>
+
+</LinearLayout>

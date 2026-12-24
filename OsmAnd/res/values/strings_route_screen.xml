@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Short names under the icons of the travel mode tabs -->
+	<string name="route_tab_timetable">Bus</string>
+	<string name="route_tab_mixed">Mixed</string>
+</resources>
