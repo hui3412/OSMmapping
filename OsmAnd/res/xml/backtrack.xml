@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:title="@string/backtrack">
+
+	<PreferenceCategory
+		android:key="backtrack_detailed"
+		android:layout="@layout/preference_category_with_descr"
+		android:summary="@string/backtrack_detailed_descr"
+		android:title="@string/backtrack_detailed"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:key="backtrack_record"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:summary="@string/backtrack_start_descr"
+		android:title="@string/backtrack_start" />
+
+	<Preference
+		android:key="backtrack_return"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:summary="@string/backtrack_return_descr"
+		android:title="@string/backtrack_return" />
+
+	<Preference
+		android:key="backtrack_save"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:title="@string/backtrack_save" />
+
+	<PreferenceCategory
+		android:key="backtrack_general"
+		android:layout="@layout/preference_category_with_descr"
+		android:summary="@string/backtrack_general_descr"
+		android:title="@string/backtrack_general"
+		app:iconSpaceReserved="false" />
+
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="backtrack_on"
+		android:layout="@layout/preference_switch_row"
+		android:summary="@string/backtrack_on_descr"
+		android:title="@string/backtrack_on" />
+
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="backtrack_show"
+		android:layout="@layout/preference_switch_row"
+		android:summary="@string/backtrack_show_descr"
+		android:title="@string/backtrack_show" />
+
+	<Preference
+		android:key="details_backtrack"
+		android:layout="@layout/preference_details_row"
+		android:persistent="false"
+		android:title="@string/backtrack_details" />
+
+	<Preference
+		android:key="backtrack_distance"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/backtrack_distance" />
+
+	<Preference
+		android:key="backtrack_interval"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/backtrack_interval" />
+
+	<Preference
+		android:key="backtrack_show_days"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/backtrack_show_days" />
+
+	<Preference
+		android:key="backtrack_keep_days"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/backtrack_keep_days" />
+
+	<Preference
+		android:key="backtrack_clear"
+		android:layout="@layout/preference_button"
+		android:persistent="false"
+		android:title="@string/backtrack_clear" />
+
+</PreferenceScreen>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="backtrack">Backtrack</string>
+	<string name="backtrack_descr">See where you have been, and find your way back</string>
+	<string name="backtrack_detailed">Detailed</string>
+	<string name="backtrack_detailed_descr">An exact line, for a hike or a new area. You start it yourself.</string>
+	<string name="backtrack_start">Start recording</string>
+	<string name="backtrack_continue">Continue recording</string>
+	<string name="backtrack_pause">Pause recording</string>
+	<string name="backtrack_start_descr">Keeps recording with the screen off</string>
+	<string name="backtrack_recorded">%1$s recorded</string>
+	<string name="backtrack_return">Go back the way I came</string>
+	<string name="backtrack_return_descr">Guides you along your line to where you started</string>
+	<string name="backtrack_save">Finish and save to Tracks</string>
+	<string name="backtrack_nothing">Nothing recorded yet</string>
+	<string name="backtrack_general">General</string>
+	<string name="backtrack_general_descr">A dot every so often as you move. Uses little battery, so you can leave it on.</string>
+	<string name="backtrack_on">Record dots</string>
+	<string name="backtrack_on_descr">Works with the app closed. Shows a small notification.</string>
+	<string name="backtrack_show">Show dots on the map</string>
+	<string name="backtrack_show_descr">Blue for the last day, grey for older. Tap one to see the time.</string>
+	<string name="backtrack_details">Spacing and history</string>
+	<string name="backtrack_distance">Distance between dots</string>
+	<string name="backtrack_distance_hint">A new dot appears after you have moved this far.</string>
+	<string name="backtrack_interval">Check position</string>
+	<string name="backtrack_interval_hint">How often to look. Less often saves battery, but fast trips get fewer dots.</string>
+	<string name="backtrack_seconds">Every %1$d sec</string>
+	<string name="backtrack_minutes">Every %1$d min</string>
+	<string name="backtrack_show_days">Show dots from</string>
+	<string name="backtrack_show_days_hint">Older dots are kept but not drawn.</string>
+	<string name="backtrack_keep_days">Keep dots for</string>
+	<string name="backtrack_keep_days_hint">Older dots are deleted.</string>
+	<string name="backtrack_days">%1$d days</string>
+	<string name="backtrack_always">Always</string>
+	<string name="backtrack_clear">Delete all dots</string>
+	<string name="backtrack_clear_descr">This cannot be undone. Your saved tracks stay.</string>
+	<string name="backtrack_running">Backtrack is on</string>
+	<string name="backtrack_running_descr">Dropping dots where you go</string>
+	<string name="backtrack_dot">You were here · %1$s</string>
+</resources>

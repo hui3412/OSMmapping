@@ -117,6 +117,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	private static final int LIMITED_MAX_FRAME_RATE = 20;
 	private static final int USER_INTERACTION_MAX_FRAME_RATE = 120;
 	private static final int ANIMATION_MAX_FRAME_RATE = 60;
+	private static final int SMOOTH_SYMBOLS_UPDATE_INTERVAL = 600;
 
 	private boolean MEASURE_FPS;
 	private final FPSMeasurement main = new FPSMeasurement();
@@ -2196,7 +2197,9 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		}
 		if (mapRenderer != null) {
 			if (event.getAction() == MotionEvent.ACTION_DOWN) {
-				mapRenderer.suspendSymbolsUpdate();
+				if (!settings.SMOOTH_ZOOM.get()) {
+					mapRenderer.suspendSymbolsUpdate();
+				}
 				targetChanged = false;
 				touchActive = true;
 			} else if (event.getAction() == MotionEvent.ACTION_UP
@@ -2304,13 +2307,24 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 			setZoomWithFloatPart(getZoom(), 0);
 		}
 		if (mapRenderer != null) {
-			int maxRederingThreadsLimit = settings.MAX_RENDERING_THREADS.get();
-			if (maxRederingThreadsLimit > 0) {
-				mapRenderer.setResourceWorkerThreadsLimit(maxRederingThreadsLimit);
-			} else {
-				mapRenderer.setResourceWorkerThreadsLimit(mapRenderer.getDefaultWorkerThreadsLimit() / 2);
-			}
+			applyDrawingSpeed();
 		}
+	}
+
+	public void applyDrawingSpeed() {
+		MapRendererView mapRenderer = this.mapRenderer;
+		if (mapRenderer == null) {
+			return;
+		}
+		boolean smooth = settings.SMOOTH_ZOOM.get();
+		int available = mapRenderer.getDefaultWorkerThreadsLimit();
+		int limit = settings.MAX_RENDERING_THREADS.get();
+		if (limit <= 0) {
+			// Map squares are drawn by these threads. Leave one free for touch and animation.
+			limit = smooth && !settings.BATTERY_SAVING_MODE.get() ? Math.max(available - 1, available / 2) : available / 2;
+		}
+		mapRenderer.setResourceWorkerThreadsLimit(Math.max(1, limit));
+		mapRenderer.setSymbolsUpdateInterval(smooth ? SMOOTH_SYMBOLS_UPDATE_INTERVAL : MapViewWithLayers.SYMBOLS_UPDATE_INTERVAL);
 	}
 
 	public void detachMapRenderer() {

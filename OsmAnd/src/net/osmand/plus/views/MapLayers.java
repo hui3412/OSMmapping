@@ -19,6 +19,7 @@ import net.osmand.StateChangedListener;
 import net.osmand.core.android.MapRendererView;
 import net.osmand.map.ITileSource;
 import net.osmand.map.TileSourceManager.TileSourceTemplate;
+import net.osmand.plus.backtrack.BacktrackLayer;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
@@ -151,6 +152,8 @@ public class MapLayers {
 		// 3. poi layer
 		poiMapLayer = new POIMapLayer(app);
 		mapView.addLayer(poiMapLayer, 3);
+		// general backtrack dots
+		mapView.addLayer(new BacktrackLayer(app), 2.5f);
 		// 4. favorites layer
 		mFavouritesLayer = new FavouritesLayer(app);
 		mapView.addLayer(mFavouritesLayer, 4);

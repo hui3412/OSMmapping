@@ -53,4 +53,6 @@
 	<string name="auto_driving_never">Never</string>
 	<string name="auto_driving_on">Driving mode on</string>
 	<string name="auto_driving_off">Back to Browse map</string>
+	<string name="smooth_zoom">Load the map while zooming</string>
+	<string name="smooth_zoom_descr">Smoother, but uses a bit more battery</string>
 </resources>

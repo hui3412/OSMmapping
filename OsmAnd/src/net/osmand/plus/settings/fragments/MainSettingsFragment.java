@@ -82,6 +82,8 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		tile(settings.AUTO_DRIVING.getId(), R.drawable.ic_action_car_dark, R.color.settings_tile_blue);
 		AutoDrivingSettings.setup(this);
 		tile("main_travel", R.drawable.ic_action_bus_dark, R.color.settings_tile_indigo);
+		tile(settings.SMOOTH_ZOOM.getId(), R.drawable.ic_action_layers, R.color.settings_tile_teal);
+		tile("main_backtrack", R.drawable.ic_action_undo_dark, R.color.settings_tile_red);
 		tile("main_modes", R.drawable.ic_action_mixed_transport, R.color.settings_tile_orange);
 		tile("main_live", R.drawable.ic_action_map_update, R.color.settings_tile_green);
 		tile("main_travel_guides", R.drawable.ic_action_travel, R.color.settings_tile_purple);
@@ -218,6 +220,14 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		}
 	}
 
+	@Override
+	public void onPreferenceChanged(@NonNull String prefId) {
+		super.onPreferenceChanged(prefId);
+		if (settings.SMOOTH_ZOOM.getId().equals(prefId)) {
+			app.getOsmandMap().getMapView().applyDrawingSpeed();
+		}
+	}
+
 	private boolean openPage(@Nullable String prefId) {
 		MapActivity activity = getMapActivity();
 		if (activity == null || prefId == null) {
@@ -235,6 +245,7 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 			case "main_display" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.GENERAL_PROFILE, mode);
 			case "settings_search" -> SettingsSearchDialog.show(getChildFragmentManager());
 			case "main_travel" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.TRAVEL_SETTINGS);
+			case "main_backtrack" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.BACKTRACK);
 			case "main_modes" -> RouteIconOrder.show(activity);
 			case "main_live" -> LiveUpdatesFragment.showInstance(manager, null);
 			case "main_travel_guides" -> clickMenuItem(activity, DRAWER_TRAVEL_GUIDES_ID);

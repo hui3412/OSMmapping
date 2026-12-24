@@ -78,6 +78,7 @@ import net.osmand.plus.importfiles.ImportHelper;
 import net.osmand.plus.importfiles.ui.ImportGpxBottomSheetDialogFragment;
 import net.osmand.plus.keyevent.KeyEventHelper;
 import net.osmand.plus.keyevent.TrackballController;
+import net.osmand.plus.backtrack.BacktrackHelper;
 import net.osmand.plus.mapmenu.MapMenuSheet;
 import net.osmand.plus.mapcontextmenu.AdditionalActionsBottomSheetDialogFragment;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
@@ -918,6 +919,7 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 		settings.ACCESSIBILITY_PINCH_ZOOM_MAGNIFICATION.addListener(pinchZoomMagnificationListener);
 
 		extendedMapActivity.onResume(this);
+		BacktrackHelper.get(app).startIfNeeded();
 
 		getMapView().getAnimatedDraggingThread().toggleAnimations();
 	}

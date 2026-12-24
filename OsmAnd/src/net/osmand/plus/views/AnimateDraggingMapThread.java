@@ -1164,7 +1164,7 @@ public class AnimateDraggingMapThread implements TouchListener {
 
 	private void suspendSymbolsUpdate() {
 		MapRendererView mapRenderer = tileView.getMapRenderer();
-		if (mapRenderer != null) {
+		if (mapRenderer != null && !tileView.getSettings().SMOOTH_ZOOM.get()) {
 			mapRenderer.suspendSymbolsUpdate();
 		}
 	}

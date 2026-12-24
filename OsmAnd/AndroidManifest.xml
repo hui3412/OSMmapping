@@ -745,6 +745,12 @@
 		<service
 			android:process="${applicationId}"
 			android:label="@string/process_navigation_service"
+			android:name="net.osmand.plus.backtrack.BacktrackService"
+			android:exported="false"
+			android:foregroundServiceType="location"
+			android:stopWithTask="false" />
+
+		<service
 			android:name="net.osmand.plus.NavigationService"
 			android:exported="true"
 			android:permission="${applicationId}.SERVICE_PERMISSION"

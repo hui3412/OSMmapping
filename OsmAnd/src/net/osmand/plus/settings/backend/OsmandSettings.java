@@ -1326,6 +1326,18 @@ public class OsmandSettings {
 	public final OsmandPreference<Float> ARRIVAL_DISTANCE_FACTOR =
 			new FloatPreference(this, "arrival_distance_factor", 1f).makeProfile();
 
+	/** Keep loading names and detail while the map is being zoomed or moved, with more drawing threads. */
+	public final CommonPreference<Boolean> SMOOTH_ZOOM = new BooleanPreference(this, "smooth_zoom", true).makeGlobal().makeShared().cache();
+
+	/** General backtrack: dots recorded in the background. */
+	public final CommonPreference<Boolean> BACKTRACK_ON = new BooleanPreference(this, "backtrack_on", false).makeGlobal();
+	public final CommonPreference<Boolean> BACKTRACK_SHOW = new BooleanPreference(this, "backtrack_show", true).makeGlobal().makeShared();
+	public final CommonPreference<Integer> BACKTRACK_DISTANCE = new IntPreference(this, "backtrack_distance", 50).makeGlobal().makeShared();
+	public final CommonPreference<Integer> BACKTRACK_INTERVAL_SEC = new IntPreference(this, "backtrack_interval", 30).makeGlobal().makeShared();
+	public final CommonPreference<Integer> BACKTRACK_SHOW_DAYS = new IntPreference(this, "backtrack_show_days", 7).makeGlobal().makeShared();
+	/** 0 keeps the dots forever. */
+	public final CommonPreference<Integer> BACKTRACK_KEEP_DAYS = new IntPreference(this, "backtrack_keep_days", 90).makeGlobal().makeShared();
+
 	public final CommonPreference<Boolean> AUTO_DRIVING = new BooleanPreference(this, "auto_driving", true).makeGlobal().makeShared();
 	public final CommonPreference<Integer> AUTO_DRIVING_SPEED = new IntPreference(this, "auto_driving_speed", 20).makeGlobal().makeShared();
 	public final CommonPreference<Integer> AUTO_DRIVING_SECONDS = new IntPreference(this, "auto_driving_seconds", 8).makeGlobal().makeShared();

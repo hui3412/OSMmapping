@@ -276,6 +276,15 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			R.drawable.ic_extension_dark, R.color.settings_tile_purple) { openPage(Page.EXTRAS, scroll) }
 		val settingsRow = setup.indexOfFirst { it.tag == DRAWER_SETTINGS_ID }
 		setup.add(if (settingsRow >= 0) settingsRow else setup.size, extras)
+		main.add(row(getString(R.string.backtrack), getString(R.string.backtrack_descr), R.drawable.ic_action_undo_dark,
+			R.color.settings_tile_red) {
+			val activity = activityOrNull
+			dismiss()
+			if (activity != null) {
+				activity.fragmentsHelper.dismissSettingsScreens()
+				BaseSettingsFragment.showInstance(activity, SettingsScreenType.BACKTRACK)
+			}
+		})
 		addCard(main)
 		addCard(setup)
 	}
