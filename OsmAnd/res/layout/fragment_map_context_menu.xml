@@ -549,6 +549,7 @@
 			android:contentDescription="@string/shared_string_collapse"
 			android:scaleType="center"
 			app:srcCompat="@drawable/ic_arrow_back"
+			app:tint="@color/card_and_list_background_light"
 			tools:visibility="visible" />
 
 	</FrameLayout>
@@ -563,7 +564,7 @@
 			android:id="@+id/context_menu_toolbar"
 			android:layout_width="fill_parent"
 			android:layout_height="@dimen/dashboard_map_toolbar"
-			android:background="@color/app_bar_main_light"
+			android:background="?attr/actionModeBackground"
 			app:contentInsetEnd="0dp"
 			app:contentInsetLeft="4dp"
 			app:contentInsetRight="0dp"
@@ -594,7 +595,7 @@
 					android:maxLines="1"
 					android:scaleType="center"
 					android:singleLine="true"
-					android:textColor="@color/abc_primary_text_material_dark"
+					android:textColor="?attr/app_bar_primary_item_color"
 					android:textSize="@dimen/abc_text_size_large_material"
 					tools:text="Toolbar"
 					tools:visibility="visible" />

@@ -117,7 +117,8 @@
 					android:layout_width="@dimen/toolbar_height"
 					android:layout_height="@dimen/toolbar_height"
 					android:contentDescription="@string/reset_to_original"
-					app:srcCompat="@drawable/ic_action_reset_to_default_dark" />
+					app:srcCompat="@drawable/ic_action_reset_to_default_dark"
+					app:tint="@color/toolbar_icon" />
 				
 				<ImageButton
 					android:id="@+id/scroll_to_actions_button"

@@ -312,15 +312,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 	@ColorRes
 	public int getStatusBarColorId() {
 		boolean nightMode = isNightMode();
-		if (isProfileDependent()) {
-			View view = getView();
-			if (view != null && !nightMode) {
-				AndroidUiHelper.setStatusBarContentColor(view, true);
-			}
-			return ColorUtilities.getActivityBgColorId(nightMode);
-		} else {
-			return ColorUtilities.getStatusBarColorId(nightMode);
-		}
+		return ColorUtilities.getActivityBgColorId(nightMode);
 	}
 
 	public boolean getContentStatusBarNightMode() {

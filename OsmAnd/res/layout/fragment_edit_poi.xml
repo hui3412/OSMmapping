@@ -51,8 +51,8 @@
 					app:colorControlHighlight="@color/color_transparent"
 					app:labelText="@string/shared_string_name"
 					app:panelBackgroundColor="@color/color_transparent"
-					app:primaryColor="@color/card_and_list_background_light"
-					app:secondaryColor="@color/white_50_transparent"
+					app:primaryColor="?attr/app_bar_primary_item_color"
+					app:secondaryColor="?attr/pstsInactiveTextColor"
 					app:useDenseSpacing="true">
 
 					<studio.carbonylgroup.textfieldboxes.ExtendedEditText
@@ -81,7 +81,8 @@
 					android:layout_gravity="bottom"
 					android:background="@null"
 					android:contentDescription="@string/poi_dialog_poi_type"
-					app:srcCompat="@drawable/ic_action_label" />
+					app:srcCompat="@drawable/ic_action_label"
+					app:tint="?attr/app_bar_primary_item_color" />
 
 				<net.osmand.plus.widgets.OsmandTextFieldBoxes
 					android:id="@+id/poiTypeTextInputLayout"
@@ -93,8 +94,8 @@
 					app:endIcon="@drawable/ic_action_arrow_drop_down"
 					app:labelText="@string/poi_dialog_poi_type"
 					app:panelBackgroundColor="@color/color_transparent"
-					app:primaryColor="@color/card_and_list_background_light"
-					app:secondaryColor="@color/white_50_transparent">
+					app:primaryColor="?attr/app_bar_primary_item_color"
+					app:secondaryColor="?attr/pstsInactiveTextColor">
 
 					<studio.carbonylgroup.textfieldboxes.ExtendedEditText
 						android:id="@+id/poiTypeEditText"

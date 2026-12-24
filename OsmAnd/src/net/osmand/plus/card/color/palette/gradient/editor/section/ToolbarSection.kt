@@ -37,7 +37,7 @@ class ToolbarSection(
 		closeButton.setOnClickListener { onBackClicked() }
 		closeButton.contentDescription = getString(R.string.shared_string_close_the_dialog)
 
-		undoButton.setImageDrawable(getIcon(R.drawable.ic_action_undo_dark))
+		undoButton.setImageDrawable(app.uiUtilities.getIcon(R.drawable.ic_action_undo_dark, R.color.toolbar_icon))
 		undoButton.setOnClickListener { onUndoClicked() }
 		undoButton.contentDescription = getString(R.string.shared_string_undo)
 		AndroidUiHelper.updateVisibility(undoButton, true)

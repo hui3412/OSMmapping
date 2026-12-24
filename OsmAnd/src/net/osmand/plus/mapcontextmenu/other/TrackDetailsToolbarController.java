@@ -13,9 +13,9 @@ class TrackDetailsToolbarController extends TopToolbarController {
 
 	TrackDetailsToolbarController() {
 		super(TopToolbarControllerType.TRACK_DETAILS);
-		setBackBtnIconClrIds(0, 0);
-		setRefreshBtnIconClrIds(0, 0);
-		setCloseBtnIconClrIds(0, 0);
+		setBackBtnIconClrIds(R.color.card_and_list_background_light, R.color.card_and_list_background_light);
+		setRefreshBtnIconClrIds(R.color.card_and_list_background_light, R.color.card_and_list_background_light);
+		setCloseBtnIconClrIds(R.color.card_and_list_background_light, R.color.card_and_list_background_light);
 		setTitleTextClrIds(R.color.text_color_tab_active_light, R.color.text_color_tab_active_dark);
 		setDescrTextClrIds(R.color.text_color_tab_active_light, R.color.text_color_tab_active_dark);
 		setBgIds(R.drawable.gradient_toolbar, R.drawable.gradient_toolbar,

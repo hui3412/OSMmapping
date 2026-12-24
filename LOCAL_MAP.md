@@ -1,0 +1,78 @@
+# Local Map Navigation: project guide
+
+A personal Android app built on OsmAnd, for one owner in Montréal. App ID `com.localmap.navigation`, ARM64 only.
+Read this first when picking up the work.
+
+## Branches in `hui3412/OSMmapping` (public)
+
+| Branch | What it is |
+| --- | --- |
+| `main` | Current app. Work from here. |
+| `kokoro-navigation` | The app as it was in version 5660, before the redesign. Keep for comparison. |
+| `gh-pages` | The published update page and its data. Generated, never edited by hand. |
+| `osmand-handoff` | Original transfer from the first machine. Archive only. |
+
+The history starts from one snapshot of OsmAnd commit `c135f251e26f27695a0f73ac1a9aaa95b303eecd`, without OsmAnd's
+own history. `git show 290e94d` is every change made before the redesign (63 files).
+
+## What this app adds to OsmAnd
+
+| Feature | Where (under `OsmAnd/src/net/osmand/plus/` unless noted) |
+| --- | --- |
+| Offline Kokoro voice, with Montréal street names | `voice/KokoroSpeech.kt`, `voice/MontrealSpeech.kt`, `voice/JsTtsCommandPlayer.java`, `assets/montreal-lexicon.txt`, `tools/voice/` |
+| STM bus/metro, exo and REM timetables | `stm/`, `assets/{stm,exo,rem}.bin`, `tools/stm/` |
+| Mixed transport (walk, car, bike or e-bike at each end of transit) | `stm/StmPlanner.kt`, `stm/TravelSettings.kt` |
+| E-bike profile and routing | `stm/TravelSettings.kt`, `settings/backend/ApplicationMode.java`, `routing/routing.xml` in the resources patch |
+| Driving tones, stop signs, speed alerts | `routing/DrivingTones.kt`, `routing/DrivingStopSigns.kt`, `activities/AdditionalFeatures.kt` |
+| Reordering of route icons | `profiles/RouteIconOrder.kt` |
+| Clean map screen, menu and settings | See the next section |
+
+## Design
+
+The owner wants it to look and feel like Apple Maps: minimal and clean, no liquid-glass effects, while settings
+still expose *everything*. **Never remove a feature or a setting**; moving and regrouping is fine. Extra quick buttons and switches are welcome.
+How the map itself is drawn has been left alone so far.
+
+- **Map screen:** `mapmenu/MapSearchPanel.kt` is the bottom card (search, directions, menu). It is placed by
+  `views/controls/MapHudLayout.java`, and `views/layers/MapControlsLayer.java` decides when it shows. It hides during
+  navigation and route planning, when OsmAnd's separate buttons return. Layers, location and compass are top right.
+- **Menu:** `mapmenu/MapMenuSheet.kt` replaces the side drawer. `MapActivity.openDrawer()` opens it. Its rows come
+  from `MapActivityActions.createNormalOptionsMenu()`, so hidden or reordered menu items still work.
+- **Settings:** the front page is `res/xml/settings_main_screen.xml` with `settings/fragments/MainSettingsFragment.java`.
+  `settings/fragments/SettingsCards.kt` turns *every* preference screen into rounded cards using the dividers and
+  categories already in its XML. Rows that open a page use `@layout/preference_page_row`.
+- **Colours:** changed centrally in `res/values/colors.xml`. Toolbars use the page background, so their titles and icons
+  must use `ColorUtilities.getAppBarContentColor()` or `?attr/app_bar_primary_item_color`, never white.
+  `osmand_orange` keeps its name but is now the blue accent.
+
+## Build
+
+Linux, JDK 21, about 15 GB of free disk and 12 GB of memory.
+
+```
+tools/local-map/setup.sh        # once: resources, Android SDK, voice model (put next to this checkout)
+tools/local-map/build.sh 5663   # version number must be higher than the last release
+```
+
+- `setup.sh` pins OsmAnd-resources to a commit and applies `tools/local-map/resources.patch` (e-bike routing and
+  English voice). When you change files in `../resources`, regenerate that patch and commit it.
+- Build variant: `nightlyFreeOpenglArm64Debug`. The legacy variants need native sources that are not here.
+- If Maven Central answers 404 at random, point Gradle at `https://maven-central.storage-download.googleapis.com/maven2/`
+  with an init script. This happened on a cloud machine.
+
+## Signing key: never commit it
+
+Android only installs an update signed with the same key. The key is **not** in this repository, which is public.
+The owner has it as `local-map-signing-key-PRIVATE.zip` (`kokoro-personal.p12` and `signing.pass`). Ask them for it, then:
+
+```
+LOCAL_MAP_KEYSTORE=/path/kokoro-personal.p12 LOCAL_MAP_KEYSTORE_PASS_FILE=/path/signing.pass tools/local-map/build.sh 5663
+```
+
+Certificate SHA-256: `20e14c8c1303c986537a1a94ea25fe8133b12861ab8faf0d6ffc8e8f304e424e`
+
+## Working with the owner
+
+- Student on an iPad or phone, not comfortable with a terminal. Give links and buttons, not commands.
+- Short replies, answer first.
+- They install through the update page, on a test phone that has no other tools: pick the old APK, then download the new one.

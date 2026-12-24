@@ -244,7 +244,8 @@ public class OsmEditsFragment extends BaseNestedListFragment implements Progress
 		}
 		((ActionBarProgressActivity) activity).updateListViewFooter(footerView);
 
-		MenuItem item = menu.add(R.string.local_openstreetmap_uploadall).setIcon(R.drawable.ic_action_export);
+		MenuItem item = menu.add(R.string.local_openstreetmap_uploadall)
+				.setIcon(app.getUIUtilities().getIcon(R.drawable.ic_action_export, R.color.toolbar_icon));
 		item.setOnMenuItemClickListener(uploadItem -> {
 			enterSelectionMode(MODE_UPLOAD);
 			return true;
@@ -275,7 +276,8 @@ public class OsmEditsFragment extends BaseNestedListFragment implements Progress
 			@Override
 			public boolean onCreateActionMode(ActionMode mode, Menu menu) {
 				enableSelectionMode(true);
-				MenuItem item = menu.add(R.string.local_openstreetmap_uploadall).setIcon(R.drawable.ic_action_export);
+				MenuItem item = menu.add(R.string.local_openstreetmap_uploadall)
+						.setIcon(app.getUIUtilities().getIcon(R.drawable.ic_action_export, R.color.toolbar_icon));
 				item.setOnMenuItemClickListener(uploadItem -> {
 					if (Algorithms.isEmpty(osmEditsSelected)) {
 						app.showToastMessage(R.string.toast_select_edits_for_upload);

@@ -14,7 +14,7 @@
             android:id="@+id/toolbar"
             android:layout_width="fill_parent"
             android:layout_height="@dimen/dashboard_map_toolbar"
-            android:background="@color/osmand_orange"
+            android:background="?attr/actionModeBackground"
             android:minHeight="@dimen/dashboard_map_toolbar"
             android:theme="?attr/toolbar_theme"
             android:padding="0dp"
@@ -42,7 +42,7 @@
                     android:lines="1"
                     android:singleLine="true"
                     android:text="@string/coords_search"
-                    android:textColor="@color/card_and_list_background_light"
+                    android:textColor="?attr/app_bar_primary_item_color"
                     app:typefaceWeight="medium"
                     android:textSize="@dimen/dialog_header_text_size"/>
 

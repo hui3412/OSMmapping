@@ -61,7 +61,7 @@
                     android:paddingRight="@dimen/content_padding"
                     android:text="@string/shared_string_options"
                     android:textAllCaps="true"
-                    android:textColor="@color/card_and_list_background_light"
+                    android:textColor="?attr/app_bar_primary_item_color"
                     android:textSize="@dimen/default_list_text_size"
                     app:typefaceWeight="medium"
                     android:paddingStart="@dimen/content_padding"

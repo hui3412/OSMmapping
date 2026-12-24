@@ -69,7 +69,7 @@ public class DirectionIndicationDialogFragment extends BaseFullScreenDialogFragm
 		TextView appModeTv = mainView.findViewById(R.id.app_mode_text_view);
 		ApplicationMode appMode = settings.APPLICATION_MODE.get();
 		appModeTv.setText(appMode.toHumanString());
-		appModeTv.setCompoundDrawablesWithIntrinsicBounds(null, null, getIcon(appMode.getIconRes()), null);
+		appModeTv.setCompoundDrawablesWithIntrinsicBounds(null, null, getIcon(appMode.getIconRes(), ColorUtilities.getAppBarContentColorId(nightMode)), null);
 
 		if (AndroidUiHelper.isOrientationPortrait(requireActivity())) {
 			((ObservableScrollView) mainView.findViewById(R.id.scroll_view)).setScrollViewCallbacks(new ObservableScrollViewCallbacks() {

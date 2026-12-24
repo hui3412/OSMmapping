@@ -1,5 +1,9 @@
 # AGENTS.md - AI Agent Guide for OsmAnd Development
 
+> **Start with [LOCAL_MAP.md](LOCAL_MAP.md).** This repository is *Local Map Navigation*, a personal app built on
+> OsmAnd. That file explains what was changed, how to build and release it, and the owner's preferences.
+> The rest of this page is OsmAnd's own guide and still applies.
+
 This document provides essential information for AI agents working on the OsmAnd Android project.
 
 ## 1. Project Overview

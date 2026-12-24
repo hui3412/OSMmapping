@@ -210,7 +210,7 @@ public class MapMarkerEditorFragment extends BaseFullScreenFragment {
 
 	@Override
 	public int getStatusBarColorId() {
-		return R.color.status_bar_main_light;
+		return ColorUtilities.getStatusBarColorId(nightMode);
 	}
 
 	@Override

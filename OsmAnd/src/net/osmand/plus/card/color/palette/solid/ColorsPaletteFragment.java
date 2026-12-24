@@ -87,7 +87,7 @@ public class ColorsPaletteFragment extends BaseFullScreenDialogFragment implemen
 
 		ImageView actionButton = toolbar.findViewById(R.id.action_button);
 		actionButton.setOnClickListener(v -> listener.onAddButtonClick(requireActivity()));
-		actionButton.setImageDrawable(getIcon(R.drawable.ic_action_add_no_bg));
+		actionButton.setImageDrawable(getIcon(R.drawable.ic_action_add_no_bg, R.color.toolbar_icon));
 		actionButton.setContentDescription(getString(R.string.shared_string_add));
 		AndroidUiHelper.updateVisibility(actionButton, controller.isAddingNewItemsSupported());
 	}

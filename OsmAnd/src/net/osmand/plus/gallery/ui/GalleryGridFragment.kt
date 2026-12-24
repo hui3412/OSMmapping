@@ -12,7 +12,6 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.appcompat.widget.Toolbar
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentManager
 import com.google.android.material.appbar.AppBarLayout
@@ -99,12 +98,12 @@ class GalleryGridFragment : BaseFullScreenFragment(), IGalleryGridView {
 		}
 
 		val contentColor = if (selection) {
-			ContextCompat.getColor(app, R.color.active_buttons_and_links_text_light)
+			ColorUtilities.getAppBarContentColor(app, nightMode)
 		} else {
 			ColorUtilities.getPrimaryTextColor(app, nightMode)
 		}
 		val iconColor = if (selection) {
-			ContextCompat.getColor(app, R.color.active_buttons_and_links_text_light)
+			ColorUtilities.getAppBarContentColor(app, nightMode)
 		} else {
 			ColorUtilities.getDefaultIconColor(app, nightMode)
 		}

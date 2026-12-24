@@ -85,7 +85,7 @@ public class AllGradientsPaletteFragment extends BaseFullScreenDialogFragment im
 				controller.onAddButtonClick(requireActivity());
 			}
 		});
-		actionButton.setImageDrawable(getIcon(R.drawable.ic_action_add_no_bg));
+		actionButton.setImageDrawable(getIcon(R.drawable.ic_action_add_no_bg, R.color.toolbar_icon));
 		actionButton.setContentDescription(getString(R.string.shared_string_add));
 		AndroidUiHelper.updateVisibility(actionButton, controller.isAddingNewItemsSupported());
 	}

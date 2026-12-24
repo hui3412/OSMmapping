@@ -4,6 +4,7 @@
     <item
         android:id="@+id/action_add"
         android:icon="@drawable/ic_action_add_no_bg"
+        app:iconTint="@color/toolbar_icon"
         android:title="@string/ant_plus_pair_new_sensor"
         android:contentDescription="@string/ant_plus_pair_new_sensor"
         app:showAsAction="always" />

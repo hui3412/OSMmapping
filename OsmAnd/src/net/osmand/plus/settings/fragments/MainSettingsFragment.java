@@ -12,6 +12,7 @@ import android.os.Bundle;
 import androidx.annotation.ColorRes;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.preference.Preference;
@@ -170,14 +171,15 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		return super.onPreferenceClick(preference);
 	}
 
-	private boolean openPage(@NonNull String prefId) {
+	private boolean openPage(@Nullable String prefId) {
 		MapActivity activity = getMapActivity();
-		if (activity == null) {
+		if (activity == null || prefId == null) {
 			return false;
 		}
-		ApplicationMode mode = getSelectedAppMode();
+		ApplicationMode mode = settings.getApplicationMode();
 		FragmentManager manager = activity.getSupportFragmentManager();
 		switch (prefId) {
+			case CONFIGURE_PROFILE -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.CONFIGURE_PROFILE, mode);
 			case "main_routes" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.NAVIGATION, mode);
 			case "main_voice" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.VOICE_ANNOUNCES, mode);
 			case "main_display" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.GENERAL_PROFILE, mode);
@@ -220,6 +222,7 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		String title = selectedMode.toHumanString();
 		String profileType = ProfileDataUtils.getAppModeDescription(getContext(), selectedMode);
 		Preference configureProfile = findPreference(CONFIGURE_PROFILE);
+		configureProfile.setFragment(null);
 		configureProfile.setIcon(SettingsCards.tile(requireContext(), selectedMode.getIconRes(), selectedMode.getProfileColor(isNightMode())));
 		configureProfile.setTitle(title);
 		configureProfile.setSummary(profileType);

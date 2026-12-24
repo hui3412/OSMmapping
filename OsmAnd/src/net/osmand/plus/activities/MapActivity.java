@@ -197,6 +197,8 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 	private MapViewWithLayers mapViewWithLayers;
 	private DrawerLayout drawerLayout;
 	private boolean drawerDisabled;
+	private float edgeSwipeStartX = -1;
+	private float edgeSwipeStartY;
 
 	private final OnBackPressedCallback mapBackPressedCallback = new OnBackPressedCallback(false) {
 		@Override
@@ -1600,7 +1602,40 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 			}
 		}
 
+		if (handleEdgeSwipe(event)) {
+			return true;
+		}
 		return super.dispatchTouchEvent(event);
+	}
+
+	/** Swiping in from the start edge of the screen opens the menu. */
+	private boolean handleEdgeSwipe(@NonNull MotionEvent event) {
+		boolean rtl = AndroidUtils.isLayoutRtl(app);
+		switch (event.getActionMasked()) {
+			case MotionEvent.ACTION_DOWN -> {
+				float fromEdge = rtl ? AndroidUtils.getScreenWidth(this) - event.getRawX() : event.getRawX();
+				boolean allowed = !drawerDisabled && isMapVisible() && fromEdge < AndroidUtils.dpToPx(this, 20);
+				edgeSwipeStartX = allowed ? event.getRawX() : -1;
+				edgeSwipeStartY = event.getRawY();
+			}
+			case MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> edgeSwipeStartX = -1;
+			case MotionEvent.ACTION_MOVE -> {
+				if (edgeSwipeStartX >= 0) {
+					float dx = (event.getRawX() - edgeSwipeStartX) * (rtl ? -1 : 1);
+					float dy = Math.abs(event.getRawY() - edgeSwipeStartY);
+					if (dx > AndroidUtils.dpToPx(this, 64) && dx > dy * 2) {
+						edgeSwipeStartX = -1;
+						MotionEvent cancel = MotionEvent.obtain(event);
+						cancel.setAction(MotionEvent.ACTION_CANCEL);
+						super.dispatchTouchEvent(cancel);
+						cancel.recycle();
+						openDrawer();
+						return true;
+					}
+				}
+			}
+		}
+		return false;
 	}
 
 	public void closeDrawer() {

@@ -44,6 +44,7 @@ import net.osmand.plus.settings.fragments.SettingsScreenType
 import net.osmand.plus.stm.StmPlanner
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.ColorUtilities
+import net.osmand.plus.widgets.ctxmenu.ContextMenuUtils
 import net.osmand.plus.widgets.ctxmenu.callback.OnDataChangeUiAdapter
 import net.osmand.plus.widgets.ctxmenu.data.ContextMenuItem
 
@@ -95,11 +96,26 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 		content.addView(View(requireContext()).apply { background = rounded(color(handleColor), 3) },
 			LinearLayout.LayoutParams(dp(36), dp(5)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(6) })
 
+		val adapter = activity.mapActions.createNormalOptionsMenu()
+		ContextMenuUtils.removeHiddenItems(adapter)
+		ContextMenuUtils.hideExtraDividers(adapter)
+		addLogo(activity)
 		addSearch(activity)
 		addPlaces(activity)
-		addProfiles(scroll)
-		addQuickSettings(activity, scroll)
-		addItems(activity)
+		if (adapter.getItemById(DRAWER_SWITCH_PROFILE_ID) != null) addProfiles(activity, scroll)
+		addQuickSettings(activity, scroll, adapter.getItemById(DRAWER_CONFIGURE_PROFILE_ID) != null)
+		addItems(adapter.visibleItems)
+	}
+
+	/** Logo set by another app through the OsmAnd API. */
+	private fun addLogo(activity: MapActivity) {
+		val logo = app.appCustomization.navDrawerLogo ?: return
+		val url = app.appCustomization.navDrawerLogoUrl
+		content.addView(ImageView(requireContext()).apply {
+			setImageBitmap(logo)
+			adjustViewBounds = true
+			if (!url.isNullOrEmpty()) setOnClickListener { AndroidUtils.openUrl(activity, url, night) }
+		}, block(ViewGroup.LayoutParams.WRAP_CONTENT, dp(12)))
 	}
 
 	private fun addSearch(activity: MapActivity) {
@@ -116,6 +132,7 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			addView(text(getString(R.string.search_button), 17f, hint).apply { setPaddingRelative(dp(8), 0, 0, 0) })
 			setOnClickListener {
 				dismiss()
+				activity.fragmentsHelper.dismissCardDialog()
 				activity.fragmentsHelper.showQuickSearch(ShowQuickSearchMode.NEW_IF_EXPIRED, false)
 			}
 		}
@@ -170,7 +187,7 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
 	}
 
-	private fun addProfiles(scroll: NestedScrollView) {
+	private fun addProfiles(activity: MapActivity, scroll: NestedScrollView) {
 		val current = settings.applicationMode
 		val row = LinearLayout(requireContext()).apply { setPadding(dp(16), 0, dp(8), 0) }
 		var selected: View? = null
@@ -185,6 +202,11 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			if (on) selected = chip
 			row.addView(chip, chipParams())
 		}
+		row.addView(chip(getString(R.string.shared_string_manage), R.drawable.ic_action_edit_dark, false,
+			ColorUtilities.getActiveColor(requireContext(), night)) {
+			dismiss()
+			BaseSettingsFragment.showInstance(activity, SettingsScreenType.MAIN_SETTINGS)
+		}, chipParams())
 		val strip = HorizontalScrollView(requireContext()).apply {
 			isHorizontalScrollBarEnabled = false
 			addView(row)
@@ -194,7 +216,7 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
 	}
 
-	private fun addQuickSettings(activity: MapActivity, scroll: NestedScrollView) {
+	private fun addQuickSettings(activity: MapActivity, scroll: NestedScrollView, showProfileSettings: Boolean) {
 		val row = LinearLayout(requireContext()).apply { setPadding(dp(16), 0, dp(8), 0) }
 		val active = ColorUtilities.getActiveColor(requireContext(), night)
 		val voice = !settings.VOICE_MUTE.get()
@@ -209,7 +231,7 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			activity.refreshMapComplete()
 			render(scroll)
 		}, chipParams())
-		row.addView(chip(getString(R.string.map_menu_profile_settings), R.drawable.ic_action_settings, false, active) {
+		if (showProfileSettings) row.addView(chip(getString(R.string.map_menu_profile_settings), R.drawable.ic_action_settings, false, active) {
 			dismiss()
 			activity.fragmentsHelper.dismissSettingsScreens()
 			BaseSettingsFragment.showInstance(activity, SettingsScreenType.CONFIGURE_PROFILE, settings.applicationMode)
@@ -221,11 +243,11 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
 	}
 
-	private fun addItems(activity: MapActivity) {
+	private fun addItems(items: List<ContextMenuItem>) {
 		val skip = setOf(DRAWER_SWITCH_PROFILE_ID, DRAWER_CONFIGURE_PROFILE_ID)
 		var card: LinearLayout? = null
 		var index = 0
-		for (item in activity.mapActions.createNormalOptionsMenu().visibleItems) {
+		for (item in items) {
 			if (item.id in skip) continue
 			if (item.id == DRAWER_DIVIDER_ID) {
 				card = null
@@ -270,12 +292,16 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 		addView(iconView, LinearLayout.LayoutParams(dp(30), dp(30)))
 		addView(text(item.title, 17f, primary()).apply { setPaddingRelative(dp(14), 0, dp(8), 0) },
 			LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+		if (item.id == DRAWER_SALE_ID && !item.secondaryDescription.isNullOrEmpty()) {
+			addView(text(item.secondaryDescription, 15f, ColorUtilities.getActiveColor(context, night)))
+		}
 		addView(ImageView(context).apply { setImageResource(R.drawable.ic_settings_chevron) },
 			LinearLayout.LayoutParams(dp(16), dp(16)))
 		setOnClickListener { click(item, it) }
 	}
 
 	private fun click(item: ContextMenuItem, view: View) {
+		activityOrNull?.fragmentsHelper?.dismissCardDialog()
 		// The listener reads the row's position on screen, so it runs before the sheet goes away.
 		item.itemClickListener?.onContextMenuClick(NO_ADAPTER, view, item, false)
 		dismissAllowingStateLoss()

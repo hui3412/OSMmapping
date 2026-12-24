@@ -41,7 +41,7 @@
 			android:layout_marginStart="@dimen/dialog_button_height"
 			android:layout_weight="1"
 			android:ellipsize="end"
-			android:textColor="@color/list_background_color_light"
+			android:textColor="?attr/app_bar_primary_item_color"
 			android:textSize="@dimen/dialog_header_text_size"
 			app:typefaceWeight="medium"
 			tools:text="Amsterdam" />

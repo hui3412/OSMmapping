@@ -34,7 +34,7 @@
                         android:lines="1"
                         android:maxLines="1"
                         android:singleLine="true"
-                        android:textColor="@color/card_and_list_background_light"
+                        android:textColor="?attr/app_bar_primary_item_color"
                         android:textSize="@dimen/dialog_header_text_size"
                         app:typefaceWeight="medium"
                         tools:text="Education" />

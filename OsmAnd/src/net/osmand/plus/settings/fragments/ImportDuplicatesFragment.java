@@ -152,7 +152,7 @@ public abstract class ImportDuplicatesFragment extends BaseFullScreenFragment {
 		toolbar.setTitle(R.string.import_duplicates_title);
 		toolbar.setNavigationIcon(getPaintedIcon(
 				AndroidUtils.getNavigationIconResId(app),
-				ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode)));
+				ColorUtilities.getAppBarContentColor(app, nightMode)));
 		toolbar.setNavigationContentDescription(R.string.access_shared_string_navigate_up);
 		toolbar.setNavigationOnClickListener(v -> {
 			FragmentManager fm = getFragmentManager();

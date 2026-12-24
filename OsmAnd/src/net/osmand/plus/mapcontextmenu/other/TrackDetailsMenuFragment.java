@@ -30,6 +30,7 @@ import net.osmand.plus.helpers.MapDisplayPositionManager.ICoveredScreenRectProvi
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
 import net.osmand.plus.track.fragments.TrackMenuFragment;
 import net.osmand.plus.utils.AndroidUtils;
+import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.InsetTarget;
 import net.osmand.plus.utils.InsetTargetsCollection;
 import net.osmand.util.MapUtils;
@@ -297,7 +298,7 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 
 			ImageButton backButton = mainView.findViewById(R.id.top_bar_back_button);
 			if (backButton != null) {
-				Drawable icBack = getIcon(AndroidUtils.getNavigationIconResId(ctx), R.color.card_and_list_background_light);
+				Drawable icBack = getIcon(AndroidUtils.getNavigationIconResId(ctx), ColorUtilities.getAppBarContentColorId(nightMode));
 				backButton.setImageDrawable(icBack);
 			}
 		}

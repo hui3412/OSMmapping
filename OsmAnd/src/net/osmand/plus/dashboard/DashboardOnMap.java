@@ -9,6 +9,8 @@ import android.animation.ObjectAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.view.Gravity;
@@ -24,11 +26,11 @@ import android.widget.*;
 import android.widget.AdapterView.OnItemClickListener;
 import android.widget.ImageView.ScaleType;
 
+import androidx.annotation.ColorInt;
 import androidx.annotation.ColorRes;
 import androidx.annotation.NonNull;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.widget.Toolbar;
-import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
@@ -165,6 +167,7 @@ public class DashboardOnMap implements ObservableScrollViewCallbacks, IRouteInfo
 	private ProgressBar planRouteProgressBar;
 
 	int baseColor;
+	private Integer toolbarContentColor;
 
 	private WaypointDialogHelper waypointDialogHelper;
 	private Drawable gradientToolbar;
@@ -212,7 +215,7 @@ public class DashboardOnMap implements ObservableScrollViewCallbacks, IRouteInfo
 	}
 
 	public void createDashboardView() {
-		baseColor = ContextCompat.getColor(mapActivity, R.color.osmand_orange) & 0x00ffffff;
+		baseColor = getToolbarBaseColor();
 		waypointDialogHelper = new WaypointDialogHelper();
 		landscape = !AndroidUiHelper.isOrientationPortrait(mapActivity);
 		dashboardView = mapActivity.findViewById(R.id.dashboard);
@@ -386,8 +389,8 @@ public class DashboardOnMap implements ObservableScrollViewCallbacks, IRouteInfo
 		ImageView lst = dashboardView.findViewById(R.id.toolbar_list);
 		lst.setVisibility(View.GONE);
 		ImageButton back = dashboardView.findViewById(R.id.toolbar_back);
-		Drawable icBack = getMyApplication().getUIUtilities().getIcon(AndroidUtils.getNavigationIconResId(mapActivity));
-		back.setImageDrawable(icBack);
+		// not taken from the shared icons cache, because the view tints its drawable
+		back.setImageResource(AndroidUtils.getNavigationIconResId(mapActivity));
 		back.setOnClickListener(v -> backPressed());
 
 		if (isCurrentType(DASHBOARD)) {
@@ -561,6 +564,7 @@ public class DashboardOnMap implements ObservableScrollViewCallbacks, IRouteInfo
 		removeFragment(CoordinatesGridFragment.TAG);
 
 		if (visible) {
+			updateToolbarColors();
 			mapActivity.getFragmentsHelper().dismissCardDialog();
 			mapActivity.getFragmentsHelper().dismissFragment(TrackMenuFragment.TAG);
 			mapActivity.getContextMenu().hideMenus();
@@ -740,6 +744,7 @@ public class DashboardOnMap implements ObservableScrollViewCallbacks, IRouteInfo
 		boolean nightMode = app.getDaynightHelper().isNightMode(ThemeUsageContext.OVER_MAP);
 		if (this.nightMode != nightMode) {
 			this.nightMode = nightMode;
+			updateToolbarColors();
 			applyDayNightMode();
 		}
 
@@ -1207,6 +1212,36 @@ public class DashboardOnMap implements ObservableScrollViewCallbacks, IRouteInfo
 		}
 	}
 
+	@ColorInt
+	private int getToolbarBaseColor() {
+		return ColorUtilities.getAppBarColor(mapActivity, nightMode) & 0x00ffffff;
+	}
+
+	private void updateToolbarColors() {
+		baseColor = getToolbarBaseColor();
+		if (portrait) {
+			Integer scrollY = lastKnownScrolls.get(visibleTypes.getCurrent());
+			updateColorOfToolbar(scrollY != null ? scrollY : 0);
+		} else {
+			toolbar.setBackgroundColor(0xff000000 | baseColor);
+			setToolbarContentColor(ColorUtilities.getAppBarContentColor(mapActivity, nightMode));
+		}
+	}
+
+	private void setToolbarContentColor(@ColorInt int color) {
+		if (toolbarContentColor != null && toolbarContentColor == color) {
+			return;
+		}
+		toolbarContentColor = color;
+		((TextView) toolbar.findViewById(R.id.toolbar_text)).setTextColor(color);
+		ColorStateList tint = ColorStateList.valueOf(color);
+		int[] iconIds = {R.id.toolbar_back, R.id.toolbar_list, R.id.toolbar_settings, R.id.toolbar_ok,
+				R.id.toolbar_sort, R.id.toolbar_flat, R.id.toolbar_edit};
+		for (int id : iconIds) {
+			((ImageView) toolbar.findViewById(id)).setImageTintList(tint);
+		}
+	}
+
 	private void updateColorOfToolbar(int scrollY) {
 		if (portrait) {
 			float sh = mFlexibleSpaceImageHeight - mFlexibleBlurSpaceHeight;
@@ -1228,6 +1263,8 @@ public class DashboardOnMap implements ObservableScrollViewCallbacks, IRouteInfo
 			} else {
 				toolbar.setBackgroundColor(0xff000000 | baseColor);
 			}
+			// White over the dark gradient on the map, regular colour once the page background shows through
+			setToolbarContentColor(t < 0.3f ? Color.WHITE : ColorUtilities.getAppBarContentColor(mapActivity, nightMode));
 		}
 	}
 

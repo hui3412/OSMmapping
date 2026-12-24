@@ -20,7 +20,7 @@
             android:layout_height="wrap_content"
             android:minHeight="@dimen/dashboard_map_toolbar"
             android:gravity="center_vertical"
-            android:background="@color/osmand_orange"
+            android:background="?attr/actionModeBackground"
             android:orientation="horizontal">
 
             <ImageButton
@@ -51,7 +51,7 @@
                     android:gravity="center_vertical"
                     android:lines="1"
                     android:singleLine="true"
-                    android:textColor="@color/card_and_list_background_light"
+                    android:textColor="?attr/app_bar_primary_item_color"
                     android:textSize="@dimen/abc_text_size_medium_material"
                     android:text="@string/rendering_category_details"/>
 

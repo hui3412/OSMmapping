@@ -78,6 +78,7 @@
                 android:layout_gravity="top"
                 android:contentDescription="@string/shared_string_more"
                 app:srcCompat="@drawable/ic_overflow_menu_white"
+                app:tint="@color/card_and_list_background_light"
                 android:visibility="gone"/>
 
         </LinearLayout>

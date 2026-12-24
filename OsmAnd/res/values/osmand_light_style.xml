@@ -305,8 +305,8 @@
         <item name="chip_content_color">@color/preference_category_title</item>
         <item name="appbar_and_list_background_color">@color/list_background_color_light</item>
         <item name="image_tile_placeholder">@drawable/img_placeholder_tile_day</item>
-        <item name="toolbar_back_button_color">@color/list_background_color_light</item>
-        <item name="toolbar_title_color">@color/list_background_color_light</item>
+        <item name="toolbar_back_button_color">@color/app_bar_content_light</item>
+        <item name="toolbar_title_color">@color/app_bar_content_light</item>
         <item name="active_buttons_and_links_bg_pressed">@color/active_buttons_and_links_bg_pressed_light</item>
         <item name="ripple_solid_6dp">@drawable/ripple_solid_light_6dp</item>
         <item name="icon_color_active">@color/icon_color_active_light</item>

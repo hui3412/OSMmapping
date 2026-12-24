@@ -283,7 +283,8 @@
 					android:layout_width="@dimen/toolbar_height"
 					android:layout_height="@dimen/toolbar_height"
 					android:contentDescription="@string/access_shared_string_navigate_up"
-					app:srcCompat="@drawable/ic_action_folder_visible" />
+					app:srcCompat="@drawable/ic_action_folder_visible"
+					app:tint="@color/toolbar_icon" />
 
 			</LinearLayout>
 
