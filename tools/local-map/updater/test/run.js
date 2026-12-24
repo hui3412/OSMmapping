@@ -40,6 +40,8 @@ const sha = f => new Promise(ok => { const h = crypto.createHash('sha256'); fs.c
     page.on('pageerror', e => { bad++; console.log('PAGE ERROR', e); });
     await page.goto(url);
     await page.waitForSelector('#main:visible');
+    page.saved = page.waitForEvent('download', { timeout: 0 });     // saves by itself, without a tap
+    page.saved.catch(() => {});
     return page;
   };
   const title = async (page, re, timeout = 30000) => {
@@ -47,8 +49,8 @@ const sha = f => new Promise(ok => { const h = crypto.createHash('sha256'); fs.c
     return page.textContent('#title') ;
   };
   const save = async (page, want, timeout) => {
-    await title(page, 'ready', timeout);
-    const [d] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.tap('#main')]);
+    await title(page, 'saved', timeout);
+    const d = await page.saved;
     const same = await sha(await d.path()) === await sha(want);
     if (!same) throw new Error('output differs');
     await d.path().then(p => fs.unlinkSync(p));
@@ -60,7 +62,7 @@ const sha = f => new Promise(ok => { const h = crypto.createHash('sha256'); fs.c
     catch (e) { bad++; console.log('FAIL', name, '-', e.message); }
     for (const c of browser.contexts()) await c.close();
   };
-  const update = async (page, file) => { await page.setInputFiles('#file', A(file)); await title(page, '^Update', 120000); const t = await page.textContent('#text'); await page.tap('#main'); return t; };
+  const update = async (page, file) => { await page.setInputFiles('#file', A(file)); return 'no taps'; };
 
   if (!rest.includes('--only')) {
     await test('delta (stored/deflated, renamed, partial big entry)', async () => { const p = await open(small); const t = await update(p, 'old.apk'); return await save(p, A('new.apk')) + ' | ' + t; });
@@ -88,9 +90,8 @@ const sha = f => new Promise(ok => { const h = crypto.createHash('sha256'); fs.c
     const shot = async n => { console.log(await p.evaluate(() => document.documentElement.scrollWidth), n); await p.screenshot({ path: `${dir}/${colorScheme}-${n}.png` }); };
     await shot('1-home');
     await p.setInputFiles('#file', A('othercert.apk')); await title(p, 'can’t'); await shot('5-wrong-key');
-    await p.setInputFiles('#file', A('big-old.apk')); await title(p, '^Update', 120000); await shot('2-found');
-    mode = { slow: 1500 }; await p.tap('#main'); await p.waitForTimeout(2200); await shot('3-downloading'); mode = {};
-    await title(p, 'ready', 300000); await shot('4-ready');
+    await p.setInputFiles('#file', A('big-old.apk')); await title(p, '^Updating', 120000); await p.waitForTimeout(500); await shot('3-downloading');
+    await title(p, 'saved', 300000); await shot('4-ready');
     await p.context().close();
   }
   await browser.close(); server.close();

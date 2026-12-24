@@ -45,12 +45,12 @@ function progress(part, text) {
 
 const choose = () => { $('file').value = ''; $('file').click(); };
 const CHOOSE = ['Choose old app file', choose];
-const NO_FILE = ['I don’t have the old file', () => offer(null)];
+const NO_FILE = ['I don’t have the old file', () => offerFull()];
 
 function home() {
   show({
     title: 'Choose your old app file',
-    text: `It’s the .apk file you installed last time, usually in Downloads. Only the parts that changed will be downloaded.`,
+    text: `It’s the .apk file you installed last time, usually in Downloads. Only the parts that changed will be downloaded, then the new app saves by itself.`,
     main: CHOOSE, other: NO_FILE,
   });
 }
@@ -369,7 +369,7 @@ async function fetchRange({ pack, start, end }, attempt, got) {
   }
 }
 
-async function download() {
+async function download(title) {
   const jobs = plan(), total = jobs.reduce((n, j) => n + j.end - j.start, 0);
   let done = 0, failed = null;
   const draw = () => progress(done / total, `${mb(done)} of ${mb(total)}`);
@@ -399,12 +399,12 @@ async function download() {
         if (attempt < TRIES - 1) {
           $('title').textContent = damaged ? 'Checking a part again…' : 'Waiting for the internet…';
           await wait(1000 * 2 ** attempt);
-          $('title').textContent = 'Downloading…';
+          $('title').textContent = title;
         }
       }
     }
     if (failed) return;
-    const retry = { main: ['Try again', () => run(build)], other: ['Start over', home] };
+    const retry = { main: ['Try again', () => run(() => build())], other: ['Start over', home] };
     throw damaged
       ? new Stop('Part of the update is damaged', 'The copy on the server didn’t pass its check, so no file was made. Please try again later.', retry)
       : new Stop('The download stopped', 'Check your internet connection. It will carry on from where it stopped.', retry);
@@ -419,9 +419,9 @@ async function download() {
   if (failed) throw failed;
 }
 
-async function build() {
-  show({ title: 'Downloading…', text: 'Keep this page open.', bar: true });
-  await download();
+async function build(title = 'Downloading…') {
+  show({ title, text: 'Keep this page open.', bar: true });
+  await download(title);
 
   show({ title: 'Final check…', text: 'Keep this page open.', bar: true });
   // Neighbouring segments may be separate slices of the old file; Blob keeps
@@ -444,34 +444,27 @@ async function build() {
     document.body.append(a);
     a.click();
     a.remove();
-    $('main').textContent = 'Download again';
   };
   show({
-    title: 'Your new app is ready',
-    text: `It’s checked and complete (${mb(M.size)}).`,
-    steps: ['Tap Download.', 'Open the file and tap Update. Don’t uninstall the old app.', `Keep ${name} for next time.`],
-    main: ['Download', save],
+    title: 'Your new app is saved',
+    text: `It’s checked and complete (${mb(M.size)}). If nothing was saved, tap Download again.`,
+    steps: ['Open the file and tap Update. Don’t uninstall the old app.', `Keep ${name} for next time.`],
+    main: ['Download again', save],
   });
+  save();
 }
 
 /* ---------- flow ---------- */
 
-function offer(from) {
-  if (from === null) have = new Map();
+// Without the old file everything is downloaded, so ask first.
+function offerFull() {
+  have = new Map();
   const size = plan().reduce((n, j) => n + j.end - j.start, 0);
-  const start = [`Get update · ${mb(size)}`, () => run(build)];
+  const start = [`Get update · ${mb(size)}`, () => run(() => build())];
   // The new file, plus the pieces Chrome keeps until it is saved.
   const temp = M.chunks.reduce((n, c, i) => n + (have.has(i) ? 0 : c[1]), 0);
   const room = `Keep about ${mb(M.size + temp)} of space free.`;
-  if (from === null) {
-    show({ title: 'Download the full app', text: `This downloads ${mb(size)}, so use Wi-Fi. ${room}`, main: start, other: ['Back', home] });
-  } else {
-    show({
-      title: `Update ${from} to ${M.versionCode}`,
-      text: `${size < M.size * 0.9 ? `Only ${mb(size)} to download, instead of ${mb(M.size)}.` : `Most of the app changed, so this downloads ${mb(size)}. Use Wi-Fi.`} ${room}`,
-      main: start, other: ['Choose another file', choose],
-    });
-  }
+  show({ title: 'Download the full app', text: `This downloads ${mb(size)}, so use Wi-Fi. ${room}`, main: start, other: ['Back', home] });
 }
 
 async function check(file) {
@@ -480,7 +473,7 @@ async function check(file) {
   const zip = await openZip(file);
   const from = await identify(zip);
   await match(zip);
-  offer(from);
+  await build(`Updating ${from} to ${M.versionCode}`);   // no more taps needed from here
 }
 
 $('file').addEventListener('change', () => {
