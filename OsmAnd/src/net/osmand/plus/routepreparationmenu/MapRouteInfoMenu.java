@@ -1995,11 +1995,12 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		} else if (swapButtonCollapsed) {
 			textView.setVisibility(View.GONE);
 		}
+		net.osmand.plus.stm.OnBoard.updateRow(mapActivity, mainView, nightMode);
 	}
 
 	public void updateFromIcon(View parentView) {
 		MapActivity mapActivity = getMapActivity();
-		if (mapActivity != null) {
+		if (mapActivity != null && !net.osmand.plus.stm.OnBoard.updateIcon(mapActivity, parentView, nightMode)) {
 			OsmandApplication app = mapActivity.getApp();
 			Location loc = app.getLocationProvider().getLastKnownLocation();
 			int locationIconResByStatus = OsmAndLocationProvider.isLocationPermissionAvailable(mapActivity) && loc != null

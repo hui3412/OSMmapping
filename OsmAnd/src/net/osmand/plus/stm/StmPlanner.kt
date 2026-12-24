@@ -49,6 +49,9 @@ class ScheduledLeg(val board: Int, val arrival: Int, val waiting: Int, val nextD
 	/** Stops of the trip since the ride before this one, or since the start. */
 	var before: List<StopVisit> = emptyList()
 		internal set
+	/** "Stay on", when the user is in this vehicle already. */
+	var stayOn: String? = null
+		internal set
 	/** Stops of the trip after the last ride. */
 	var after: List<StopVisit> = emptyList()
 		internal set
@@ -56,6 +59,7 @@ class ScheduledLeg(val board: Int, val arrival: Int, val waiting: Int, val nextD
 	internal var following: Pair<Int, Boolean>? = nextDeparture
 	val exitBuffer: Int get() = if (exitMode == AccessMode.WALK) 0 else (finish - arrival - finalWalk).coerceAtLeast(0)
 	fun boardingText(): String {
+		stayOn?.let { return it }
 		val wait = if (waiting > 0) "Wait ${StmPlanner.duration(waiting)}" else "Board"
 		val next = following?.let { "  ·  Next ${if (it.second) "≈ " else ""}${StmPlanner.clock(it.first)}" } ?: ""
 		return wait + next
@@ -68,6 +72,8 @@ class ScheduledLeg(val board: Int, val arrival: Int, val waiting: Int, val nextD
 class ScheduledResult(cfg: TransportRoutingConfiguration, val leave: Int, val finish: Int,
                       val day: LocalDate, val home: Int, private val speed: Double, val alternative: Boolean, val daily: Boolean) : TransportRouteResult(cfg) {
 	override fun getWalkSpeed() = speed
+	/** What to do in the vehicle the user is in already. */
+	internal var advice: String? = null
 	/** The stops on the way, in order. */
 	val visits: List<StopVisit> get() = getSegments().flatMap { (it as ScheduledLeg).before + it.after }
 	override fun getWalkTime() = getSegments().sumOf { it.walkTime } + (getSegments().last() as ScheduledLeg).finalWalk + visits.sumOf { it.walk }
@@ -76,6 +82,7 @@ class ScheduledResult(cfg: TransportRoutingConfiguration, val leave: Int, val fi
 	override fun getChangeTime(current: TransportRouteResultSegment, next: TransportRouteResultSegment?) = 0
 	/** Only what is out of the ordinary: another day, an alternative, or an estimated timetable. */
 	fun note(): String = listOfNotNull(
+		advice,
 		StmPlanner.dayLabel(day).takeIf { it != "Today" },
 		"Alternative".takeIf { alternative },
 		"≈ Estimated times".takeIf { getSegments().any { segment -> (segment as ScheduledLeg).estimated } }
@@ -105,6 +112,10 @@ object StmPlanner {
 		val saved = selected
 		return if (saved == null || saved.live) Moment(now.toLocalDate(), now.toLocalTime().toSecondOfDay(), saved?.mode == Timing.ARRIVE, false)
 		else Moment(saved.date, saved.seconds, saved.mode == Timing.ARRIVE, saved.efficient)
+	}
+	/** Forgets a time that was chosen before. */
+	internal fun leaveNow() {
+		selected = null
 	}
 	@JvmStatic fun searchLabel(): String {
 		val query = selected ?: return "Leave now"
@@ -223,7 +234,8 @@ object StmPlanner {
 	/** With stops on the way. */
 	@JvmStatic fun routes(app: OsmandApplication, cfg: TransportRoutingConfiguration, start: LatLon, end: LatLon, mixed: Boolean,
 		stops: List<TripStop>): List<TransportRouteResult> =
-		if (stops.isEmpty()) routes(app, cfg, start, end, mixed) else StopTrips.routes(app, cfg, start, stops, end, mixed)
+		OnBoard.routes(app, cfg, end, mixed, stops)
+			?: if (stops.isEmpty()) routes(app, cfg, start, end, mixed) else StopTrips.routes(app, cfg, start, stops, end, mixed)
 
 	@JvmStatic @JvmOverloads fun show(activity: MapActivity, mixed: Boolean = false) {
 		val app = activity.application as OsmandApplication
@@ -296,7 +308,7 @@ object StmPlanner {
 			if (helper.appMode != profile) {
 				helper.setAppMode(profile)
 				helper.onSettingsChanged(true)
-			} else if (changed) {
+			} else if (changed && !OnBoard.stop(app)) {
 				settingChanged(app, "stm_time")
 			}
 		}

@@ -96,8 +96,9 @@ internal object StopTrips {
 		})
 	}
 
-	private fun result(cfg: TransportRoutingConfiguration, trips: StmTrips, trip: List<StmTrips.Step>, stops: List<TripStop>,
-		moment: StmPlanner.Moment, options: Options): ScheduledResult {
+	/** [stayOn] when the user is in the first vehicle already. */
+	fun result(cfg: TransportRoutingConfiguration, trips: StmTrips, trip: List<StmTrips.Step>, stops: List<TripStop>,
+		moment: StmPlanner.Moment, options: Options, stayOn: String? = null): ScheduledResult {
 		val leave = trip.first().leave
 		val finish = trip.last().arrive
 		val now = ZonedDateTime.now(moment.zone)
@@ -121,14 +122,16 @@ internal object StopTrips {
 				var previous: StmRouter.Ride? = null
 				for (ride in generateSequence(step.ride) { it.next }) {
 					val stop = router.stops[ride.start]
-					val atStart = step.from == 0 && previous == null
-					val access = previous?.let { trips.walk(router.stops[it.end].point, stop.point) } ?: trips.access(step.from, stop)
-					val next = router.nextDeparture(ride)?.let { (time, estimated) -> time + shift to estimated }
-					val leg = ScheduledLeg(ride.board + shift, ride.arrival + shift, ride.board + shift - ready - access,
+					val aboard = stayOn != null && result.segments.isEmpty()
+					val atStart = step.from == 0 && previous == null && !aboard
+					val access = if (aboard) 0 else previous?.let { trips.walk(router.stops[it.end].point, stop.point) } ?: trips.access(step.from, stop)
+					val next = if (aboard) null else router.nextDeparture(ride)?.let { (time, estimated) -> time + shift to estimated }
+					val leg = ScheduledLeg(ride.board + shift, ride.arrival + shift, if (aboard) 0 else ride.board + shift - ready - access,
 						next.takeIf { visits.isEmpty() }, ride.trip.estimated, endWalk, leave, finish, endSpeed,
 						if (atStart) options.startMode else AccessMode.WALK, if (lastStep && ride.next == null) endMode else AccessMode.WALK,
 						IntArray(ride.to - ride.from + 1) { ride.trip.times[2 * (ride.from + it) + if (it == 0) 1 else 0] + shift })
 					leg.following = next
+					if (aboard) leg.stayOn = stayOn
 					leg.before = visits
 					visits = ArrayList()
 					leg.route = StmPlanner.line(router, ride.trip.pattern)

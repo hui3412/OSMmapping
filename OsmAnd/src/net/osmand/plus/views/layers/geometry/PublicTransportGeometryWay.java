@@ -74,7 +74,7 @@ public class PublicTransportGeometryWay extends GeometryWay<PublicTransportGeome
 				locations = Collections.emptyList();
 				styleMap = Collections.emptyMap();
 			} else {
-				LatLon start = transportHelper.getStartLocation();
+				LatLon start = net.osmand.plus.stm.OnBoard.routeStart(route, transportHelper.getStartLocation());
 				LatLon end = transportHelper.getEndLocation();
 				List<Way> list = new ArrayList<>();
 				List<GeometryWayStyle<?>> styles = new ArrayList<>();

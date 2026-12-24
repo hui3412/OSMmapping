@@ -779,7 +779,9 @@ public class TransportRoutingHelper {
 					for (TransportRouteResultSegment segment : r.getSegments()) {
 						LatLon start = prevSegment != null ? prevSegment.getEnd().getLocation() : params.start;
 						LatLon end = segment.getStart().getLocation();
-						if (start != null && end != null) {
+						// Nobody walks to the vehicle they are in
+						boolean aboard = prevSegment == null && net.osmand.plus.stm.OnBoard.isAboard(segment);
+						if (start != null && end != null && !aboard) {
 							if (prevSegment == null || MapUtils.getDistance(start, end) > 50 || !getStopsBetween(prevSegment, segment).isEmpty()) {
 								WalkingRouteSegment ws = prevSegment == null
 										? new WalkingRouteSegment(start, segment)

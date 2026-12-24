@@ -370,6 +370,7 @@ public class RoutingHelper {
 	public void setAppMode(@NonNull ApplicationMode mode) {
 		if (this.mode != mode) {
 			etaSpeedStartTime = System.currentTimeMillis();
+			net.osmand.plus.stm.OnBoard.onModeChanged(app);
 		}
 		this.mode = mode;
 		voiceRouter.updateAppMode();

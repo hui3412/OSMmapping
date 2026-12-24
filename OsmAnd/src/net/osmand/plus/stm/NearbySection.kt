@@ -3,9 +3,11 @@ package net.osmand.plus.stm
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Rect
 import android.os.SystemClock
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.TouchDelegate
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -17,6 +19,7 @@ import net.osmand.plus.OsmAndLocationProvider.OsmAndLocationListener
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
+import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.ColorUtilities
 import net.osmand.util.MapUtils
@@ -38,9 +41,11 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 	private var shownAt = 0L
 	private var failed = false
 	private var askedAt: Location? = null
+	private var touchArea: Rect? = null
 
 	private val title = TextView(context)
 	private val arrow = ImageView(context)
+	private val onBoard = ImageView(context)
 	private val rows = LinearLayout(context)
 	private val message = TextView(context)
 	private val refresh = Runnable { refresh() }
@@ -59,6 +64,13 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 			gravity = Gravity.CENTER_VERTICAL
 			setPadding(dp(16), 0, dp(16), dp(2))
 			addView(title, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+			// As high as the arrow for the layout, so the card stays the same
+			addView(onBoard, LayoutParams(dp(TOUCH), dp(TOUCH)).apply {
+				topMargin = -dp(TOUCH_AROUND)
+				bottomMargin = -dp(TOUCH_AROUND)
+				marginEnd = dp(2)
+			})
+			clipChildren = false
 			addView(arrow, LayoutParams(dp(14), dp(14)))
 		})
 
@@ -72,6 +84,12 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 			addView(message, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL))
 		})
 		setOnClickListener { open() }
+
+		clipChildren = false
+		onBoard.scaleType = ImageView.ScaleType.FIT_CENTER
+		onBoard.setPadding(dp(13), dp(13), dp(13), dp(13))
+		onBoard.contentDescription = context.getString(R.string.on_board_open)
+		onBoard.setOnClickListener { activity?.let { OnBoardSheet.show(it) } }
 	}
 
 	/** [enabled] in transit profiles, [onScreen] while the card itself is visible. */
@@ -79,6 +97,7 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 		activity = mapActivity
 		if (!enabled) {
 			if (visibility != GONE) visibility = GONE
+			clearTouchArea()
 			wanted = false
 			shown = null
 			failed = false
@@ -94,8 +113,35 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 			render()
 		}
 		if (visibility != VISIBLE) visibility = VISIBLE
+		val mode = app.settings.applicationMode
+		val offered = if (mode == ApplicationMode.TIMETABLE || mode == ApplicationMode.MIXED) VISIBLE else GONE
+		if (onBoard.visibility != offered) onBoard.visibility = offered
 		wanted = onScreen
 		startOrStop()
+	}
+
+	/** The icon can be touched in the whole [TOUCH] square, a bit above this section and a bit into the first row. */
+	override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+		super.onLayout(changed, l, t, r, b)
+		val card = parent as? View
+		if (onBoard.visibility != VISIBLE) {
+			clearTouchArea()
+			return
+		}
+		val header = onBoard.parent as View
+		val area = Rect(onBoard.left, onBoard.top, onBoard.right, onBoard.bottom).apply { offset(header.left, header.top) }
+		val onCard = Rect(area).apply { offset(l, t) }
+		if (onCard == touchArea) return
+		touchArea = onCard
+		touchDelegate = TouchDelegate(area, onBoard)
+		card?.touchDelegate = TouchDelegate(onCard, onBoard)
+	}
+
+	private fun clearTouchArea() {
+		if (touchArea == null) return
+		touchArea = null
+		touchDelegate = null
+		(parent as? View)?.touchDelegate = null
 	}
 
 	override fun onAttachedToWindow() {
@@ -135,6 +181,7 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 
 	override fun updateLocation(location: Location?) {
 		if (location == null) return
+		RecentPositions.add(location)
 		val before = askedAt
 		if (before == null || MapUtils.getDistance(before.latitude, before.longitude, location.latitude, location.longitude) > MOVED) {
 			askedAt = location
@@ -178,6 +225,7 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 			else -> 0
 		}
 		title.setTextColor(ColorUtilities.getSecondaryTextColor(context, night))
+		onBoard.setImageDrawable(app.uiUtilities.getPaintedIcon(R.drawable.ic_action_bus_dark, ColorUtilities.getActiveColor(context, night)))
 		message.setTextColor(ColorUtilities.getSecondaryTextColor(context, night))
 		message.visibility = if (text != 0) VISIBLE else GONE
 		if (text != 0) message.setText(text)
@@ -241,5 +289,7 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 		private const val REFRESH = 30_000L
 		private const val MOVED = 100.0
 		private const val OLD = 120_000L
+		private const val TOUCH = 44
+		private const val TOUCH_AROUND = 15
 	}
 }

@@ -25,6 +25,7 @@ own history. `git show 290e94d` is every change made before the redesign (63 fil
 | Next departures on the map card and "Nearby" sheet | `stm/NearbySection.kt`, `stm/NearbySheet.kt`, `stm/StmBoard.kt`; `stm/StmTimetable.kt` keeps the one copy in memory |
 | Get-off reminder, also with the screen off | `stm/GetOffRules.kt` (when, no Android), `stm/GetOffReminder.kt`, `stm/GetOffService.kt`; checks in `tools/local-map/tests/` |
 | Stops in every mode, time at a stop, best order | `stops/` (rows, stays, search; `StopOrder.kt` has no Android), `stm/StmTrips.kt` (timetable trips leg by leg, no Android), `stm/StopTrips.kt`; checks in `tools/local-map/tests/` |
+| "I'm on board": start a trip inside a bus, train or métro | `stm/OnBoard.kt` (state, planning), `stm/OnBoardSheet.kt`; no Android in `stm/RideFinder.kt` (guesses), `stm/OnBoardRide.kt`, `stm/OnBoardTrips.kt`; checks in `tools/local-map/tests/OnBoardTest.kt` |
 | E-bike profile and routing | `stm/TravelSettings.kt`, `settings/backend/ApplicationMode.java`, `routing/routing.xml` in the resources patch |
 | Driving tones, stop signs, speed alerts | `routing/DrivingTones.kt`, `routing/DrivingStopSigns.kt`, `activities/AdditionalFeatures.kt` |
 | Automatic driving mode from Browse map | `routing/AutoDrivingMode.kt`, `settings/fragments/AutoDrivingSettings.kt` |

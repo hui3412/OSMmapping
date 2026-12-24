@@ -606,7 +606,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 			boolean first = i == 0;
 			boolean last = i == segments.size() - 1;
 			TransportRouteResultSegment segment = segments.get(i);
-			if (first) {
+			if (first && !net.osmand.plus.stm.OnBoard.isAboard(segment)) {
 				buildStartItem(parent, startPoint, startTime, segment, routeResult.getWalkSpeed());
 			}
 			TransportRouteResultSegment next = !last ? segments.get(i + 1) : null;

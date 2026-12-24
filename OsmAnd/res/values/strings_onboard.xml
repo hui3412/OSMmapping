@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="on_board">On board</string>
+	<string name="on_board_open">I\'m on board</string>
+	<string name="on_board_which">Tap your ride</string>
+	<string name="on_board_finding">Finding your ride…</string>
+	<string name="on_board_not_found">No ride found here</string>
+	<string name="on_board_failed">Timetables are not available now</string>
+	<string name="on_board_toward">Toward %1$s</string>
+	<string name="on_board_line_toward">%1$s toward %2$s</string>
+	<string name="on_board_next">Next stop: %1$s</string>
+	<string name="on_board_fix">Not here? Fix my stop</string>
+	<string name="on_board_fix_title">Fix my stop</string>
+	<string name="on_board_choose">Choose myself</string>
+	<string name="on_board_line">Which line?</string>
+	<string name="on_board_line_hint">Line number</string>
+	<string name="on_board_near">Near you</string>
+	<string name="on_board_all">All lines</string>
+	<string name="on_board_direction">Which direction?</string>
+	<string name="on_board_ends">Ends at %1$s</string>
+	<string name="on_board_stop">Where are you?</string>
+	<string name="on_board_stop_next">Next stop</string>
+	<string name="on_board_stop_seen">Last stop seen</string>
+	<string name="on_board_no_trip">Nothing runs there now</string>
+	<string name="on_board_end">Not on board any more</string>
+	<string name="on_board_stay">Stay on</string>
+	<string name="on_board_stay_to">Stay on until %1$s</string>
+	<string name="on_board_get_off">Get off at the next stop, %1$s</string>
+	<string name="on_board_go_back">Get off at %1$s and go back toward %2$s</string>
+</resources>
