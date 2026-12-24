@@ -67,6 +67,13 @@
 		android:title="@string/details_get_off" />
 
 	<Preference
+		android:key="get_off_first"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:title="@string/get_off_first"
+		app:iconSpaceReserved="false" />
+
+	<Preference
 		android:key="get_off_early"
 		android:layout="@layout/preference_page_row"
 		android:persistent="false"

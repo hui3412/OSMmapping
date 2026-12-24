@@ -32,6 +32,8 @@ object GetOffReminder {
 	/** Values of the "When" setting. */
 	val CHOICES = listOf("stops_1", "stops_2", "stops_3", "min_1", "min_2", "min_3", "min_5", "m_300", "m_500", "m_1000", "m_2000")
 
+	val FIRST_CHOICES = listOf("off", "stops_2", "stops_3", "stops_4", "stops_5")
+
 	/** The trip being followed. Read by the service. */
 	@Volatile
 	internal var rules: GetOffRules? = null
@@ -85,7 +87,8 @@ object GetOffReminder {
 			return
 		}
 		AndroidUtils.requestNotificationPermissionIfNeeded(activity)
-		rules = GetOffRules(legs, early(app.settings.GET_OFF_EARLY.get()), now())
+		rules = GetOffRules(legs, early(app.settings.GET_OFF_EARLY.get()), now(),
+			app.settings.GET_OFF_FIRST.get().takeIf { it != "off" }?.let { early(it) })
 		route = result
 		withNavigation = navigation
 		try {
@@ -201,6 +204,7 @@ object GetOffReminder {
 	}
 
 	fun label(context: Context, value: String): String {
+		if (value == "off") return context.getString(R.string.shared_string_off)
 		val early = early(value)
 		return when (early.unit) {
 			GetOffRules.Unit.STOPS -> context.resources.getQuantityString(R.plurals.get_off_stops, early.amount, early.amount)
@@ -210,11 +214,13 @@ object GetOffReminder {
 		}
 	}
 
-	fun chooseEarly(activity: MapActivity, night: Boolean, onChange: () -> Unit) {
-		val preference = activity.app.settings.GET_OFF_EARLY
-		AlertDialog.Builder(UiUtilities.getThemedContext(activity, night)).setTitle(R.string.get_off_early)
-			.setSingleChoiceItems(CHOICES.map { label(activity, it) }.toTypedArray(), CHOICES.indexOf(preference.get())) { dialog, index ->
-				preference.set(CHOICES[index])
+	fun chooseEarly(activity: MapActivity, night: Boolean, first: Boolean, onChange: () -> Unit) {
+		val settings = activity.app.settings
+		val preference = if (first) settings.GET_OFF_FIRST else settings.GET_OFF_EARLY
+		val choices = if (first) FIRST_CHOICES else CHOICES
+		AlertDialog.Builder(UiUtilities.getThemedContext(activity, night)).setTitle(if (first) R.string.get_off_first else R.string.get_off_early)
+			.setSingleChoiceItems(choices.map { label(activity, it) }.toTypedArray(), choices.indexOf(preference.get())) { dialog, index ->
+				preference.set(choices[index])
 				onChange()
 				dialog.dismiss()
 			}

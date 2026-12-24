@@ -13,7 +13,8 @@ import kotlin.math.sqrt
  * With a position it follows the vehicle along its line. Without one (métro, tunnels) it goes by the timetable, moved
  * by what is known about the trip so far. All times are in seconds since 1970.
  */
-class GetOffRules(private val legs: List<Leg>, private val early: Early, private val startedAt: Long) {
+class GetOffRules(private val legs: List<Leg>, private val early: Early, private val startedAt: Long,
+	private val headsUp: Early? = null) {
 
 	enum class Unit { STOPS, MINUTES, METERS }
 	class Early(val unit: Unit, val amount: Int)
@@ -23,8 +24,11 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 	/** [satellite] is false for positions from Wi-Fi or phone masts, which can be old or wrong underground. */
 	class Fix(val point: Point, val accuracy: Float, val speed: Float?, val time: Long, val satellite: Boolean = true)
 
-	/** [change] is true when another vehicle follows, false at the last stop. */
-	class Alert(val stop: String, val change: Boolean)
+	/**
+	 * [change] is true when another vehicle follows, false at the last stop. [stopsAhead] is set for the first, gentle
+	 * warning; it is 0 when it is time to get ready.
+	 */
+	class Alert(val stop: String, val change: Boolean, val stopsAhead: Int = 0)
 
 	/**
 	 * One vehicle. [stops] go from boarding to getting off, [times] are the scheduled times there if known,
@@ -164,6 +168,7 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 	private var last: Fix? = null
 	private var previousArrival: Double? = null
 	private var lastAlertAt: Long? = null
+	private var headsUpGiven = false
 
 	var finished = false
 		private set
@@ -179,7 +184,8 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 	/** True when positions should come often because the stop is near. */
 	fun isClose(now: Long): Boolean {
 		if (finished || current > legs.lastIndex) return false
-		return arrival() - notice(track.leg) - now < 240
+		val first = if (headsUp != null && !headsUpGiven) notice(track.leg, headsUp) else 0.0
+		return arrival() - max(first, notice(track.leg, early)) - now < 240
 	}
 
 	/** Call for every new position. Returns an alert when it is time. */
@@ -216,7 +222,14 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 			if (now - (lastAlertAt ?: now) > AFTER_LAST) finished = true
 			return null
 		}
-		if (!isNear(now) && !isTimeUp(now)) return null
+		if (!isNear(now, early) && !isTimeUp(now, early)) {
+			val first = headsUp
+			// Pointless on a ride that is hardly longer than the warning
+			if (first == null || headsUpGiven || track.leg.stops.lastIndex <= first.amount ||
+				!isNear(now, first) && !isTimeUp(now, first)) return null
+			headsUpGiven = true
+			return Alert(stopName, changes, first.amount)
+		}
 		val alert = Alert(stopName, changes)
 		lastAlertAt = now
 		advance(max(now.toDouble(), arrival()))
@@ -225,6 +238,7 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 
 	private fun advance(arrived: Double) {
 		previousArrival = arrived
+		headsUpGiven = false
 		current++
 		if (current <= legs.lastIndex) {
 			track = Track(legs[current])
@@ -233,31 +247,33 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 	}
 
 	/** By position: the vehicle has come close enough to the stop. */
-	private fun isNear(now: Long): Boolean {
+	private fun isNear(now: Long, early: Early): Boolean {
 		val fix = last ?: return false
 		if (now - fix.time > 15) return false
 		val leg = track.leg
 		val lead = min(track.speed, 30.0) * 8
 		if (track.riding && track.matched) {
+			// "The next stop is yours": not before the vehicle has left the stop in front of it
+			if (early.unit == Unit.STOPS) return leg.length - track.progress <= noticeMeters(leg, early)
 			val left = leg.length - track.progress - lead
 			return left <= MIN_METERS || when (early.unit) {
 				Unit.MINUTES -> leg.rideSeconds - leg.rideTime(track.progress) <= early.amount * 60
-				else -> left <= noticeMeters(leg)
+				else -> left <= noticeMeters(leg, early)
 			}
 		}
 		// A detour, or a line drawn differently from the street it follows
 		val straight = distance(fix.point, leg.stops.last().point) - lead
 		val board = leg.times?.get(0)
-		return straight <= min(noticeMeters(leg), 500.0) && (track.riding ||
+		return straight <= min(noticeMeters(leg, early), 500.0) && (track.riding ||
 			track.speed >= VEHICLE_SPEED && board != null && now >= board - 60 && !track.atStop)
 	}
 
 	/** By the timetable, once positions have stopped or no longer move along the line underground. */
-	private fun isTimeUp(now: Long): Boolean {
+	private fun isTimeUp(now: Long, early: Early): Boolean {
 		val leg = track.leg
 		val lost = if (leg.underground) now - max(track.movedAt, startedAt) >= 45
 			else now - max(last?.time ?: 0, startedAt) >= 60
-		return lost && now >= arrival() - notice(leg)
+		return lost && now >= arrival() - notice(leg, early)
 	}
 
 	/** Best guess of when this leg ends. */
@@ -282,23 +298,24 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 		return planned + shift + leg.rideSeconds
 	}
 
-	private fun noticeMeters(leg: Leg): Double = when (early.unit) {
+	private fun noticeMeters(leg: Leg, early: Early): Double = when (early.unit) {
 		Unit.METERS -> early.amount.toDouble()
 		Unit.MINUTES -> MIN_METERS
 		Unit.STOPS -> {
 			val from = leg.stopAt[max(0, leg.stopAt.lastIndex - early.amount)]
 			// Stops can be very far apart on trains and express buses
-			(leg.length - from).coerceIn(MIN_METERS, 2500.0 * early.amount)
+			val gap = leg.length - from
+			min(gap - min(40.0, gap / 3), 2500.0 * early.amount)
 		}
 	}
 
 	/** The same as [noticeMeters], in seconds. */
-	private fun notice(leg: Leg): Double {
+	private fun notice(leg: Leg, early: Early): Double {
 		val total = leg.rideSeconds
 		val seconds = when (early.unit) {
 			Unit.MINUTES -> early.amount * 60.0
-			else -> total - leg.rideTime(leg.length - noticeMeters(leg))
-		}.coerceAtLeast(45.0) + if (leg.underground) 30 else 0
+			else -> total - leg.rideTime(leg.length - noticeMeters(leg, early))
+		}.coerceAtLeast(45.0) + if (leg.underground && early.unit != Unit.STOPS) 30 else 0
 		return min(seconds, max(0.0, total - 20))
 	}
 

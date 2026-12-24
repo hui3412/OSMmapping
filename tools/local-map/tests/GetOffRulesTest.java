@@ -55,7 +55,7 @@ public class GetOffRulesTest {
 	}
 
 	static GetOffRules rules(Unit unit, int amount, Leg... legs) {
-		return new GetOffRules(List.of(legs), new Early(unit, amount), T0);
+		return new GetOffRules(List.of(legs), new Early(unit, amount), T0, null);
 	}
 
 	public static void main(String[] args) {
@@ -68,7 +68,7 @@ public class GetOffRulesTest {
 		for (long t = T0; t < T0 + 300; t += 5) if (r.onFix(fix(3, t, 0)) != null) quiet = t;
 		check("no alert while waiting at the stop", quiet == -1, quiet);
 		double m = ride(r, 0, 2000, 10, T0 + 300);
-		check("bus: about one stop before", m >= 1350 && m <= 1550, m);
+		check("bus: about one stop before", m >= 1500 && m <= 1600, m);
 		check("bus: only one alert", ride(r, m + 50, 2000, 10, T0 + 480) == -1, "");
 
 		r = rules(Unit.METERS, 1000, leg(false, busTimes, 60, 600, bus));
@@ -79,6 +79,15 @@ public class GetOffRulesTest {
 		m = ride(r, 0, 2000, 10, T0 + 300);
 		check("bus: 1 min before", m >= 1350 && m <= 1450, m);
 
+		// First warning three stops before, then the real one. The next stop is never the wrong one.
+		r = new GetOffRules(List.of(leg(false, busTimes, 60, 600, bus)), new Early(Unit.STOPS, 1), T0, new Early(Unit.STOPS, 3));
+		StringBuilder log = new StringBuilder();
+		for (long s = T0 + 300; s <= T0 + 500; s += 5) {
+			Alert a = r.onFix(fix((s - T0 - 300) * 10, s, 10));
+			if (a != null) log.append(a.getStopsAhead()).append('@').append((s - T0 - 300) * 10).append(' ');
+		}
+		check("two warnings", log.toString().equals("3@550 0@1550 "), log);
+
 		// Stuck in traffic: ten minutes late, with positions all the time
 		r = rules(Unit.STOPS, 1, leg(false, busTimes, 60, 600, bus));
 		m = ride(r, 0, 700, 10, T0 + 300);
@@ -86,7 +95,7 @@ public class GetOffRulesTest {
 		for (long t = T0 + 375; t < T0 + 975; t += 5) if (r.onFix(fix(702, t, 0)) != null) early = t;
 		check("late bus: the timetable alone does not trigger", m == -1 && early == -1, early);
 		m = ride(r, 702, 2000, 10, T0 + 980);
-		check("late bus: alert by position", m >= 1350 && m <= 1550, m);
+		check("late bus: alert by position", m >= 1500 && m <= 1600, m);
 
 		// Walking along the line towards the first stop, from further down the line
 		r = rules(Unit.STOPS, 1, leg(false, busTimes, 60, 600, bus));
@@ -106,18 +115,18 @@ public class GetOffRulesTest {
 		r = rules(Unit.STOPS, 1, leg(true, metroTimes, 120, 240, metro));
 		for (t = T0; t <= T0 + 150; t += 5) r.onFix(fix(-200 + (t - T0) * 1.3, t, 1.3));
 		t = wait(r, T0 + 155, T0 + 1200);
-		check("métro on time", t >= T0 + 530 && t <= T0 + 570, t - T0);
+		check("métro on time", t >= T0 + 570 && t <= T0 + 600, t - T0);
 
 		// Reached the station three minutes after the planned train
 		r = rules(Unit.STOPS, 1, leg(true, metroTimes, 120, 240, metro));
 		for (t = T0; t <= T0 + 480; t += 5) r.onFix(fix(-600 + (t - T0) * 1.25, t, 1.25));
 		t = wait(r, T0 + 485, T0 + 1500);
-		check("métro: next train when late", t >= T0 + 530 + 240 && t <= T0 + 570 + 240, t - T0);
+		check("métro: next train when late", t >= T0 + 570 + 240 && t <= T0 + 600 + 240, t - T0);
 
 		// Never any position at all
 		r = rules(Unit.STOPS, 1, leg(true, metroTimes, 120, 240, metro));
 		t = wait(r, T0, T0 + 1200);
-		check("métro without any position", t >= T0 + 530 && t <= T0 + 570, t - T0);
+		check("métro without any position", t >= T0 + 570 && t <= T0 + 600, t - T0);
 
 		// Old Wi-Fi positions at the first station do not hold it back
 		r = rules(Unit.STOPS, 1, leg(true, metroTimes, 120, 240, metro));
@@ -126,7 +135,7 @@ public class GetOffRulesTest {
 			Alert a = r.onFix(new Fix(at(10), 40f, null, t, false));
 			if (a != null) got = t;
 		}
-		check("métro: old Wi-Fi positions", got >= T0 + 530 && got <= T0 + 570, got - T0);
+		check("métro: old Wi-Fi positions", got >= T0 + 570 && got <= T0 + 600, got - T0);
 
 		// Bus, then métro
 		long[] later = {T0 + 800, T0 + 890, T0 + 980};
@@ -145,7 +154,7 @@ public class GetOffRulesTest {
 		// No timetable
 		r = rules(Unit.STOPS, 1, leg(false, null, 60, 0, bus));
 		m = ride(r, 0, 2000, 10, T0 + 300);
-		check("no timetable, by position", m >= 1350 && m <= 1550, m);
+		check("no timetable, by position", m >= 1500 && m <= 1600, m);
 
 		// Never left home
 		r = rules(Unit.STOPS, 1, leg(false, busTimes, 60, 600, bus));
