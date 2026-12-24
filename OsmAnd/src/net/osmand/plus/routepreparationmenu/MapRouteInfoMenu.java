@@ -104,6 +104,7 @@ import net.osmand.plus.track.fragments.TrackSelectSegmentBottomSheet;
 import net.osmand.plus.track.fragments.TrackSelectSegmentBottomSheet.OnSegmentSelectedListener;
 import net.osmand.plus.track.helpers.GpxUiHelper;
 import net.osmand.plus.track.helpers.SelectedGpxFile;
+import net.osmand.plus.stops.StopRows;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.UiUtilities;
@@ -165,6 +166,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 	private AddressLookupRequest startPointRequest;
 	private AddressLookupRequest targetPointRequest;
 	private final List<LatLon> intermediateRequestsLatLon = new ArrayList<>();
+	private final StopRows stopRows = new StopRows(this);
 	private OnDismissListener onDismissListener;
 	private List<BaseCard> menuCards = new ArrayList<>();
 
@@ -555,6 +557,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		updateStartPointView();
 		updateViaView();
 		updateFinishPointView();
+		stopRows.update(main, nightMode);
 
 		updateApplicationModes();
 		updateApplicationModesOptions();
@@ -1704,9 +1707,10 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		OsmandApplication app = mapActivity.getApp();
 		View viaLayout = mainView.findViewById(R.id.ViaLayout);
 
-		String viaDescription = generateViaDescription();
+		generateViaDescription();
 		GPXRouteParamsBuilder routeParams = app.getRoutingHelper().getCurrentGPXRoute();
-		if (routeParams == null && Algorithms.isEmpty(viaDescription)) {
+		// The stops have rows of their own, this one is for a track. Asking for the description also looks up addresses.
+		if (routeParams == null) {
 			AndroidUiHelper.updateVisibility(viaLayout, false);
 			return;
 		} else {
@@ -1846,7 +1850,8 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		setupToText(mainView);
 
 		FrameLayout toButton = mainView.findViewById(R.id.to_button);
-		if (app.getRoutingHelper().isPublicTransportMode()) {
+		// "Add stop" is a row of its own, except when a track is followed
+		if (app.getRoutingHelper().isPublicTransportMode() || app.getRoutingHelper().getCurrentGPXRoute() == null) {
 			toButton.setVisibility(View.GONE);
 		} else {
 			toButton.setVisibility(View.VISIBLE);
@@ -2486,6 +2491,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 			app.getTargetPointsHelper().removeListener(onStateChangedListener);
 			app.getSettings().VOICE_MUTE.removeListener(voiceMuteChangeListener);
 		}
+		stopRows.onPause();
 		menuCards = new ArrayList<>();
 	}
 

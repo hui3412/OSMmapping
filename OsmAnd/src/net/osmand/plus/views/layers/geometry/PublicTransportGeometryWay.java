@@ -145,6 +145,9 @@ public class PublicTransportGeometryWay extends GeometryWay<PublicTransportGeome
 			Way way = new Way(TransportRoutePlanner.GEOMETRY_WAY_ID);
 			way.putTag(OSMSettings.OSMTagKey.NAME.getValue(), String.format(Locale.US, "Walk %.1f m", dist));
 			way.addNode(new Node(start.getLatitude(), start.getLongitude(), -1));
+			for (LatLon stop : TransportRoutingHelper.getStopsBetween(s1, s2)) {
+				way.addNode(new Node(stop.getLatitude(), stop.getLongitude(), -1));
+			}
 			way.addNode(new Node(end.getLatitude(), end.getLongitude(), -1));
 			res.add(way);
 			addStyle(null, Collections.singletonList(way), styles);

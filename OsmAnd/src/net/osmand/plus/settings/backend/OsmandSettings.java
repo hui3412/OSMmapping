@@ -3101,6 +3101,9 @@ public class OsmandSettings {
 	public final CommonPreference<Boolean> USE_INTERMEDIATE_POINTS_NAVIGATION =
 			new BooleanPreference(this, "use_intermediate_points_navigation", false).makeGlobal().cache();
 
+	/** Minutes to stay at each stop, see StopStays. */
+	public final CommonPreference<String> STOP_STAYS = new StringPreference(this, "stop_stays", "").makeGlobal().cache();
+
 
 	public List<String> getIntermediatePointDescriptions(int sz) {
 		return intermediatePointsStorage.getPointDescriptions(sz);

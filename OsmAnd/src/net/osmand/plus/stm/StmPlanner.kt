@@ -46,11 +46,19 @@ class ScheduledLeg(val board: Int, val arrival: Int, val waiting: Int, val nextD
                    val finalWalk: Int, val leave: Int, val finish: Int, val exitSpeed: Double, val entryMode: AccessMode, val exitMode: AccessMode,
                    /** Seconds of the day at each stop from boarding to getting off. */
                    val stopTimes: IntArray) : TransportRouteResultSegment() {
+	/** Stops of the trip since the ride before this one, or since the start. */
+	var before: List<StopVisit> = emptyList()
+		internal set
+	/** Stops of the trip after the last ride. */
+	var after: List<StopVisit> = emptyList()
+		internal set
+	/** The next departure after a stop. It is not in [nextDeparture], so that nobody expects the user to leave a stop early. */
+	internal var following: Pair<Int, Boolean>? = nextDeparture
 	val exitBuffer: Int get() = if (exitMode == AccessMode.WALK) 0 else (finish - arrival - finalWalk).coerceAtLeast(0)
 	fun boardingText(): String {
 		val wait = if (waiting > 0) "Wait ${StmPlanner.duration(waiting)}" else "Board"
-		val following = nextDeparture?.let { "  ·  Next ${if (it.second) "≈ " else ""}${StmPlanner.clock(it.first)}" } ?: ""
-		return wait + following
+		val next = following?.let { "  ·  Next ${if (it.second) "≈ " else ""}${StmPlanner.clock(it.first)}" } ?: ""
+		return wait + next
 	}
 	/** Shown at the end of the row, marked when the timetable is estimated. */
 	fun boardingTime(): String = (if (estimated) "≈ " else "") + StmPlanner.clock(board)
@@ -60,7 +68,10 @@ class ScheduledLeg(val board: Int, val arrival: Int, val waiting: Int, val nextD
 class ScheduledResult(cfg: TransportRoutingConfiguration, val leave: Int, val finish: Int,
                       val day: LocalDate, val home: Int, private val speed: Double, val alternative: Boolean, val daily: Boolean) : TransportRouteResult(cfg) {
 	override fun getWalkSpeed() = speed
-	override fun getWalkTime() = getSegments().sumOf { it.walkTime } + (getSegments().last() as ScheduledLeg).finalWalk
+	/** The stops on the way, in order. */
+	val visits: List<StopVisit> get() = getSegments().flatMap { (it as ScheduledLeg).before + it.after }
+	override fun getWalkTime() = getSegments().sumOf { it.walkTime } + (getSegments().last() as ScheduledLeg).finalWalk + visits.sumOf { it.walk }
+	override fun getWalkDist() = super.getWalkDist() + visits.sumOf { it.walkDist }
 	override fun getTravelTime() = finish - leave - getWalkTime()
 	override fun getChangeTime(current: TransportRouteResultSegment, next: TransportRouteResultSegment?) = 0
 	/** Only what is out of the ordinary: another day, an alternative, or an estimated timetable. */
@@ -84,6 +95,17 @@ object StmPlanner {
 		val efficient get() = mode == Timing.DAILY
 	}
 	@Volatile private var selected: Search? = null
+
+	/** The chosen time for trips with stops. */
+	internal class Moment(val date: LocalDate, val seconds: Int, val arrive: Boolean, val daily: Boolean) {
+		val zone get() = StmPlanner.zone
+	}
+	internal fun moment(): Moment {
+		val now = ZonedDateTime.now(zone)
+		val saved = selected
+		return if (saved == null || saved.live) Moment(now.toLocalDate(), now.toLocalTime().toSecondOfDay(), saved?.mode == Timing.ARRIVE, false)
+		else Moment(saved.date, saved.seconds, saved.mode == Timing.ARRIVE, saved.efficient)
+	}
 	@JvmStatic fun searchLabel(): String {
 		val query = selected ?: return "Leave now"
 		if (query.live) return if (query.mode == Timing.ARRIVE) "Arrive by now" else "Leave now"
@@ -111,12 +133,36 @@ object StmPlanner {
 	@JvmStatic fun clock(t: Int): String {
 		val local = Math.floorMod(t, 86400)
 		return String.format(Locale.US, "%02d:%02d", local/3600, local/60%60) +
-			when { t < 0 -> " (−1)"; t >= 86400 -> " (+1)"; else -> "" }
+			when { t < 0 -> " (−1)"; t >= 86400 -> " (+${t/86400})"; else -> "" }
 	}
 	@JvmStatic fun duration(t: Int): String = when {
 		t < 60 -> "<1 min"
 		t < 3600 -> "${t/60} min"
 		else -> "${t/3600} h ${t/60%60} min"
+	}
+
+	internal fun line(router: StmRouter, pattern: StmRouter.Pattern): TransportRoute {
+		val line = TransportRoute()
+		line.setId(9000000000L + pattern.hashCode().toLong())
+		line.setName(pattern.ref + " → " + pattern.head)
+		line.setRef(pattern.ref)
+		line.setType(pattern.type)
+		line.setOperator(pattern.agency)
+		line.setForwardStops(pattern.path.indices.map { index ->
+			val id = pattern.stop(index)
+			val stop = router.stops[id]
+			TransportStop().apply {
+				setId(8000000000L + id)
+				setName(stop.name)
+				setLocation(stop.point.lat, stop.point.lon)
+			}
+		})
+		val way = Way(-1L)
+		for (i in pattern.shape.indices step 2) {
+			way.addNode(Node(pattern.shape[i]/1e6, pattern.shape[i+1]/1e6, -1L-i))
+		}
+		if (pattern.shape.isNotEmpty()) line.addWay(way)
+		return line
 	}
 
 	@JvmStatic fun routes(app: OsmandApplication, cfg: TransportRoutingConfiguration, start: LatLon, end: LatLon, mixed: Boolean): List<TransportRouteResult> {
@@ -153,27 +199,7 @@ object StmPlanner {
 						exit, option.leave, option.ride.finish, router.arrivalSpeed,
 						if (first) startMode else AccessMode.WALK, if (leg.next == null) endMode else AccessMode.WALK,
 						IntArray(leg.to - leg.from + 1) { leg.trip.times[2 * (leg.from + it) + if (it == 0) 1 else 0] })
-					val line = TransportRoute()
-					line.setId(9000000000L + pattern.hashCode().toLong())
-					line.setName(pattern.ref + " → " + pattern.head)
-					line.setRef(pattern.ref)
-					line.setType(pattern.type)
-					line.setOperator(pattern.agency)
-					line.setForwardStops(pattern.path.indices.map { index ->
-						val id = pattern.stop(index)
-						val stop = router.stops[id]
-						TransportStop().apply {
-							setId(8000000000L + id)
-							setName(stop.name)
-							setLocation(stop.point.lat, stop.point.lon)
-						}
-					})
-					val way = Way(-1L)
-					for (i in pattern.shape.indices step 2) {
-						way.addNode(Node(pattern.shape[i]/1e6, pattern.shape[i+1]/1e6, -1L-i))
-					}
-					if (pattern.shape.isNotEmpty()) line.addWay(way)
-					segment.route = line
+					segment.route = line(router, pattern)
 					segment.start = leg.from
 					segment.end = leg.to
 					segment.depTime = -1
@@ -193,6 +219,11 @@ object StmPlanner {
 			if (loaded != null) router.clearPlan()
 		}
 	}
+
+	/** With stops on the way. */
+	@JvmStatic fun routes(app: OsmandApplication, cfg: TransportRoutingConfiguration, start: LatLon, end: LatLon, mixed: Boolean,
+		stops: List<TripStop>): List<TransportRouteResult> =
+		if (stops.isEmpty()) routes(app, cfg, start, end, mixed) else StopTrips.routes(app, cfg, start, stops, end, mixed)
 
 	@JvmStatic @JvmOverloads fun show(activity: MapActivity, mixed: Boolean = false) {
 		val app = activity.application as OsmandApplication

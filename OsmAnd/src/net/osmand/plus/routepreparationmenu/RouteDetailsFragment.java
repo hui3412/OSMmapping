@@ -42,6 +42,7 @@ import net.osmand.plus.R;
 import net.osmand.plus.stm.ScheduledLeg;
 import net.osmand.plus.stm.AccessMode;
 import net.osmand.plus.stm.StmPlanner;
+import net.osmand.plus.stm.StopVisit;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.ContextMenuFragment;
 import net.osmand.plus.charts.GPXDataSetType;
@@ -555,6 +556,9 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		((ViewGroup) view).addView(baseContainer);
 
 		if (nextSegment != null) {
+			if (nextSegment instanceof ScheduledLeg next) {
+				buildVisits(view, next.getBefore(), v -> showWalkingRouteOnMap(segment, nextSegment));
+			}
 			double walkDist = (long) getWalkDistance(segment, nextSegment, segment.walkDist);
 
 			if (walkDist > 0) {
@@ -618,6 +622,24 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		}
 	}
 
+	/** The stops on the way, each after the walk that leads there. */
+	private void buildVisits(@NonNull View view, @NonNull List<StopVisit> visits, @NonNull OnClickListener walkListener) {
+		for (StopVisit visit : visits) {
+			if (visit.getWalk() > 0) {
+				buildRowDivider(view, true);
+				buildWalkRow(view, createAccessTitle(AccessMode.WALK, visit.getWalk(), visit.getWalkDist()), null, walkListener);
+			}
+			buildRowDivider(view, true);
+			SpannableString title = new SpannableString(visit.name(app));
+			title.setSpan(new CustomTypefaceSpan(FontCache.getMediumFont()), 0, title.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+			title.setSpan(new ForegroundColorSpan(getActiveColor()), 0, title.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+			SpannableString description = new SpannableString(visit.title(app));
+			description.setSpan(new ForegroundColorSpan(getMainFontColor()), 0, description.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+			buildEndStopRow(view, getContentIcon(R.drawable.ic_action_intermediate), StmPlanner.clock(visit.getArrive()), title,
+					description, v -> showLocationOnMap(visit.getLocation()));
+		}
+	}
+
 	private void buildStartItem(@NonNull View view, TargetPoint start, int[] startTime,
 								TransportRouteResultSegment segment, double walkSpeed) {
 		FrameLayout baseItemView = new FrameLayout(view.getContext());
@@ -648,7 +670,13 @@ public class RouteDetailsFragment extends ContextMenuFragment
 				showLocationOnMap(start != null ? start.getLatLon() : null);
 			}
 		});
-		addWalkRouteIcon(imagesContainer);
+		// The icons beside the text only line up with a single walk
+		boolean hasVisits = segment instanceof ScheduledLeg leg && !leg.getBefore().isEmpty();
+		if (hasVisits) {
+			buildVisits(infoContainer, ((ScheduledLeg) segment).getBefore(), v -> showWalkingRouteOnMap(null, segment));
+		} else {
+			addWalkRouteIcon(imagesContainer);
+		}
 		buildRowDivider(infoContainer, true);
 
 		double walkDist = (long) getWalkDistance(null, segment, segment.walkDist);
@@ -659,7 +687,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		startTime[0] += walkTime;
 		AccessMode entryMode = segment instanceof ScheduledLeg ? ((ScheduledLeg) segment).getEntryMode() : AccessMode.WALK;
 		SpannableStringBuilder title = createAccessTitle(entryMode, walkTime, walkDist);
-		buildAccessRow(entryMode, infoContainer, title, imagesContainer, new OnClickListener() {
+		buildAccessRow(entryMode, infoContainer, title, hasVisits ? null : imagesContainer, new OnClickListener() {
 			@Override
 			public void onClick(View v) {
 				showWalkingRouteOnMap(null, segment);
@@ -733,6 +761,9 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		LinearLayout infoContainer = (LinearLayout) createInfoContainer(view.getContext());
 		baseItemView.addView(infoContainer);
 
+		if (segment instanceof ScheduledLeg leg) {
+			buildVisits(view, leg.getAfter(), v -> showWalkingRouteOnMap(segment, null));
+		}
 		buildRowDivider(infoContainer, true);
 
 		double walkDist = (long) getWalkDistance(segment, null, segment.walkDist);

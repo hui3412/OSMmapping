@@ -18,6 +18,7 @@ import net.osmand.plus.routing.RoutingHelperUtils;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmAndAppCustomization.OsmAndAppCustomizationListener;
 import net.osmand.plus.settings.backend.OsmandSettings;
+import net.osmand.plus.stops.StopStays;
 import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
 
@@ -552,6 +553,8 @@ public class TargetPointsHelper {
 				}
 				settings.setPointToNavigate(point.getLatitude(), point.getLongitude(), pointDescription);
 			} else {
+				// A stop that is added again starts without a stay
+				StopStays.set(settings, point, 0);
 				settings.insertIntermediatePoint(point.getLatitude(), point.getLongitude(), pointDescription,
 						intermediate);
 			}
