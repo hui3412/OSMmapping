@@ -1,0 +1,134 @@
+package net.osmand.plus.routepreparationmenu
+
+import android.content.Context
+import net.osmand.plus.OsmandApplication
+import net.osmand.plus.R
+import net.osmand.plus.mapcontextmenu.other.ShareMenu
+import net.osmand.plus.settings.backend.ApplicationMode
+import net.osmand.plus.stm.ScheduledLeg
+import net.osmand.plus.stm.ScheduledResult
+import net.osmand.plus.stm.StmPlanner
+import net.osmand.plus.utils.OsmAndFormatter
+import net.osmand.router.TransportRouteResult
+import java.time.Duration
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.util.Locale
+
+/** The current trip as a short text to paste in a message. Only copies it, nothing is sent. */
+object TripInfo {
+
+	/** The driving, walking or cycling route, or the transit route that is selected. */
+	@JvmStatic
+	fun isAvailable(app: OsmandApplication) =
+		if (app.routingHelper.isPublicTransportMode) selectedTransit(app) != null else app.routingHelper.isRouteCalculated
+
+	@JvmStatic
+	@JvmOverloads
+	fun copy(context: Context, transit: TransportRouteResult? = null) {
+		val app = context.applicationContext as OsmandApplication
+		if (transit == null && !isAvailable(app)) {
+			app.showShortToastMessage(R.string.trip_info_no_route)
+			return
+		}
+		val route = transit ?: if (app.routingHelper.isPublicTransportMode) selectedTransit(app) else null
+		if (ShareMenu.copyToClipboard(context, if (route != null) transitText(app, route) else routeText(app))) {
+			app.showShortToastMessage(R.string.trip_info_copied)
+		}
+	}
+
+	private fun selectedTransit(app: OsmandApplication): TransportRouteResult? {
+		val helper = app.transportRoutingHelper
+		return helper.activeRoute ?: helper.routes?.firstOrNull()
+	}
+
+	private fun routeText(app: OsmandApplication): String {
+		val routing = app.routingHelper
+		val moving = routing.isFollowingMode || routing.isPauseNavigation
+		val left = routing.leftTime
+		val arrival = OsmAndFormatter.getFormattedTimeShort(left.toLong(), true)
+		val started = routing.tripStartTime
+		return join(
+			going(app, moving),
+			when {
+				!moving -> app.getString(R.string.trip_leaving, OsmAndFormatter.getFormattedTimeShort(0, true), arrival)
+				started > 0 -> app.getString(R.string.trip_left,
+					OsmAndFormatter.getFormattedTimeShort(started / 1000, false), arrival)
+				else -> app.getString(R.string.trip_arriving, arrival)
+			},
+			app.getString(if (moving) R.string.trip_to_go else R.string.trip_length,
+				OsmAndFormatter.getFormattedDuration(left.toLong(), app),
+				OsmAndFormatter.getFormattedDistance(routing.leftDistance.toFloat(), app)),
+			links(app))
+	}
+
+	private fun transitText(app: OsmandApplication, route: TransportRouteResult): String {
+		val distance = OsmAndFormatter.getFormattedDistance((route.travelDist + route.walkDist).toFloat(), app)
+		val lines = route.segments.joinToString(app.getString(R.string.trip_then)) { leg ->
+			val ref = leg.route.ref ?: leg.route.name ?: ""
+			val line = if (leg is ScheduledLeg && leg.route.type == "subway") "Métro $ref" else ref
+			val stop = leg.getStart().name
+			if (leg is ScheduledLeg) app.getString(R.string.trip_line_at, line, leg.boardingTime(), stop)
+			else app.getString(R.string.trip_line, line, stop)
+		}
+		val take = if (lines.isEmpty()) "" else app.getString(R.string.trip_take, lines)
+		if (route !is ScheduledResult) {
+			val walk = app.transportRoutingHelper.getWalkingTime(route.segments)
+			val time = route.travelTime.toLong() + if (walk > 0) walk.toLong() else route.walkTime.toLong()
+			return join(going(app, false),
+				app.getString(R.string.trip_leaving, OsmAndFormatter.getFormattedTimeShort(0, true),
+					OsmAndFormatter.getFormattedTimeShort(time, true)),
+				app.getString(R.string.trip_length, OsmAndFormatter.getFormattedDuration(time, app), distance),
+				take, links(app))
+		}
+		val now = ZonedDateTime.now(ZoneId.of("America/Toronto"))
+		val midnight = route.day.atStartOfDay(now.zone)
+		val toGo = Duration.between(now, midnight.plusSeconds(route.finish.toLong())).seconds
+		val moving = toGo > 0 && now.isAfter(midnight.plusSeconds(route.leave + 60L))
+		val day = if (route.day == now.toLocalDate()) "" else " (" + StmPlanner.dayLabel(route.day) + ")"
+		return join(
+			going(app, moving),
+			app.getString(if (moving) R.string.trip_left else R.string.trip_leaving,
+				StmPlanner.clock(route.leave) + day, StmPlanner.clock(route.finish)),
+			// How much of the distance is done is not known on transit
+			if (moving) app.getString(R.string.trip_time_to_go, StmPlanner.duration(toGo.toInt()))
+			else app.getString(R.string.trip_length, StmPlanner.duration(route.finish - route.leave), distance),
+			take, links(app))
+	}
+
+	private fun going(app: OsmandApplication, moving: Boolean) = app.getString(
+		if (moving) R.string.trip_on_my_way else R.string.trip_going,
+		destination(app) ?: app.getString(R.string.trip_destination), how(app, app.routingHelper.appMode))
+
+	/** Null while the address is still being looked up, or when the place has no name. */
+	private fun destination(app: OsmandApplication): String? {
+		val target = app.targetPointsHelper.pointToNavigate ?: return null
+		return if (target.isSearchingAddress(app)) null else target.onlyName.trim().ifEmpty { null }
+	}
+
+	private fun how(app: OsmandApplication, mode: ApplicationMode): String = when (mode) {
+		ApplicationMode.CAR -> app.getString(R.string.trip_by_car)
+		ApplicationMode.EBIKE -> app.getString(R.string.trip_by_ebike)
+		ApplicationMode.BICYCLE -> app.getString(R.string.trip_by_bike)
+		ApplicationMode.PEDESTRIAN -> app.getString(R.string.trip_on_foot)
+		ApplicationMode.TIMETABLE, ApplicationMode.MIXED, ApplicationMode.PUBLIC_TRANSPORT ->
+			app.getString(R.string.trip_by_transit)
+		else -> "(" + mode.toHumanString() + ")"
+	}
+
+	private fun links(app: OsmandApplication): String {
+		val here = app.locationProvider.lastKnownLocation ?: app.locationProvider.lastStaleKnownLocation
+		val target = app.targetPointsHelper.pointToNavigate
+		return join(
+			if (here == null) "" else app.getString(R.string.trip_here, link(here.latitude, here.longitude)),
+			// Without a name, the map link is the only way to tell where
+			if (target == null || destination(app) != null) ""
+			else app.getString(R.string.trip_destination_link, link(target.latitude, target.longitude)))
+	}
+
+	/** Opens in any browser. */
+	private fun link(lat: Double, lon: Double) =
+		String.format(Locale.US, "https://www.openstreetmap.org/?mlat=%1$.5f&mlon=%2$.5f#map=17/%1$.5f/%2$.5f", lat, lon)
+
+	private fun join(vararg parts: String) = parts.filter { it.isNotEmpty() }.joinToString(" ")
+}

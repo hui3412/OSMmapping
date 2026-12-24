@@ -4,10 +4,11 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
 import android.os.SystemClock
+import net.osmand.StateChangedListener
 import net.osmand.plus.OsmandApplication
-import net.osmand.plus.R
+import net.osmand.plus.settings.backend.ApplicationMode
 
-internal class DrivingTones(context: Context) {
+internal class DrivingTones(private val context: Context) {
 	private val settings = (context.applicationContext as OsmandApplication).settings
 	private val cadence = SpeedToneCadence()
 	private val pool = SoundPool.Builder().setMaxStreams(1).setAudioAttributes(
@@ -16,15 +17,54 @@ internal class DrivingTones(context: Context) {
 			.setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
 			.build()
 	).build()
-	private val soft = pool.load(context, R.raw.alert_low, 1)
-	private val strong = pool.load(context, R.raw.alert_high, 1)
-	private val stop = pool.load(context, R.raw.alert_stop, 1)
+	private val standard = DrivingTone.entries.associateWith { pool.load(context, it.sound, 1) }
+	/** Chosen sounds by [BeepChoice.value], loaded ahead because loading takes a moment. */
+	private val chosen = HashMap<String, Int>()
+	private val ready = HashSet<Int>()
+	// Kept here because settings only hold weak references to their listeners
+	private val soundListener = StateChangedListener<String> { reload() }
+	private val modeListener = StateChangedListener<ApplicationMode> { reload() }
+
+	init {
+		pool.setOnLoadCompleteListener { _, id, status -> loaded(id, status) }
+		for (tone in DrivingTone.entries) tone.soundChoice(settings).addListener(soundListener)
+		settings.APPLICATION_MODE.addListener(modeListener)
+		reload()
+	}
+
+	@Synchronized
+	private fun loaded(id: Int, status: Int) {
+		if (status == 0) ready.add(id)
+	}
+
+	@Synchronized
+	private fun reload() {
+		val choices = DrivingTone.entries.map { choice(it) }.filter { it.sound !in standardSounds }
+		val old = chosen.keys - choices.map { it.value }.toSet()
+		for (value in old) chosen.remove(value)?.let {
+			ready.remove(it)
+			pool.unload(it)
+		}
+		for (choice in choices) if (choice.value !in chosen) {
+			chosen[choice.value] = if (choice.file != null) pool.load(choice.file.path, 1) else pool.load(context, choice.sound, 1)
+		}
+	}
+
+	private fun choice(tone: DrivingTone) = BeepSounds.choice(context, tone, tone.soundChoice(settings).get())
+
+	/** The beep's own sound while the chosen one is loading, or when it cannot be played. */
+	private fun sound(tone: DrivingTone): Int {
+		val choice = choice(tone)
+		DrivingTone.entries.find { it.sound == choice.sound }?.let { return standard.getValue(it) }
+		if (choice.value !in chosen) reload()
+		return chosen[choice.value]?.takeIf { it in ready } ?: standard.getValue(tone)
+	}
 
 	@Synchronized
 	fun stopSign() {
 		if (!DrivingTone.STOP.enabled(settings).get()) return
 		cadence.reserveStop(SystemClock.elapsedRealtime())
-		play(stop, DrivingTone.STOP, 2)
+		play(DrivingTone.STOP, 2)
 	}
 
 	@Synchronized
@@ -32,17 +72,21 @@ internal class DrivingTones(context: Context) {
 		val tone = if (high) DrivingTone.HIGH else DrivingTone.LOW
 		if (!tone.enabled(settings).get()) return
 		if (cadence.due(SystemClock.elapsedRealtime(), high, settings.SPEED_BEEP_REPEAT.get() * 1000L)) {
-			play(if (high) strong else soft, tone, 1)
+			play(tone, 1)
 		}
 	}
 
-	private fun play(sound: Int, tone: DrivingTone, priority: Int) {
+	private fun play(tone: DrivingTone, priority: Int) {
 		val volume = tone.volume(settings).get().coerceIn(0, 100) / 100f
-		pool.play(sound, volume, volume, priority, 0, 1f)
+		pool.play(sound(tone), volume, volume, priority, 0, 1f)
 	}
 
 	@Synchronized
 	fun resetSpeed() = cadence.reset()
+
+	private companion object {
+		val standardSounds = DrivingTone.entries.map { it.sound }.toSet()
+	}
 }
 
 // Drive repeats from valid GPS fixes only. Never loop a sound on stale speed data.

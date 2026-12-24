@@ -241,6 +241,7 @@ public class TransportRoutingHelper {
 	}
 
 	private void startRouteCalculationThread(TransportRouteCalculationParams params) {
+		routingHelper.stopSideCalculation();
 		synchronized (this) {
 			app.getSettings().LAST_ROUTE_APPLICATION_MODE.set(routingHelper.getAppMode());
 			NativeOsmandLibrary library = null;
@@ -374,6 +375,9 @@ public class TransportRoutingHelper {
 			}
 		});
 		refreshingSchedule = false;
+		if (newFinalLocation == null) {
+			net.osmand.plus.stm.GetOffReminder.onNavigationClosed(app);
+		}
 		this.endLocation = newFinalLocation;
 		stopCalculation();
 	}

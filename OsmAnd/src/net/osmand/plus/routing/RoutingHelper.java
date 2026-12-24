@@ -89,6 +89,7 @@ public class RoutingHelper {
 	private ApplicationMode mode;
 	private long etaSpeedStartTime; // speed measured before navigation or in another profile is not used
 	private boolean deviceHasBearing;
+	private long tripStartTime; // when the user started this navigation, 0 when unknown
 
 	private boolean isDeviatedFromRoute;
 	private long deviateFromRouteDetected;
@@ -191,9 +192,11 @@ public class RoutingHelper {
 	}
 
 	public void pauseNavigation() {
+		long startTime = tripStartTime;
 		setRoutePlanningMode(true);
 		setFollowingMode(false);
 		setPauseNavigation(true);
+		tripStartTime = startTime;
 	}
 
 	public void setPauseNavigation(boolean pause) {
@@ -220,6 +223,11 @@ public class RoutingHelper {
 		isPausedOnAADisconnect = false;
 		if (follow && !isFollowingMode) {
 			etaSpeedStartTime = System.currentTimeMillis();
+			if (tripStartTime == 0) {
+				tripStartTime = etaSpeedStartTime;
+			}
+		} else if (!follow) {
+			tripStartTime = 0;
 		}
 		isFollowingMode = follow;
 		isPauseNavigation = false;
@@ -233,6 +241,15 @@ public class RoutingHelper {
 		} else {
 			app.startNavigationService(NavigationService.USED_BY_NAVIGATION);
 		}
+	}
+
+	public long getTripStartTime() {
+		return tripStartTime;
+	}
+
+	/** For navigation that goes on after the app was restarted. */
+	public void forgetTripStartTime() {
+		tripStartTime = 0;
 	}
 
 	public boolean isRoutePlanningMode() {
@@ -966,6 +983,16 @@ public class RoutingHelper {
 
 	public void startRouteCalculationThread(RouteCalculationParams params) {
 		routeRecalculationHelper.startRouteCalculationThread(params, true, true);
+	}
+
+	/** See {@link RouteRecalculationHelper#startSideCalculation}. False when a route is being calculated. */
+	public boolean startSideCalculation(@NonNull RouteCalculationParams params,
+	                                    @NonNull RouteCalculationParams.RouteCalculationResultListener listener) {
+		return routeRecalculationHelper.startSideCalculation(params, listener);
+	}
+
+	public void stopSideCalculation() {
+		routeRecalculationHelper.stopSideCalculation();
 	}
 
 	public static void applyApplicationSettings(RouteCalculationParams params, OsmandSettings settings, ApplicationMode mode) {

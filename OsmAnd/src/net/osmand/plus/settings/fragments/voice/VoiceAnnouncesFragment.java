@@ -227,9 +227,6 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 	@Override
 	public boolean onPreferenceChange(Preference preference, Object newValue) {
 		String prefId = preference.getKey();
-		if (warningDetails.click(preference)) {
-			return true;
-		}
 		ApplicationMode selectedMode = getSelectedAppMode();
 		if (prefId.equals(settings.SPEAK_SPEED_CAMERA.getId())) {
 			if (!settings.SPEAK_SPEED_CAMERA.getModeValue(selectedMode)) {
@@ -264,6 +261,9 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 
 	@Override
 	public boolean onPreferenceClick(Preference preference) {
+		if (warningDetails.click(preference)) {
+			return true;
+		}
 		String prefId = preference.getKey();
 		ApplicationMode mode = getSelectedAppMode();
 		if (settings.SPEED_CAMERAS_UNINSTALLED.getId().equals(prefId)) {

@@ -40,4 +40,7 @@ enum class DrivingTone(val key: String, @StringRes val title: Int, @StringRes va
 
 	/** Percent of the phone's current volume. */
 	fun volume(settings: OsmandSettings): CommonPreference<Int> = settings.getBeepVolumePreference(this)
+
+	/** See [BeepSounds]. */
+	fun soundChoice(settings: OsmandSettings): CommonPreference<String> = settings.getBeepSoundPreference(this)
 }

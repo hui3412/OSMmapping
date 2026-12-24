@@ -28,6 +28,7 @@ import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.routepreparationmenu.EmissionHelper;
 import net.osmand.plus.routepreparationmenu.EmissionHelper.MotorType;
 import net.osmand.plus.routepreparationmenu.RouteScreenStyle;
+import net.osmand.plus.routepreparationmenu.TripInfo;
 import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.widgets.dialogbutton.DialogButton;
@@ -132,6 +133,10 @@ public class SimpleRouteCard extends MapBaseCard {
 		DialogButton button = view.findViewById(R.id.details_button);
 		button.setOnClickListener(v -> notifyCardPressed());
 		RouteScreenStyle.applyButton(button.getButtonView(), false, nightMode);
+
+		DialogButton copyButton = view.findViewById(R.id.copy_trip_button);
+		copyButton.setOnClickListener(v -> TripInfo.copy(mapActivity));
+		RouteScreenStyle.applyButton(copyButton.getButtonView(), false, nightMode);
 	}
 
 	private void setupFirstRow() {

@@ -17,11 +17,13 @@ import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
 import net.osmand.plus.search.ShowQuickSearchMode
+import net.osmand.plus.settings.backend.ApplicationMode
+import net.osmand.plus.stm.NearbySection
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.ColorUtilities
 import net.osmand.plus.widgets.LinearLayoutEx
 
-/** Card at the bottom of the map: search field, directions and menu. Swipe it up or tap the handle for the menu. */
+/** Card at the bottom of the map: search field, directions and menu, and in transit profiles the next departures. Swipe it up or tap the handle for the menu. */
 class MapSearchPanel @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
 	LinearLayoutEx(context, attrs) {
 
@@ -37,6 +39,7 @@ class MapSearchPanel @JvmOverloads constructor(context: Context, attrs: Attribut
 	private val searchText = TextView(context)
 	private val directions = circleButton(R.string.map_menu_directions)
 	private val menu = circleButton(R.string.backToMenu)
+	private val nearby = NearbySection(context)
 
 	private val swipe = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
 		override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
@@ -84,6 +87,7 @@ class MapSearchPanel @JvmOverloads constructor(context: Context, attrs: Attribut
 		for (button in listOf(directions, menu)) {
 			row.addView(button, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(10) })
 		}
+		card.addView(nearby, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 		directions.setOnClickListener { mapActivity?.let {
 			it.fragmentsHelper.dismissCardDialog()
 			app.osmandMap.mapActions.doRoute()
@@ -101,6 +105,8 @@ class MapSearchPanel @JvmOverloads constructor(context: Context, attrs: Attribut
 		val target = if (visible) View.VISIBLE else View.GONE
 		if (visibility != target) visibility = target
 		if (visible) applyStyle(nightMode)
+		val transit = app.settings.applicationMode.isDerivedRoutingFrom(ApplicationMode.PUBLIC_TRANSPORT)
+		nearby.update(transit && app.settings.NEARBY_DEPARTURES.get(), visible, nightMode, mapActivity)
 		return visible
 	}
 

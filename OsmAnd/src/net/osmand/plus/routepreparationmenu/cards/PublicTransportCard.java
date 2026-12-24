@@ -25,6 +25,7 @@ import net.osmand.plus.stm.ScheduledLeg;
 import net.osmand.plus.stm.StmPlanner;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.routepreparationmenu.RouteScreenStyle;
+import net.osmand.plus.routepreparationmenu.TripInfo;
 import net.osmand.plus.routing.RouteCalculationResult;
 import net.osmand.plus.routing.TransportRoutingHelper;
 import net.osmand.plus.transport.TransportStopRoute;
@@ -270,6 +271,11 @@ public class PublicTransportCard extends MapBaseCard {
 			notifyButtonPressed(DETAILS_BUTTON_INDEX);
 		});
 
+		ImageView copyButton = view.findViewById(R.id.copy_trip_button);
+		copyButton.setImageDrawable(getActiveIcon(R.drawable.ic_action_copy));
+		RouteScreenStyle.applyButton(copyButton, false, nightMode);
+		copyButton.setOnClickListener(v -> TripInfo.copy(getMapActivity(), routeResult));
+
 		FrameLayout showButton = view.findViewById(R.id.show_button);
 		TextView showButtonDescr = view.findViewById(R.id.show_button_descr);
 		if (isCurrentRoute()) {
@@ -295,6 +301,10 @@ public class PublicTransportCard extends MapBaseCard {
 			});
 		}
 		showButtonDescr.setTextColor(color);
+		// Only on the page of one route, not in the list of results
+		if (transportCardListener != null) {
+			net.osmand.plus.stm.GetOffReminder.updateButton(view.findViewById(R.id.route_buttons), getMapActivity(), routeResult, nightMode);
+		}
 	}
 
 	public int getRouteId() {

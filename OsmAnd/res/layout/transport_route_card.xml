@@ -159,6 +159,16 @@
 
 			</FrameLayout>
 
+			<androidx.appcompat.widget.AppCompatImageView
+				android:id="@+id/copy_trip_button"
+				android:layout_width="@dimen/route_screen_touch_size"
+				android:layout_height="@dimen/route_screen_touch_size"
+				android:layout_gravity="center_vertical"
+				android:layout_marginStart="@dimen/content_padding_small"
+				android:contentDescription="@string/trip_info_copy"
+				android:scaleType="center"
+				app:srcCompat="@drawable/ic_action_copy" />
+
 		</LinearLayout>
 
 	</LinearLayout>

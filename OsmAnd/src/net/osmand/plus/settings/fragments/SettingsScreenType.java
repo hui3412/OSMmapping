@@ -1,6 +1,8 @@
 package net.osmand.plus.settings.fragments;
 
 import net.osmand.plus.backtrack.BacktrackFragment;
+import net.osmand.plus.backtrack.PlacesFragment;
+import net.osmand.plus.backtrack.TimelineFragment;
 import net.osmand.plus.R;
 import net.osmand.plus.keyevent.fragments.MainExternalInputDevicesFragment;
 import net.osmand.plus.plugins.accessibility.AccessibilitySettingsFragment;
@@ -29,6 +31,8 @@ public enum SettingsScreenType {
 	OSMAND_SERVICES(MainSettingsFragment.OsmAndServices.class.getName(), false, null, R.xml.settings_osmand, R.layout.global_preference_toolbar),
 	TRAVEL_SETTINGS(TravelSettingsFragment.class.getName(), false, null, R.xml.travel_settings, R.layout.global_preference_toolbar),
 	BACKTRACK(BacktrackFragment.class.getName(), false, null, R.xml.backtrack, R.layout.global_preference_toolbar),
+	BACKTRACK_TIMELINE(TimelineFragment.class.getName(), false, null, R.xml.backtrack_timeline, R.layout.global_preference_toolbar),
+	BACKTRACK_PLACES(PlacesFragment.class.getName(), false, null, R.xml.backtrack_places, R.layout.global_preference_toolbar),
 	GLOBAL_SETTINGS(GlobalSettingsFragment.class.getName(), false, null, R.xml.global_settings, R.layout.global_preference_toolbar),
 	CONFIGURE_PROFILE(ConfigureProfileFragment.class.getName(), true, null, R.xml.configure_profile, R.layout.profile_preference_toolbar_with_switch),
 	PROXY_SETTINGS(ProxySettingsFragment.class.getName(), false, null, R.xml.proxy_preferences, R.layout.global_preferences_toolbar_with_switch),

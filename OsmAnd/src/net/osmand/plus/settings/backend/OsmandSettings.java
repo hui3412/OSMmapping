@@ -1336,7 +1336,11 @@ public class OsmandSettings {
 	public final CommonPreference<Integer> BACKTRACK_INTERVAL_SEC = new IntPreference(this, "backtrack_interval", 30).makeGlobal().makeShared();
 	public final CommonPreference<Integer> BACKTRACK_SHOW_DAYS = new IntPreference(this, "backtrack_show_days", 7).makeGlobal().makeShared();
 	/** 0 keeps the dots forever. */
-	public final CommonPreference<Integer> BACKTRACK_KEEP_DAYS = new IntPreference(this, "backtrack_keep_days", 90).makeGlobal().makeShared();
+	public final CommonPreference<Integer> BACKTRACK_KEEP_DAYS = new IntPreference(this, "backtrack_keep_days", 0).makeGlobal().makeShared();
+	/** Minutes in one place before it is remembered as a stay. */
+	public final CommonPreference<Integer> BACKTRACK_STAY_MIN = new IntPreference(this, "backtrack_stay_min", 10).makeGlobal().makeShared();
+	/** Remember where the car was left after a drive. */
+	public final CommonPreference<Boolean> BACKTRACK_PARKING = new BooleanPreference(this, "backtrack_parking", true).makeGlobal().makeShared();
 
 	public final CommonPreference<Boolean> AUTO_DRIVING = new BooleanPreference(this, "auto_driving", true).makeGlobal().makeShared();
 	public final CommonPreference<Integer> AUTO_DRIVING_SPEED = new IntPreference(this, "auto_driving_speed", 20).makeGlobal().makeShared();
@@ -1351,6 +1355,7 @@ public class OsmandSettings {
 	private final Map<WarningTime, CommonPreference<Integer>> warningTimes = new EnumMap<>(WarningTime.class);
 	private final Map<DrivingTone, CommonPreference<Boolean>> beepEnabled = new EnumMap<>(DrivingTone.class);
 	private final Map<DrivingTone, CommonPreference<Integer>> beepVolume = new EnumMap<>(DrivingTone.class);
+	private final Map<DrivingTone, CommonPreference<String>> beepSound = new EnumMap<>(DrivingTone.class);
 
 	{
 		for (WarningTime warning : WarningTime.values()) {
@@ -1359,6 +1364,7 @@ public class OsmandSettings {
 		for (DrivingTone tone : DrivingTone.values()) {
 			beepEnabled.put(tone, new BooleanPreference(this, "beep_" + tone.getKey(), true).makeProfile().cache());
 			beepVolume.put(tone, new IntPreference(this, "beep_volume_" + tone.getKey(), 100).makeProfile().cache());
+			beepSound.put(tone, new StringPreference(this, "beep_sound_" + tone.getKey(), "").makeProfile().cache());
 		}
 	}
 
@@ -1377,6 +1383,12 @@ public class OsmandSettings {
 		return beepVolume.get(tone);
 	}
 
+	/** Empty for the beep's own sound, see BeepSounds. */
+	@NonNull
+	public CommonPreference<String> getBeepSoundPreference(@NonNull DrivingTone tone) {
+		return beepSound.get(tone);
+	}
+
 	public final OsmandPreference<Float> SPEED_LIMIT_EXCEED_KMH =
 			new FloatPreference(this, "speed_limit_exceed", 5f).makeProfile();
 
@@ -1387,6 +1399,13 @@ public class OsmandSettings {
 	public final CommonPreference<Integer> STM_BUFFER_MIN = new IntPreference(this, "local_buffer_minutes", 2).makeGlobal();
 	public final CommonPreference<Integer> EBIKE_SHORTCUTS = new IntPreference(this, "local_ebike_shortcuts", 0).makeGlobal();
 	public final CommonPreference<Integer> STM_LIMIT = new IntPreference(this, "local_route_limit", 20).makeGlobal();
+	/** Next departures on the map in transit profiles. */
+	public final CommonPreference<Boolean> NEARBY_DEPARTURES = new BooleanPreference(this, "nearby_departures", true).makeGlobal().makeShared().cache();
+	public final CommonPreference<Integer> NEARBY_ROWS = new IntPreference(this, "nearby_rows", 2).makeGlobal().makeShared().cache();
+	public final CommonPreference<Boolean> GET_OFF_REMINDER = new BooleanPreference(this, "get_off_reminder", true).makeGlobal().makeShared();
+	/** One of GetOffReminder.CHOICES: stops, minutes or metres before the stop. */
+	public final CommonPreference<String> GET_OFF_EARLY = new StringPreference(this, "get_off_early", "stops_1").makeGlobal().makeShared();
+	public final CommonPreference<Boolean> GET_OFF_SOUND = new BooleanPreference(this, "get_off_sound", false).makeGlobal().makeShared();
 
 	public final CommonPreference<Float> DEFAULT_SPEED = new FloatPreference(this, "default_speed", 10f).makeProfile().cache();
 

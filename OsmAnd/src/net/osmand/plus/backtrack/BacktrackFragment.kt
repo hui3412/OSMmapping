@@ -1,19 +1,33 @@
 package net.osmand.plus.backtrack
 
 import android.Manifest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import androidx.core.app.ActivityCompat
 import androidx.preference.Preference
-import net.osmand.plus.OsmAndLocationProvider
+import androidx.preference.TwoStatePreference
 import net.osmand.plus.R
 import net.osmand.plus.settings.backend.preferences.CommonPreference
 import net.osmand.plus.settings.fragments.BaseSettingsFragment
 import net.osmand.plus.settings.fragments.SettingsCards
+import net.osmand.plus.settings.fragments.SettingsScreenType
 import net.osmand.plus.settings.fragments.voice.SliderDialog
 import net.osmand.plus.utils.OsmAndFormatter
 
-/** Both backtracks on one page: the detailed one started by hand, and the dots that can stay on. */
+/** The parked car, the history, and both backtracks: the detailed one started by hand, and the dots that can stay on. */
 class BacktrackFragment : BaseSettingsFragment() {
+
+	private val helper get() = BacktrackHelper.get(app)
+	private var export: BacktrackExport? = null
+
+	private val askLocation = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+		val activity = mapActivity
+		if (activity != null && BacktrackHelper.canRecord(app)) {
+			BacktrackActions.setDots(activity, true)
+			findPreference<TwoStatePreference>(settings.BACKTRACK_ON.id)?.isChecked = true
+		} else {
+			app.showToastMessage(R.string.backtrack_need_location)
+		}
+	}
 
 	private class Choice(val pref: CommonPreference<Int>, val title: Int, val hint: Int, val values: List<Int>,
 		val format: (Int) -> String)
@@ -27,13 +41,49 @@ class BacktrackFragment : BaseSettingsFragment() {
 				listOf(10, 20, 30, 60, 120, 300, 600)) {
 				if (it < 60) getString(R.string.backtrack_seconds, it) else getString(R.string.backtrack_minutes, it / 60)
 			},
+			Choice(settings.BACKTRACK_STAY_MIN, R.string.backtrack_stay_min, R.string.backtrack_stay_min_hint,
+				listOf(3, 5, 10, 15, 20, 30, 45, 60)) { getString(R.string.backtrack_min, it) },
 			Choice(settings.BACKTRACK_SHOW_DAYS, R.string.backtrack_show_days, R.string.backtrack_show_days_hint,
 				listOf(1, 2, 3, 7, 14, 30, 90, 0), days),
 			Choice(settings.BACKTRACK_KEEP_DAYS, R.string.backtrack_keep_days, R.string.backtrack_keep_days_hint,
 				listOf(7, 14, 30, 90, 180, 365, 0), days))
 	}
 
+	override fun onResume() {
+		super.onResume()
+		helper.lookForCar { if (isAdded) setupCar() }
+		helper.names.lookUp { }
+	}
+
+	override fun onDestroyView() {
+		export?.cancel()
+		export = null
+		super.onDestroyView()
+	}
+
+	private fun setupCar() {
+		val car = helper.car
+		row("backtrack_car").apply {
+			isVisible = car != null
+			summary = car?.let { BacktrackActions.describe(app, requireContext(), it) }
+			icon = tile(R.drawable.ic_action_parking_dark, R.color.settings_tile_blue)
+		}
+		row("backtrack_car_walk").apply {
+			isVisible = car != null
+			icon = tile(R.drawable.ic_action_pedestrian_dark, R.color.settings_tile_green)
+		}
+		row("backtrack_car_save").icon = tile(R.drawable.ic_action_marker_dark, R.color.settings_tile_orange)
+		row("backtrack_car_clear").apply {
+			isVisible = car != null
+			icon = tile(R.drawable.ic_action_remove_dark, R.color.settings_tile_gray)
+		}
+	}
+
 	override fun setupPreferences() {
+		setupCar()
+		row("backtrack_timeline").icon = tile(R.drawable.ic_action_time_span, R.color.settings_tile_indigo)
+		row("backtrack_places").icon = tile(R.drawable.ic_action_building, R.color.settings_tile_purple)
+		row("backtrack_export").icon = tile(R.drawable.ic_action_export, R.color.settings_tile_gray)
 		val recording = BacktrackActions.isRecording(app)
 		val trip = BacktrackActions.hasTrip(app)
 		row("backtrack_record").apply {
@@ -63,9 +113,8 @@ class BacktrackFragment : BaseSettingsFragment() {
 		when (preference.key) {
 			settings.BACKTRACK_ON.id -> {
 				val on = newValue == true
-				if (on && !OsmAndLocationProvider.isLocationPermissionAvailable(activity)) {
-					ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
-						Manifest.permission.ACCESS_COARSE_LOCATION), OsmAndLocationProvider.REQUEST_LOCATION_PERMISSION)
+				if (on && !BacktrackHelper.canRecord(app)) {
+					askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
 					return false
 				}
 				BacktrackActions.setDots(activity, on)
@@ -76,6 +125,10 @@ class BacktrackFragment : BaseSettingsFragment() {
 				activity.refreshMap()
 				return true
 			}
+			settings.BACKTRACK_PARKING.id -> {
+				settings.BACKTRACK_PARKING.set(newValue == true)
+				return true
+			}
 		}
 		return super.onPreferenceChange(preference, newValue)
 	}
@@ -83,6 +136,15 @@ class BacktrackFragment : BaseSettingsFragment() {
 	override fun onPreferenceClick(preference: Preference): Boolean {
 		val activity = mapActivity ?: return false
 		when (preference.key) {
+			"backtrack_car" -> helper.car?.let {
+				BacktrackActions.open(activity, it.lat, it.lon, getString(R.string.backtrack_car), it)
+			}
+			"backtrack_car_walk" -> helper.car?.let { BacktrackActions.walkToCar(activity, it) }
+			"backtrack_car_save" -> BacktrackActions.parkHere(activity) { if (isAdded) setupCar() }
+			"backtrack_car_clear" -> helper.unpark { if (isAdded) setupCar() }
+			"backtrack_timeline" -> showInstance(activity, SettingsScreenType.BACKTRACK_TIMELINE)
+			"backtrack_places" -> showInstance(activity, SettingsScreenType.BACKTRACK_PLACES)
+			"backtrack_export" -> export = BacktrackExport(activity, isNightMode).also { it.ask() }
 			"backtrack_record" -> {
 				if (BacktrackActions.isRecording(app)) BacktrackActions.pause(app) else BacktrackActions.start(activity)
 				// The start may first ask about battery settings
@@ -93,21 +155,33 @@ class BacktrackFragment : BaseSettingsFragment() {
 			"backtrack_clear" -> AlertDialog.Builder(themedInflater.context).setTitle(R.string.backtrack_clear)
 				.setMessage(R.string.backtrack_clear_descr)
 				.setNegativeButton(R.string.shared_string_cancel, null)
-				.setPositiveButton(R.string.shared_string_delete) { _, _ -> BacktrackHelper.get(app).clear() }.show()
+				.setPositiveButton(R.string.shared_string_delete) { _, _ -> helper.clear { if (isAdded) setupCar() } }.show()
 			else -> {
 				val choice = choices.find { it.pref.id == preference.key } ?: return super.onPreferenceClick(preference)
 				val values = choice.values
 				val now = values.indexOf(choice.pref.get()).takeIf { it >= 0 } ?: 0
 				SliderDialog.show(requireContext(), isNightMode, choice.title, getString(choice.hint), values.indices, now,
 					{ choice.format(values[it]) }, 0, null, true) {
-					choice.pref.set(values[it])
-					val helper = BacktrackHelper.get(app)
-					helper.reload()
-					if (BacktrackService.running && choice.pref === settings.BACKTRACK_INTERVAL_SEC) helper.restart()
-					if (isAdded) setupPreferences()
+					change(choice, values[it])
 				}
 			}
 		}
 		return true
+	}
+
+	private fun change(choice: Choice, value: Int) {
+		val old = choice.pref.get()
+		val apply = {
+			choice.pref.set(value)
+			helper.reload()
+			if (choice.pref === settings.BACKTRACK_INTERVAL_SEC) BacktrackService.refresh()
+			if (isAdded) setupPreferences()
+		}
+		// Keeping less deletes at once, so make sure
+		if (choice.pref !== settings.BACKTRACK_KEEP_DAYS || value == 0 || old in 1..value) return apply()
+		AlertDialog.Builder(themedInflater.context).setTitle(choice.title)
+			.setMessage(getString(R.string.backtrack_keep_days_confirm, choice.format(value)))
+			.setNegativeButton(R.string.shared_string_cancel, null)
+			.setPositiveButton(R.string.shared_string_delete) { _, _ -> apply() }.show()
 	}
 }

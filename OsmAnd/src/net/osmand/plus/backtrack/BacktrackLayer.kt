@@ -2,83 +2,203 @@ package net.osmand.plus.backtrack
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.drawable.GradientDrawable
 import android.text.format.DateUtils
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.appcompat.content.res.AppCompatResources
 import net.osmand.core.android.MapRendererView
 import net.osmand.data.LatLon
 import net.osmand.data.PointDescription
 import net.osmand.data.RotatedTileBox
 import net.osmand.plus.R
+import net.osmand.plus.activities.MapActivity
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.NativeUtilities
+import net.osmand.plus.views.OsmandMapTileView
 import net.osmand.plus.views.layers.ContextMenuLayer.IContextMenuProvider
 import net.osmand.plus.views.layers.MapSelectionResult
 import net.osmand.plus.views.layers.MapSelectionRules
 import net.osmand.plus.views.layers.base.OsmandMapLayer
 
-/** Draws the dots of the general backtrack. Tapping one shows when you were there. */
+/** Draws the dots of the general backtrack and the parked car. Tapping one shows when you were there. */
 class BacktrackLayer(context: Context) : OsmandMapLayer(context), IContextMenuProvider {
 
-	private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-	private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xE6FFFFFF.toInt() }
+	private val helper by lazy { BacktrackHelper.get(application) }
+	private val edge = round(0xE6FFFFFF.toInt())
+	private val recent = round(BLUE)
+	private val old = round(0xFF8E8E93.toInt())
+	private val parkingIcon by lazy {
+		AppCompatResources.getDrawable(context, R.drawable.ic_action_parking_dark)?.mutate()?.apply { setTint(Color.WHITE) }
+	}
+	private var chip: TextView? = null
+
+	private fun round(paintColor: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+		color = paintColor
+		strokeCap = Paint.Cap.ROUND
+	}
+
+	override fun initLayer(view: OsmandMapTileView) {
+		super.initLayer(view)
+		helper.onDayChanged = { updateChip() }
+	}
 
 	override fun onDraw(canvas: Canvas, tileBox: RotatedTileBox, settings: DrawSettings) = Unit
 
 	override fun onPrepareBufferImage(canvas: Canvas, tileBox: RotatedTileBox, settings: DrawSettings) {
-		val app = application
-		if (!app.settings.BACKTRACK_SHOW.get()) return
-		val radius = AndroidUtils.dpToPxF(context, 4f)
+		val renderer = mapRenderer
+		dots(tileBox)?.let { drawDots(canvas, tileBox, renderer, it) }
+		helper.car?.let { if (tileBox.containsLatLon(it.lat, it.lon)) drawCar(canvas, tileBox, renderer, it) }
+	}
+
+	/** A chosen day is shown even when the dots are off. */
+	private fun dots(tileBox: RotatedTileBox) = if (helper.day != null || application.settings.BACKTRACK_SHOW.get())
+		helper.shown(tileBox.latLonBounds, tileBox.zoom) else null
+
+	private fun drawDots(canvas: Canvas, tileBox: RotatedTileBox, renderer: MapRendererView?, shown: ShownDots) {
+		val oneDay = helper.day != null
 		val dayAgo = System.currentTimeMillis() - DateUtils.DAY_IN_MILLIS
-		val seen = visible(tileBox, radius * 1.5f)
-		for ((dot, x, y) in seen) canvas.drawCircle(x, y, radius * 1.4f, edge)
-		for ((dot, x, y) in seen) {
-			// Blue for the last day, grey for older ones
-			fill.color = if (dot.time >= dayAgo) 0xFF007AFF.toInt() else 0xFF8E8E93.toInt()
-			canvas.drawCircle(x, y, radius, fill)
+		val bounds = tileBox.latLonBounds
+		val points = FloatArray(shown.dots.size * 2)
+		var blue = 0
+		var end = points.size
+		// Blue for the last day from the front of the list, grey for older ones from the back
+		for (dot in shown.dots) {
+			if (dot.lat > bounds.top || dot.lat < bounds.bottom || dot.lon < bounds.left || dot.lon > bounds.right) continue
+			val point = NativeUtilities.getElevatedPixelFromLatLon(renderer, tileBox, dot.lat, dot.lon)
+			if (oneDay || dot.time >= dayAgo) {
+				points[blue++] = point.x
+				points[blue++] = point.y
+			} else {
+				points[--end] = point.y
+				points[--end] = point.x
+			}
+		}
+		val size = AndroidUtils.dpToPxF(context, 8f)
+		edge.strokeWidth = size * 1.4f
+		recent.strokeWidth = size
+		old.strokeWidth = size
+		canvas.drawPoints(points, end, points.size - end, edge)
+		canvas.drawPoints(points, 0, blue, edge)
+		canvas.drawPoints(points, end, points.size - end, old)
+		canvas.drawPoints(points, 0, blue, recent)
+		// The places where the user stayed that day are larger
+		for (stay in shown.stays) {
+			val point = NativeUtilities.getElevatedPixelFromLatLon(renderer, tileBox, stay.lat, stay.lon)
+			canvas.drawCircle(point.x, point.y, size * 1.4f, edge)
+			canvas.drawCircle(point.x, point.y, size * 1.1f, recent)
 		}
 	}
 
-	private data class Spot(val dot: BacktrackDot, val x: Float, val y: Float)
-
-	/** Newest dots first, leaving out those that would cover one already placed. */
-	private fun visible(box: RotatedTileBox, spacing: Float): List<Spot> {
-		val bounds = box.latLonBounds
-		val taken = HashSet<Long>()
-		val spots = ArrayList<Spot>()
-		val renderer: MapRendererView? = mapRenderer
-		for (dot in BacktrackHelper.get(application).dots.asReversed()) {
-			if (dot.lat > bounds.top || dot.lat < bounds.bottom || dot.lon < bounds.left || dot.lon > bounds.right) continue
-			val point = NativeUtilities.getElevatedPixelFromLatLon(renderer, box, dot.lat, dot.lon)
-			val cell = (point.x / spacing).toLong() * 100_000L + (point.y / spacing).toLong()
-			if (taken.add(cell)) spots.add(Spot(dot, point.x, point.y))
-			if (spots.size >= MAX_DOTS) break
+	private fun drawCar(canvas: Canvas, tileBox: RotatedTileBox, renderer: MapRendererView?, car: ParkedCar) {
+		val point = NativeUtilities.getElevatedPixelFromLatLon(renderer, tileBox, car.lat, car.lon)
+		val radius = AndroidUtils.dpToPxF(context, 14f)
+		canvas.drawCircle(point.x, point.y, radius * 1.15f, edge)
+		canvas.drawCircle(point.x, point.y, radius, recent)
+		parkingIcon?.let {
+			val half = (radius * 0.68f).toInt()
+			it.setBounds(point.x.toInt() - half, point.y.toInt() - half, point.x.toInt() + half, point.y.toInt() + half)
+			it.draw(canvas)
 		}
-		return spots
 	}
 
 	override fun drawInScreenPixels() = true
 
-	override fun destroyLayer() = Unit
-
-	override fun collectObjectsFromPoint(result: MapSelectionResult, rules: MapSelectionRules) {
-		if (!application.settings.BACKTRACK_SHOW.get()) return
-		val point = result.point
-		val reach = AndroidUtils.dpToPxF(context, 14f)
-		visible(result.tileBox, 1f)
-			.map { it to Math.hypot((it.x - point.x).toDouble(), (it.y - point.y).toDouble()) }
-			.filter { it.second <= reach }.minByOrNull { it.second }
-			?.let { result.collect(it.first.dot, this) }
+	override fun destroyLayer() {
+		super.destroyLayer()
+		helper.onDayChanged = null
 	}
 
-	override fun getObjectLocation(o: Any?): LatLon? = (o as? BacktrackDot)?.let { LatLon(it.lat, it.lon) }
+	override fun setMapActivity(mapActivity: MapActivity?) {
+		if (mapActivity == null) removeChip()
+		super.setMapActivity(mapActivity)
+		if (mapActivity != null) updateChip()
+	}
 
-	override fun getObjectName(o: Any?): PointDescription? = (o as? BacktrackDot)?.let {
-		val time = DateUtils.formatDateTime(context, it.time, DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_DATE or
-			DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_ALL)
-		PointDescription(PointDescription.POINT_TYPE_LOCATION, context.getString(R.string.backtrack_dot, time))
+	/** While one day is shown, a label at the top says which and goes back to normal when tapped. */
+	private fun updateChip() {
+		removeChip()
+		val day = helper.day ?: return
+		val hud = mapActivity?.findViewById<ViewGroup>(R.id.map_hud_layout) ?: return
+		fun dp(size: Int) = AndroidUtils.dpToPx(hud.context, size.toFloat())
+		val panel = hud.findViewById<View>(R.id.top_widgets_panel)
+		chip = TextView(hud.context).apply {
+			text = context.getString(R.string.backtrack_day_shown, BacktrackActions.dayName(context, day.from))
+			contentDescription = context.getString(R.string.backtrack_day_hide)
+			textSize = 15f
+			setTextColor(Color.WHITE)
+			gravity = Gravity.CENTER
+			setPadding(dp(16), 0, dp(16), 0)
+			minHeight = dp(40)
+			elevation = dp(2).toFloat()
+			background = GradientDrawable().apply {
+				setColor(BLUE)
+				cornerRadius = dp(20).toFloat()
+			}
+			setOnClickListener { helper.showDay(null) }
+			// Stay below the widgets at the top
+			translationY = if (panel != null && panel.isShown) panel.height.toFloat() else 0f
+			val follow = View.OnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ -> translationY = (bottom - top).toFloat() }
+			addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+				override fun onViewAttachedToWindow(v: View) {
+					panel?.addOnLayoutChangeListener(follow)
+				}
+
+				override fun onViewDetachedFromWindow(v: View) {
+					panel?.removeOnLayoutChangeListener(follow)
+				}
+			})
+		}
+		hud.addView(chip, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+			Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(12) })
+	}
+
+	private fun removeChip() {
+		chip?.let { (it.parent as? ViewGroup)?.removeView(it) }
+		chip = null
+	}
+
+	override fun collectObjectsFromPoint(result: MapSelectionResult, rules: MapSelectionRules) {
+		val point = result.point
+		val box = result.tileBox
+		val renderer = mapRenderer
+		fun apart(lat: Double, lon: Double): Double {
+			val pixel = NativeUtilities.getElevatedPixelFromLatLon(renderer, box, lat, lon)
+			return Math.hypot((pixel.x - point.x).toDouble(), (pixel.y - point.y).toDouble())
+		}
+		val reach = AndroidUtils.dpToPxF(context, 14f).toDouble()
+		helper.car?.let { if (apart(it.lat, it.lon) <= reach * 1.3) return result.collect(it, this) }
+		val shown = dots(box) ?: return
+		shown.stays.map { it to apart(it.lat, it.lon) }.filter { it.second <= reach }.minByOrNull { it.second }
+			?.let { return result.collect(it.first, this) }
+		shown.dots.map { it to apart(it.lat, it.lon) }.filter { it.second <= reach }.minByOrNull { it.second }
+			?.let { result.collect(it.first, this) }
+	}
+
+	override fun getObjectLocation(o: Any?): LatLon? = when (o) {
+		is BacktrackDot -> LatLon(o.lat, o.lon)
+		is Stay -> LatLon(o.lat, o.lon)
+		is ParkedCar -> LatLon(o.lat, o.lon)
+		else -> null
+	}
+
+	override fun getObjectName(o: Any?): PointDescription? {
+		val name = when (o) {
+			is BacktrackDot -> context.getString(R.string.backtrack_dot, BacktrackActions.moment(context, o.time))
+			is Stay -> (helper.names.favourites()(o.lat, o.lon, o.name) ?: context.getString(R.string.backtrack_stay)) +
+				" · " + BacktrackActions.times(context, o)
+			is ParkedCar -> context.getString(R.string.backtrack_car) + " · " + BacktrackActions.moment(context, o.time)
+			else -> return null
+		}
+		return PointDescription(PointDescription.POINT_TYPE_LOCATION, name)
 	}
 
 	private companion object {
-		const val MAX_DOTS = 3000
+		val BLUE = 0xFF007AFF.toInt()
 	}
 }

@@ -1,13 +1,19 @@
 package net.osmand.plus.settings.fragments.voice
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.net.Uri
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.preference.Preference
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
+import net.osmand.plus.routing.BeepChoice
+import net.osmand.plus.routing.BeepSound
+import net.osmand.plus.routing.BeepSounds
 import net.osmand.plus.routing.DrivingTone
 import net.osmand.plus.routing.WarningTime
 import net.osmand.plus.routing.data.AnnounceTimeDistances
@@ -15,10 +21,15 @@ import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.settings.fragments.BaseSettingsFragment
 import net.osmand.plus.utils.OsmAndFormatter
 
-/** The detailed rows of the voice page: the time of each warning, and each beep's switch and volume. */
+/** The detailed rows of the voice page: the time of each warning, and each beep's switch, volume and sound. */
 class WarningDetails(private val fragment: BaseSettingsFragment) {
 
 	private var player: MediaPlayer? = null
+
+	// Has to be registered before the page is created, which is when this object is made
+	private val phoneSounds = fragment.registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+		if (uri != null) importSound(uri)
+	}
 
 	private val app get() = fragment.requireContext().applicationContext as OsmandApplication
 	private val settings get() = app.settings
@@ -43,9 +54,11 @@ class WarningDetails(private val fragment: BaseSettingsFragment) {
 		}
 		for (tone in DrivingTone.entries) {
 			row("beep_volume_" + tone.key)?.summary = percent(tone.volume(settings).getModeValue(mode))
+			row("beep_sound_" + tone.key)?.summary = BeepSounds.name(app, choice(tone, tone.soundChoice(settings).getModeValue(mode)))
 			if (!driving) {
 				row("beep_" + tone.key)?.isVisible = false
 				row("beep_volume_" + tone.key)?.isVisible = false
+				row("beep_sound_" + tone.key)?.isVisible = false
 			}
 		}
 		row(settings.SPEED_BEEP_REPEAT.id)?.summary = every(settings.SPEED_BEEP_REPEAT.getModeValue(mode))
@@ -57,7 +70,7 @@ class WarningDetails(private val fragment: BaseSettingsFragment) {
 
 	fun enableAll() {
 		val keys = WarningTime.entries.map { "warning_time_" + it.key } +
-			DrivingTone.entries.flatMap { listOf("beep_" + it.key, "beep_volume_" + it.key) } +
+			DrivingTone.entries.flatMap { listOf("beep_" + it.key, "beep_volume_" + it.key, "beep_sound_" + it.key) } +
 			listOf("driving_tones", "details_beeps", "details_warning_times", "warning_times_reset",
 				"arrival_distance_factor", settings.SPEED_BEEP_REPEAT.id)
 		for (key in keys) row(key)?.isEnabled = true
@@ -82,6 +95,10 @@ class WarningDetails(private val fragment: BaseSettingsFragment) {
 		}
 		WarningTime.entries.find { "warning_time_" + it.key == key }?.let { editTime(it, mode); return true }
 		DrivingTone.entries.find { "beep_volume_" + it.key == key }?.let { editVolume(it, mode); return true }
+		DrivingTone.entries.find { "beep_sound_" + it.key == key }?.let {
+			editSound(it, mode, it.soundChoice(settings).getModeValue(mode))
+			return true
+		}
 		return false
 	}
 
@@ -105,10 +122,61 @@ class WarningDetails(private val fragment: BaseSettingsFragment) {
 	private fun editVolume(tone: DrivingTone, mode: ApplicationMode) {
 		val volume = tone.volume(settings)
 		slider(tone.title, text(R.string.beep_volume_hint), 5..100, volume.getModeValue(mode), ::percent,
-			R.string.beep_play, false, { play(tone, it) }) {
+			R.string.beep_play, false, { play(tone, it, choice(tone, tone.soundChoice(settings).getModeValue(mode))) }) {
 			volume.setModeValue(mode, it)
 			refresh()
 		}
+	}
+
+	private fun choice(tone: DrivingTone, value: String?) = BeepSounds.choice(app, tone, value)
+
+	private fun editSound(tone: DrivingTone, mode: ApplicationMode, value: String?) {
+		val app = app
+		val selected = choice(tone, value)
+		// The beep's own sound comes first, then the others, then a sound of the phone when there is one
+		val own = BeepSounds.standard(tone)
+		val sounds = listOf(own.value) + BeepSound.entries.map { it.key }.filter { it != own.value } +
+			listOfNotNull(selected.value.takeIf { selected.file != null })
+		val rows = sounds.map { sound ->
+			val name = BeepSounds.name(app, choice(tone, sound))
+			sound to if (sound == own.value) text(R.string.beep_sound_standard, name) else name
+		}
+		BeepSoundDialog.show(fragment.requireContext(), fragment.isNightMode, text(tone.title), rows, selected.value,
+			onPlay = { play(tone, tone.volume(settings).getModeValue(mode), choice(tone, it)) },
+			onPhone = {
+				waiting = tone to mode
+				try {
+					phoneSounds.launch("audio/*")
+				} catch (e: ActivityNotFoundException) {
+					app.showShortToastMessage(R.string.beep_sound_unreadable)
+				}
+			},
+			onSave = {
+				tone.soundChoice(settings).setModeValue(mode, if (it == own.value) "" else it)
+				refresh()
+			},
+			onClose = {
+				stopSound()
+				BeepSounds.cleanUp(app)
+			})
+	}
+
+	private fun importSound(uri: Uri) {
+		val (tone, mode) = waiting ?: return
+		waiting = null
+		val app = app
+		Thread {
+			val result = BeepSounds.copyFromPhone(app, uri)
+			app.runInUIThread {
+				val error = result.error
+				if (error != null) app.showToastMessage(error.message)
+				if (fragment.isResumed) {
+					val value = result.value ?: tone.soundChoice(settings).getModeValue(mode)
+					editSound(tone, mode, value)
+					if (result.value != null) play(tone, tone.volume(settings).getModeValue(mode), choice(tone, value))
+				}
+			}
+		}.start()
 	}
 
 	private fun slider(@StringRes title: Int, hint: String, range: IntRange, value: Int, format: (Int) -> String,
@@ -131,14 +199,16 @@ class WarningDetails(private val fragment: BaseSettingsFragment) {
 	private fun describe(seconds: Int, distances: AnnounceTimeDistances) = text(R.string.warning_value, seconds,
 		OsmAndFormatter.getFormattedDistance(seconds * distances.defaultSpeed, app))
 
-	private fun play(tone: DrivingTone, percent: Int) {
+	private fun play(tone: DrivingTone, percent: Int, choice: BeepChoice) {
 		stopSound()
 		val context = fragment.context ?: return
 		// Same kind of sound as while driving, so the volume heard here is the real one
 		val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
 			.setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
 		val session = (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager).generateAudioSessionId()
-		player = MediaPlayer.create(context, tone.sound, attributes, session)?.apply {
+		val chosen = if (choice.file != null) MediaPlayer.create(context, Uri.fromFile(choice.file), null, attributes, session)
+			else MediaPlayer.create(context, choice.sound, attributes, session)
+		player = (chosen ?: MediaPlayer.create(context, tone.sound, attributes, session))?.apply {
 			setVolume(percent / 100f, percent / 100f)
 			start()
 		}
@@ -147,5 +217,10 @@ class WarningDetails(private val fragment: BaseSettingsFragment) {
 	fun stopSound() {
 		player?.release()
 		player = null
+	}
+
+	private companion object {
+		/** The beep a sound is being picked for. Kept here because the page may be made again in the meantime. */
+		var waiting: Pair<DrivingTone, ApplicationMode>? = null
 	}
 }

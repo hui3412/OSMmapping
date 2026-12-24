@@ -137,6 +137,7 @@ public class RestoreNavigationHelper {
 		}
 		settings.FOLLOW_THE_ROUTE.set(true);
 		routingHelper.setFollowingMode(true);
+		routingHelper.forgetTripStartTime();
 		targetPointsHelper.updateRouteAndRefresh(true);
 		app.initVoiceCommandPlayer(app, routingHelper.getAppMode(), null,
 				true, false, false, false);

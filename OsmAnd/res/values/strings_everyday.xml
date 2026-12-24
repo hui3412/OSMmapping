@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Mode icon on the map -->
+	<string name="map_options_button_descr">%1$s mode. Map options</string>
+
+	<!-- Copy trip info -->
+	<string name="trip_info">Trip info</string>
+	<string name="trip_info_copy">Copy trip info</string>
+	<string name="trip_info_copy_descr">Copies where you are going, your arrival time and a link to where you are now.</string>
+	<string name="trip_info_copied">Copied</string>
+	<string name="trip_info_no_route">Choose a route first</string>
+	<string name="trip_going">I’m going to %1$s %2$s.</string>
+	<string name="trip_on_my_way">I’m on my way to %1$s %2$s.</string>
+	<string name="trip_destination">my destination</string>
+	<string name="trip_by_car">by car</string>
+	<string name="trip_by_ebike">by e-bike</string>
+	<string name="trip_by_bike">by bike</string>
+	<string name="trip_on_foot">on foot</string>
+	<string name="trip_by_transit">by public transport</string>
+	<string name="trip_leaving">Leaving at %1$s, arriving around %2$s.</string>
+	<string name="trip_left">Left at %1$s, arriving around %2$s.</string>
+	<string name="trip_arriving">Arriving around %1$s.</string>
+	<string name="trip_length">It takes %1$s for %2$s.</string>
+	<string name="trip_to_go">%1$s and %2$s to go.</string>
+	<string name="trip_time_to_go">%1$s to go.</string>
+	<string name="trip_take">Taking %1$s.</string>
+	<string name="trip_line_at">%1$s at %2$s from %3$s</string>
+	<string name="trip_line">%1$s from %2$s</string>
+	<string name="trip_then">", then "</string>
+	<string name="trip_here">I’m here now: %1$s</string>
+	<string name="trip_destination_link">Destination: %1$s</string>
+
+	<!-- Sound of each beep -->
+	<string name="beep_sound_low">Low beep sound</string>
+	<string name="beep_sound_high">High beep sound</string>
+	<string name="beep_sound_stop">Stop sign beep sound</string>
+	<string name="beep_sound_hint">Tap a sound to hear it.</string>
+	<string name="beep_sound_standard">%1$s (standard)</string>
+	<string name="beep_sound_from_phone">From my phone…</string>
+	<string name="beep_sound_mine">My sound</string>
+	<string name="beep_sound_chime">Chime</string>
+	<string name="beep_sound_bell">Bell</string>
+	<string name="beep_sound_drop">Drop</string>
+	<string name="beep_sound_knock">Knock</string>
+	<string name="beep_sound_marimba">Marimba</string>
+	<string name="beep_sound_sonar">Sonar</string>
+	<string name="beep_sound_too_long">Choose a sound of 5 seconds or less</string>
+	<string name="beep_sound_unreadable">This sound can’t be used</string>
+</resources>

@@ -43,7 +43,9 @@ enum class AccessMode(val label: String, val icon: Int) {
 }
 
 class ScheduledLeg(val board: Int, val arrival: Int, val waiting: Int, val nextDeparture: Pair<Int, Boolean>?, val estimated: Boolean,
-                   val finalWalk: Int, val leave: Int, val finish: Int, val exitSpeed: Double, val entryMode: AccessMode, val exitMode: AccessMode) : TransportRouteResultSegment() {
+                   val finalWalk: Int, val leave: Int, val finish: Int, val exitSpeed: Double, val entryMode: AccessMode, val exitMode: AccessMode,
+                   /** Seconds of the day at each stop from boarding to getting off. */
+                   val stopTimes: IntArray) : TransportRouteResultSegment() {
 	val exitBuffer: Int get() = if (exitMode == AccessMode.WALK) 0 else (finish - arrival - finalWalk).coerceAtLeast(0)
 	fun boardingText(): String {
 		val wait = if (waiting > 0) "Wait ${StmPlanner.duration(waiting)}" else "Board"
@@ -130,60 +132,65 @@ object StmPlanner {
 		val router = StmRouter(walkSpeed, settings.STM_BUFFER_MIN.get().coerceIn(0, 30) * 60,
 			settings.STM_LIMIT.get(), startMode.speed(walkSpeed), endMode.speed(walkSpeed), search.mode == Timing.ARRIVE,
 			settings.MIXED_VEHICLE_BUFFER_MIN.get().coerceIn(0, 30) * 60)
-		router.load(app.assets.open("stm.bin"), search.date)
-		router.load(app.assets.open("rem.bin"), search.date, "REM")
-		router.load(app.assets.open("exo.bin"), search.date, "exo")
+		// The nearby departures may have today's timetable in memory already
+		val loaded = if (search.mode == Timing.ARRIVE) null else StmTimetable.loadedFor(search.date)
+		if (loaded != null) router.share(loaded) else StmTimetable.load(app, router, search.date)
 		val origin = StmRouter.Point(start.latitude, start.longitude)
 		val destination = StmRouter.Point(end.latitude, end.longitude)
-		return router.plan(origin, destination, search.seconds, search.efficient,
-			startMode != AccessMode.WALK, endMode != AccessMode.WALK).map { option ->
-			val home = if (search.efficient || search.date != now.toLocalDate()) 0 else option.leave-now.toLocalTime().toSecondOfDay()
-			val result = ScheduledResult(cfg, option.leave, option.ride.finish, search.date, home, router.walkingSpeed, option.otherOptions, search.efficient)
-			var time = option.leave
-			var previous = origin
-			for (leg in generateSequence(option.ride) { it.next }) {
-				val pattern = leg.trip.pattern
-				val first = leg === option.ride
-				val walk = if (first) router.stops[leg.start].access else router.walk(previous, router.stops[leg.start].point)
-				val exit = router.stops[leg.end].exit
-				val segment = ScheduledLeg(leg.board, leg.arrival, leg.board-time-walk, router.nextDeparture(leg), leg.trip.estimated,
-					exit, option.leave, option.ride.finish, router.arrivalSpeed,
-					if (first) startMode else AccessMode.WALK, if (leg.next == null) endMode else AccessMode.WALK)
-				val line = TransportRoute()
-				line.setId(9000000000L + pattern.hashCode().toLong())
-				line.setName(pattern.ref + " → " + pattern.head)
-				line.setRef(pattern.ref)
-				line.setType(pattern.type)
-				line.setOperator(pattern.agency)
-				line.setForwardStops(pattern.path.indices.map { index ->
-					val id = pattern.stop(index)
-					val stop = router.stops[id]
-					TransportStop().apply {
-						setId(8000000000L + id)
-						setName(stop.name)
-						setLocation(stop.point.lat, stop.point.lon)
+		try {
+			return router.plan(origin, destination, search.seconds, search.efficient,
+				startMode != AccessMode.WALK, endMode != AccessMode.WALK).map { option ->
+				val home = if (search.efficient || search.date != now.toLocalDate()) 0 else option.leave-now.toLocalTime().toSecondOfDay()
+				val result = ScheduledResult(cfg, option.leave, option.ride.finish, search.date, home, router.walkingSpeed, option.otherOptions, search.efficient)
+				var time = option.leave
+				var previous = origin
+				for (leg in generateSequence(option.ride) { it.next }) {
+					val pattern = leg.trip.pattern
+					val first = leg === option.ride
+					val walk = if (first) router.stops[leg.start].access else router.walk(previous, router.stops[leg.start].point)
+					val exit = router.stops[leg.end].exit
+					val segment = ScheduledLeg(leg.board, leg.arrival, leg.board-time-walk, router.nextDeparture(leg), leg.trip.estimated,
+						exit, option.leave, option.ride.finish, router.arrivalSpeed,
+						if (first) startMode else AccessMode.WALK, if (leg.next == null) endMode else AccessMode.WALK,
+						IntArray(leg.to - leg.from + 1) { leg.trip.times[2 * (leg.from + it) + if (it == 0) 1 else 0] })
+					val line = TransportRoute()
+					line.setId(9000000000L + pattern.hashCode().toLong())
+					line.setName(pattern.ref + " → " + pattern.head)
+					line.setRef(pattern.ref)
+					line.setType(pattern.type)
+					line.setOperator(pattern.agency)
+					line.setForwardStops(pattern.path.indices.map { index ->
+						val id = pattern.stop(index)
+						val stop = router.stops[id]
+						TransportStop().apply {
+							setId(8000000000L + id)
+							setName(stop.name)
+							setLocation(stop.point.lat, stop.point.lon)
+						}
+					})
+					val way = Way(-1L)
+					for (i in pattern.shape.indices step 2) {
+						way.addNode(Node(pattern.shape[i]/1e6, pattern.shape[i+1]/1e6, -1L-i))
 					}
-				})
-				val way = Way(-1L)
-				for (i in pattern.shape.indices step 2) {
-					way.addNode(Node(pattern.shape[i]/1e6, pattern.shape[i+1]/1e6, -1L-i))
+					if (pattern.shape.isNotEmpty()) line.addWay(way)
+					segment.route = line
+					segment.start = leg.from
+					segment.end = leg.to
+					segment.depTime = -1
+					segment.walkTime = walk.toDouble()
+					segment.walkDist = walk * (if (first) router.departureSpeed else router.walkingSpeed)
+					segment.travelTime = (leg.arrival-leg.board).toDouble()
+					segment.travelDistApproximate = segment.travelDist
+					result.addSegment(segment)
+					result.setFinishWalkDist(exit * router.arrivalSpeed)
+					time = leg.arrival
+					previous = router.stops[leg.end].point
 				}
-				if (pattern.shape.isNotEmpty()) line.addWay(way)
-				segment.route = line
-				segment.start = leg.from
-				segment.end = leg.to
-				segment.depTime = -1
-				segment.walkTime = walk.toDouble()
-				segment.walkDist = walk * (if (first) router.departureSpeed else router.walkingSpeed)
-				segment.travelTime = (leg.arrival-leg.board).toDouble()
-				segment.travelDistApproximate = segment.travelDist
-				result.addSegment(segment)
-				result.setFinishWalkDist(exit * router.arrivalSpeed)
-				time = leg.arrival
-				previous = router.stops[leg.end].point
+				result.setRouteTime(option.duration.toDouble())
+				result
 			}
-			result.setRouteTime(option.duration.toDouble())
-			result
+		} finally {
+			if (loaded != null) router.clearPlan()
 		}
 	}
 
