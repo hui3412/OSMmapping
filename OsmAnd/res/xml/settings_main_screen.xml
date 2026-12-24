@@ -81,7 +81,7 @@
 
 	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
 		android:key="map_search_panel"
-		android:layout="@layout/preference_switch_with_descr"
+		android:layout="@layout/preference_switch_row"
 		android:summary="@string/map_search_panel_descr"
 		android:title="@string/map_search_panel" />
 
@@ -211,7 +211,7 @@
 
 	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
 		android:key="show_osmand_offers"
-		android:layout="@layout/preference_switch_with_descr"
+		android:layout="@layout/preference_switch_row"
 		android:summary="@string/settings_offers_descr"
 		android:title="@string/settings_offers" />
 

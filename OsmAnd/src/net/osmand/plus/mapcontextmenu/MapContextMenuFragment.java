@@ -675,7 +675,7 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 				buttons.addView(getActionView(items.get(i), i, additionalAdapter, mainListener, additionalListener), createActionItemParams());
 			}
 		}
-		buttons.setGravity(Gravity.CENTER);
+		buttons.setGravity(Gravity.START); // centring ignores the gaps and pushes the last button off the row
 		updateDirectionsButton();
 		updateActionsLayout();
 	}

@@ -122,7 +122,7 @@ class MapSearchPanel @JvmOverloads constructor(context: Context, attrs: Attribut
 		directions.background = rounded(active, 22)
 		directions.setImageDrawable(app.uiUtilities.getPaintedIcon(R.drawable.ic_action_gdirections_dark, Color.WHITE))
 		menu.background = rounded(field, 22)
-		menu.setImageDrawable(app.uiUtilities.getPaintedIcon(mode.iconRes, mode.getProfileColor(nightMode)))
+		menu.setImageDrawable(app.uiUtilities.getPaintedIcon(R.drawable.ic_navigation_drawer, active))
 	}
 
 	private fun openSearch() {

@@ -363,7 +363,8 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 	}
 
 	private fun itemRow(item: ContextMenuItem) =
-		row(item.title, null, item.icon, tiles[item.id] ?: R.color.settings_tile_gray) { click(item, it) }
+		row(if (item.id == DRAWER_DIRECTIONS_ID) getString(R.string.map_menu_directions) else item.title,
+			null, item.icon, tiles[item.id] ?: R.color.settings_tile_gray) { click(item, it) }
 			.apply { tag = item.id }
 
 	private fun row(title: String?, descr: String?, icon: Int, tile: Int, click: (View) -> Unit) =

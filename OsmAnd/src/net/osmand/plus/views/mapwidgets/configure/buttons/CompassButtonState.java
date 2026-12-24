@@ -1,7 +1,7 @@
 package net.osmand.plus.views.mapwidgets.configure.buttons;
 
 import static net.osmand.aidlapi.OsmAndCustomizationConstants.COMPASS_HUD_ID;
-import static net.osmand.plus.quickaction.ButtonAppearanceParams.SMALL_SIZE_DP;
+import static net.osmand.plus.quickaction.ButtonAppearanceParams.BIG_SIZE_DP;
 import static net.osmand.plus.settings.enums.CompassVisibility.ALWAYS_HIDDEN;
 import static net.osmand.plus.settings.enums.CompassVisibility.ALWAYS_VISIBLE;
 import static net.osmand.shared.grid.ButtonPositionSize.POS_RIGHT;
@@ -56,7 +56,7 @@ public class CompassButtonState extends MapButtonState {
 
 	@Override
 	public int getDefaultSize() {
-		return SMALL_SIZE_DP;
+		return BIG_SIZE_DP;
 	}
 
 	@Override

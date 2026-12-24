@@ -35,14 +35,13 @@ object SettingsSearch {
 		SettingsScreenType.DIALOGS_AND_NOTIFICATIONS_SETTINGS, SettingsScreenType.HISTORY_SETTINGS,
 		SettingsScreenType.PROXY_SETTINGS, SettingsScreenType.SEND_UUID)
 
-	fun index(activity: MapActivity, mode: ApplicationMode): List<SettingsSearchItem> {
-		val app = activity.app
+	/** Everything that can be read away from the UI thread. */
+	fun index(app: OsmandApplication, activity: Context, mode: ApplicationMode): List<SettingsSearchItem> {
 		val items = ArrayList<SettingsSearchItem>()
 		val plugins = PluginsHelper.getEnabledSettingsScreenPlugins()
 		for (screen in screens) collect(activity, screen, null, items)
 		for (plugin in plugins) collect(activity, plugin.settingsScreenType ?: continue, plugin.name, items)
 		addRouteOptions(app, mode, items)
-		addMapAppearance(activity, items)
 		val widgets = activity.getString(R.string.layer_map_appearance)
 		for (type in WidgetType.values()) {
 			if (type.titleId != 0) {
@@ -114,7 +113,9 @@ object SettingsSearch {
 		}
 	}
 
-	private fun addMapAppearance(activity: MapActivity, items: MutableList<SettingsSearchItem>) {
+	/** The map appearance menu is built from live views, so call this on the UI thread. */
+	fun mapAppearance(activity: MapActivity): List<SettingsSearchItem> {
+		val items = ArrayList<SettingsSearchItem>()
 		val place = activity.getString(R.string.configure_map)
 		try {
 			for (item in ConfigureMapMenu(activity.app).createListAdapter(activity).items) {
@@ -126,5 +127,6 @@ object SettingsSearch {
 		} catch (e: Exception) {
 			log.error("Settings search: cannot read map appearance", e)
 		}
+		return items
 	}
 }

@@ -29,6 +29,7 @@ import net.osmand.plus.helpers.AndroidUiHelper
 import net.osmand.plus.settings.enums.ThemeUsageContext
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.ColorUtilities
+import kotlin.concurrent.thread
 
 /** Full-screen search over every setting. Shown from the main settings page, which opens the chosen result. */
 class SettingsSearchDialog : DialogFragment() {
@@ -40,7 +41,7 @@ class SettingsSearchDialog : DialogFragment() {
 	override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
 		night = app.daynightHelper.isNightMode(ThemeUsageContext.APP)
 		val context = requireContext()
-		val index = SettingsSearch.index(requireActivity() as MapActivity, app.settings.applicationMode)
+		var index: List<SettingsSearchItem> = emptyList()
 		val secondary = ColorUtilities.getSecondaryTextColor(context, night)
 		val adapter = ResultsAdapter()
 		val empty = TextView(context).apply {
@@ -60,10 +61,23 @@ class SettingsSearchDialog : DialogFragment() {
 			setTextColor(ColorUtilities.getPrimaryTextColor(context, night))
 			setHintTextColor(secondary)
 			setPaddingRelative(dp(8), 0, 0, 0)
-			addTextChangedListener { text ->
-				results = SettingsSearch.find(index, text?.toString() ?: "")
-				empty.visibility = if (results.isEmpty() && !text.isNullOrBlank()) View.VISIBLE else View.GONE
-				adapter.notifyDataSetChanged()
+		}
+		fun refresh() {
+			val query = input.text.toString()
+			results = SettingsSearch.find(index, query)
+			empty.visibility = if (index.isNotEmpty() && results.isEmpty() && query.isNotBlank()) View.VISIBLE else View.GONE
+			adapter.notifyDataSetChanged()
+		}
+		input.addTextChangedListener { refresh() }
+		val mapActivity = requireActivity() as MapActivity
+		val application = app
+		thread(name = "settings-search") {
+			val found = SettingsSearch.index(application, context, application.settings.applicationMode)
+			input.post {
+				if (isAdded) {
+					index = found + SettingsSearch.mapAppearance(mapActivity)
+					refresh()
+				}
 			}
 		}
 		val field = LinearLayout(context).apply {

@@ -66,7 +66,11 @@ object SettingsCards {
 		when (kind(adapter.getItem(position))) {
 			Kind.GAP -> view.alpha = 0f
 			Kind.HEADER -> view.setBackgroundColor(Color.TRANSPARENT)
-			Kind.LINE -> view.alpha = if (top || bottom) 0f else 1f
+			Kind.LINE -> {
+				view.alpha = if (top || bottom) 0f else 1f
+				// An inset line would let the page show through beside it
+				(view.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.marginStart = 0
+			}
 			Kind.ROW -> {
 				if (view.background == null) {
 					view.setBackgroundColor(ColorUtilities.getListBgColor(context, nightMode))
