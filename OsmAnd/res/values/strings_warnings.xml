@@ -36,7 +36,7 @@
 	<string name="beep_high_hint">Over the limit by more than your allowed amount</string>
 	<string name="beep_stop">Stop sign beep</string>
 	<string name="beep_stop_hint">Before a stop sign</string>
-	<string name="beep_volume_hint">Part of your phone’s navigation volume. Tap Play to hear it.</string>
+	<string name="beep_volume_hint">100% is normal, 200% is the loudest. It also follows your phone’s volume. Tap Play to hear it.</string>
 	<string name="beep_play">Play</string>
 	<string name="beep_repeat">Repeat speed beeps</string>
 	<string name="beep_repeat_hint">How often the beep repeats while you are too fast.</string>

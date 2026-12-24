@@ -77,7 +77,7 @@ internal class DrivingTones(private val context: Context) {
 	}
 
 	private fun play(tone: DrivingTone, priority: Int) {
-		val volume = tone.volume(settings).get().coerceIn(0, 100) / 100f
+		val volume = DrivingTone.gain(tone.volume(settings).get())
 		pool.play(sound(tone), volume, volume, priority, 0, 1f)
 	}
 

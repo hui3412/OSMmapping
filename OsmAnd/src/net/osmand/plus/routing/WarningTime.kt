@@ -38,9 +38,16 @@ enum class DrivingTone(val key: String, @StringRes val title: Int, @StringRes va
 
 	fun enabled(settings: OsmandSettings): CommonPreference<Boolean> = settings.getBeepEnabledPreference(this)
 
-	/** Percent of the phone's current volume. */
+	/** Percent, from 0 to [MAX_VOLUME]. */
 	fun volume(settings: OsmandSettings): CommonPreference<Int> = settings.getBeepVolumePreference(this)
 
 	/** See [BeepSounds]. */
 	fun soundChoice(settings: OsmandSettings): CommonPreference<String> = settings.getBeepSoundPreference(this)
+
+	companion object {
+		const val MAX_VOLUME = 200
+
+		/** Android can only make sounds quieter, so the files in res/raw are twice as loud as they are at 100%. */
+		fun gain(percent: Int) = percent.coerceIn(0, MAX_VOLUME) / MAX_VOLUME.toFloat()
+	}
 }

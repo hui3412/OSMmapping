@@ -121,7 +121,7 @@ class WarningDetails(private val fragment: BaseSettingsFragment) {
 
 	private fun editVolume(tone: DrivingTone, mode: ApplicationMode) {
 		val volume = tone.volume(settings)
-		slider(tone.title, text(R.string.beep_volume_hint), 5..100, volume.getModeValue(mode), ::percent,
+		slider(tone.title, text(R.string.beep_volume_hint), 0..DrivingTone.MAX_VOLUME, volume.getModeValue(mode), ::percent,
 			R.string.beep_play, false, { play(tone, it, choice(tone, tone.soundChoice(settings).getModeValue(mode))) }) {
 			volume.setModeValue(mode, it)
 			refresh()
@@ -209,7 +209,7 @@ class WarningDetails(private val fragment: BaseSettingsFragment) {
 		val chosen = if (choice.file != null) MediaPlayer.create(context, Uri.fromFile(choice.file), null, attributes, session)
 			else MediaPlayer.create(context, choice.sound, attributes, session)
 		player = (chosen ?: MediaPlayer.create(context, tone.sound, attributes, session))?.apply {
-			setVolume(percent / 100f, percent / 100f)
+			setVolume(DrivingTone.gain(percent), DrivingTone.gain(percent))
 			start()
 		}
 	}
