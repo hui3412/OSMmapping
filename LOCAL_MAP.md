@@ -79,6 +79,19 @@ APK on the phone, downloads only the pieces that changed and puts the new APK to
 its data. The public address is `https://hui3412.github.io/OSMmapping/`. Use a new version number every time. Never
 publish a build signed with another key: the page would refuse everyone's old file.
 
+## How much to test
+
+The owner wants speed. Read the code carefully, compile (about 2 minutes), and use the emulator only for larger changes,
+opening just the screens that changed. The owner does the final test on a phone. Say plainly what was not tested.
+
+## Checking on an emulator without KVM (cloud machines)
+
+It works but is slow: Android 11 `google_apis` x86_64 image (it runs ARM apps), started with
+`ANDROID_I_WANT_MY_TCG=yes emulator -accel off -gpu swiftshader_indirect`. Do not build at the same time, or Android's
+watchdog restarts the system. Install a copy without `assets/kokoro-multi-lang-v1_1` and the sherpa/onnx libraries, signed
+with the debug key. Run `am set-debug-app --persistent com.localmap.navigation` so slow screens are not killed. The
+map engine needs about 5 minutes to start.
+
 ## Signing key: never commit it
 
 Android only installs an update signed with the same key. The key is **not** in this repository, which is public.
