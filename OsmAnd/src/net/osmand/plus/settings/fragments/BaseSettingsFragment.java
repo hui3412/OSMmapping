@@ -170,8 +170,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 		InsetsUtils.processInsets(this, view, null);
 		String scrollKey = savedInstanceState == null && getArguments() != null ? getArguments().getString(SCROLL_TO_KEY) : null;
 		if (scrollKey != null && findPreference(scrollKey) != null) {
-			settingsDetails.reveal(requirePreference(scrollKey));
-			scrollToPreference(scrollKey);
+			revealPreference(scrollKey);
 			getArguments().remove(SCROLL_TO_KEY);
 		}
 	}
@@ -752,6 +751,15 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 	@ColorInt
 	protected int getDisabledTextColor() {
 		return ColorUtilities.getSecondaryTextColor(app, isNightMode());
+	}
+
+	/** Scrolls to a row, opening the details it is in. */
+	protected void revealPreference(@NonNull String key) {
+		Preference preference = findPreference(key);
+		if (preference != null) {
+			settingsDetails.reveal(preference);
+			scrollToPreference(key);
+		}
 	}
 
 	protected void registerPreference(@Nullable Preference preference) {

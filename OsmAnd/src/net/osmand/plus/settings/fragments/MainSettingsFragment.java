@@ -79,6 +79,8 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		availableAppModes = new LinkedHashSet<>(ApplicationMode.values(app));
 		tile("main_routes", R.drawable.ic_action_gdirections_dark, R.color.settings_tile_blue);
 		tile("main_voice", R.drawable.ic_action_volume_up, R.color.settings_tile_red);
+		tile(settings.AUTO_DRIVING.getId(), R.drawable.ic_action_car_dark, R.color.settings_tile_blue);
+		AutoDrivingSettings.setup(this);
 		tile("main_travel", R.drawable.ic_action_bus_dark, R.color.settings_tile_indigo);
 		tile("main_modes", R.drawable.ic_action_mixed_transport, R.color.settings_tile_orange);
 		tile("main_live", R.drawable.ic_action_map_update, R.color.settings_tile_green);
@@ -202,7 +204,7 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 			case WIDGETS -> openPage("main_buttons");
 			case SCREEN -> {
 				if (item.getScreen() == SettingsScreenType.MAIN_SETTINGS && key != null) {
-					scrollToPreference(key);
+					revealPreference(key);
 					Preference preference = findPreference(key);
 					if (preference != null && !(preference instanceof TwoStatePreference)) {
 						preference.performClick();
@@ -220,6 +222,9 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		MapActivity activity = getMapActivity();
 		if (activity == null || prefId == null) {
 			return false;
+		}
+		if (AutoDrivingSettings.click(this, prefId)) {
+			return true;
 		}
 		ApplicationMode mode = settings.getApplicationMode();
 		FragmentManager manager = activity.getSupportFragmentManager();

@@ -29,6 +29,7 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.poi.PoiUIFilter;
 import net.osmand.plus.routing.AlarmInfo;
 import net.osmand.plus.routing.AlarmInfoType;
+import net.osmand.plus.routing.AutoDrivingMode;
 import net.osmand.plus.routing.DrivingStopSigns;
 import net.osmand.plus.routing.RouteCalculationResult;
 import net.osmand.plus.routing.RouteDirectionInfo;
@@ -84,6 +85,7 @@ public class WaypointHelper {
 	private final ConcurrentHashMap<AlarmInfoType, Long> lastAnnouncedAlarmsTime = new ConcurrentHashMap<>();
 	private TIntArrayList pointsProgress = new TIntArrayList();
 	private RouteCalculationResult route;
+	private final AutoDrivingMode autoDrivingMode;
 	private final DrivingStopSigns drivingStopSigns = new DrivingStopSigns();
 
 	private ApplicationMode appMode;
@@ -96,6 +98,7 @@ public class WaypointHelper {
 		app = application;
 		settings = app.getSettings();
 		appMode = settings.getApplicationMode();
+		autoDrivingMode = new AutoDrivingMode(app);
 		registerPreferenceListeners();
 	}
 
@@ -123,6 +126,7 @@ public class WaypointHelper {
 
 	public void locationChanged(Location location) {
 		announceVisibleLocations();
+		autoDrivingMode.update(location);
 		announceDrivingAlerts(location);
 	}
 

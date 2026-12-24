@@ -1326,6 +1326,13 @@ public class OsmandSettings {
 	public final OsmandPreference<Float> ARRIVAL_DISTANCE_FACTOR =
 			new FloatPreference(this, "arrival_distance_factor", 1f).makeProfile();
 
+	public final CommonPreference<Boolean> AUTO_DRIVING = new BooleanPreference(this, "auto_driving", true).makeGlobal().makeShared();
+	public final CommonPreference<Integer> AUTO_DRIVING_SPEED = new IntPreference(this, "auto_driving_speed", 20).makeGlobal().makeShared();
+	public final CommonPreference<Integer> AUTO_DRIVING_SECONDS = new IntPreference(this, "auto_driving_seconds", 8).makeGlobal().makeShared();
+	public final CommonPreference<Integer> AUTO_DRIVING_RETURN_MIN = new IntPreference(this, "auto_driving_return", 10).makeGlobal().makeShared();
+	/** True while driving mode was turned on automatically. */
+	public final CommonPreference<Boolean> AUTO_DRIVING_ACTIVE = new BooleanPreference(this, "auto_driving_active", false).makeGlobal();
+
 	/** Seconds between beeps while driving over the speed limit. */
 	public final CommonPreference<Integer> SPEED_BEEP_REPEAT = new IntPreference(this, "speed_beep_repeat", 2).makeProfile().cache();
 

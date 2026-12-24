@@ -41,4 +41,16 @@
 	<string name="beep_repeat">Repeat speed beeps</string>
 	<string name="beep_repeat_hint">How often the beep repeats while you are too fast.</string>
 	<string name="beep_repeat_value">Every %1$d sec</string>
+	<string name="auto_driving">Automatic driving mode</string>
+	<string name="auto_driving_descr">Switches from Browse map to Driving when you go fast on a road, so beeps and warnings work</string>
+	<string name="auto_driving_details">When it switches</string>
+	<string name="auto_driving_speed">Speed</string>
+	<string name="auto_driving_speed_hint">Switch above this speed. Set it higher if you ride an e-bike in Browse map.</string>
+	<string name="auto_driving_seconds">For how long</string>
+	<string name="auto_driving_seconds_hint">How long you must be going that fast.</string>
+	<string name="auto_driving_return">Back to Browse map</string>
+	<string name="auto_driving_return_hint">After you have been stopped or slow for this long.</string>
+	<string name="auto_driving_never">Never</string>
+	<string name="auto_driving_on">Driving mode on</string>
+	<string name="auto_driving_off">Back to Browse map</string>
 </resources>

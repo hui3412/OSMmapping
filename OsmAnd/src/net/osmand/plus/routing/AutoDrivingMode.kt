@@ -1,0 +1,97 @@
+package net.osmand.plus.routing
+
+import android.os.SystemClock
+import net.osmand.Location
+import net.osmand.binary.RouteDataObject
+import net.osmand.plus.OsmandApplication
+import net.osmand.plus.R
+import net.osmand.plus.settings.backend.ApplicationMode
+
+/**
+ * Switches from "Browse map" to "Driving" when the phone moves at driving speed along a road, so that speed limit and
+ * stop sign warnings work without choosing a profile. Goes back after a longer stop, but only if it switched itself.
+ */
+internal class AutoDrivingMode(private val app: OsmandApplication) {
+
+	private val settings = app.settings
+	private val decision = AutoDrivingDecision()
+
+	fun update(location: Location?) {
+		if (location == null || !settings.AUTO_DRIVING.get()) return
+		val routing = app.routingHelper
+		if (routing.isFollowingMode || routing.isRoutePlanningMode || routing.isRouteCalculated) return
+		val mode = settings.applicationMode
+		val browsing = mode == ApplicationMode.DEFAULT
+		val switched = settings.AUTO_DRIVING_ACTIVE.get()
+		if (switched && mode != ApplicationMode.CAR) {
+			// Changed by hand on the way: leave it alone until the trip is over
+			settings.AUTO_DRIVING_ACTIVE.set(false)
+			decision.declined()
+		}
+		if (!browsing && !switched) return
+		val fast = location.hasSpeed() && location.speed * 3.6f > settings.AUTO_DRIVING_SPEED.get()
+		val onRoad = fast && browsing && isCarRoad(app.locationProvider.getLastKnownRouteSegment(location))
+		when (decision.next(SystemClock.elapsedRealtime(), browsing, fast, onRoad,
+			settings.AUTO_DRIVING_SECONDS.get() * 1000L, settings.AUTO_DRIVING_RETURN_MIN.get() * 60_000L)) {
+			AutoDrivingDecision.Change.DRIVE -> if (ApplicationMode.CAR in ApplicationMode.values(app)) {
+				switch(ApplicationMode.CAR, true, R.string.auto_driving_on)
+			}
+			AutoDrivingDecision.Change.BROWSE -> switch(ApplicationMode.DEFAULT, false, R.string.auto_driving_off)
+			null -> Unit
+		}
+	}
+
+	private fun switch(mode: ApplicationMode, active: Boolean, message: Int) = app.runInUIThread {
+		settings.AUTO_DRIVING_ACTIVE.set(active)
+		settings.setApplicationMode(mode)
+		app.showShortToastMessage(message)
+	}
+
+	private fun isCarRoad(road: RouteDataObject?): Boolean {
+		val type = road?.highway ?: return false
+		return type.removeSuffix("_link") in carRoads
+	}
+
+	private companion object {
+		val carRoads = setOf("motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential",
+			"living_street", "service", "road")
+	}
+}
+
+/** The timing rules, apart from the app so they can be tested. */
+internal class AutoDrivingDecision {
+	enum class Change { DRIVE, BROWSE }
+
+	private var fastSince = 0L
+	private var lastFast = 0L
+	private var waitForStop = false
+
+	fun declined() {
+		waitForStop = true
+		fastSince = 0L
+	}
+
+	fun next(now: Long, browsing: Boolean, fast: Boolean, onRoad: Boolean, needed: Long, stopTime: Long): Change? {
+		if (lastFast == 0L) lastFast = now
+		if (fast) lastFast = now
+		if (now - lastFast > TRIP_OVER) waitForStop = false
+		if (!browsing) {
+			fastSince = 0L
+			// A stop time of 0 means: stay in driving mode
+			return if (stopTime > 0 && now - lastFast >= stopTime) Change.BROWSE.also { lastFast = now } else null
+		}
+		if (!fast || !onRoad || waitForStop) {
+			// One slow or lost reading should not start the count again
+			if (now - lastFast > 5000 || waitForStop) fastSince = 0L
+			return null
+		}
+		if (fastSince == 0L) fastSince = now
+		if (now - fastSince < needed) return null
+		fastSince = 0L
+		return Change.DRIVE
+	}
+
+	private companion object {
+		const val TRIP_OVER = 180_000L
+	}
+}

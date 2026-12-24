@@ -56,6 +56,36 @@
 		android:summary="@string/travel_modes_descr"
 		android:title="@string/travel_modes" />
 
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="auto_driving"
+		android:layout="@layout/preference_switch_row"
+		android:summary="@string/auto_driving_descr"
+		android:title="@string/auto_driving" />
+
+	<Preference
+		android:key="details_auto_driving"
+		android:layout="@layout/preference_details_row"
+		android:persistent="false"
+		android:title="@string/auto_driving_details" />
+
+	<Preference
+		android:key="auto_driving_speed"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/auto_driving_speed" />
+
+	<Preference
+		android:key="auto_driving_seconds"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/auto_driving_seconds" />
+
+	<Preference
+		android:key="auto_driving_return"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/auto_driving_return" />
+
 	<Preference
 		android:layout="@layout/list_item_divider"
 		android:selectable="false" />
