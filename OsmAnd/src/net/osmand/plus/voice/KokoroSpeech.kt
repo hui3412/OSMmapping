@@ -17,6 +17,9 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
+import kotlin.math.sign
+import kotlin.math.tanh
 
 internal class KokoroSpeech(private val assets: AssetManager) {
 	private val log = PlatformUtil.getLog(KokoroSpeech::class.java)
@@ -56,7 +59,7 @@ internal class KokoroSpeech(private val assets: AssetManager) {
 		}
 	}
 
-	fun enqueue(text: String, speed: Float, usage: Int, delayMs: Int, onDone: Runnable) {
+	fun enqueue(text: String, speed: Float, usage: Int, delayMs: Int, volume: Int, onDone: Runnable) {
 		val request = generation.get()
 		val ready = executor.submit<Clip?> {
 			if (isCurrent(request)) render(text, speed, request) else null
@@ -64,7 +67,7 @@ internal class KokoroSpeech(private val assets: AssetManager) {
 		playback.execute {
 			try {
 				val clip = ready.get()
-				if (clip != null && isCurrent(request)) play(clip, usage, delayMs, request)
+				if (clip != null && isCurrent(request)) play(clip, usage, delayMs, volume, request)
 			} catch (error: Exception) {
 				log.error("Kokoro navigation speech failed", error)
 			} finally {
@@ -93,6 +96,21 @@ internal class KokoroSpeech(private val assets: AssetManager) {
 	private fun isCurrent(request: Int): Boolean =
 		generation.get() == request && AudioFocusHelperImpl.playbackAuthorized
 
+	/** Android itself can only make sounds quieter. Loud parts are rounded off, because cutting them crackles. */
+	private fun louder(samples: FloatArray, volume: Int): FloatArray {
+		if (volume == 100) return samples
+		val gain = volume.coerceIn(0, 200) / 100f
+		return FloatArray(samples.size) {
+			val value = samples[it] * gain
+			val size = abs(value)
+			if (gain <= 1 || size <= KNEE) value else (KNEE + (1 - KNEE) * tanh((size - KNEE) / (1 - KNEE))) * sign(value)
+		}
+	}
+
+	private companion object {
+		const val KNEE = 0.7f
+	}
+
 	private fun createEngine(): OfflineTts {
 		val directory = "kokoro-multi-lang-v1_1"
 		val kokoro = OfflineTtsKokoroModelConfig(
@@ -105,8 +123,8 @@ internal class KokoroSpeech(private val assets: AssetManager) {
 		return OfflineTts(assets, OfflineTtsConfig(model = OfflineTtsModelConfig(kokoro = kokoro, numThreads = 2)))
 	}
 
-	private fun play(audio: Clip, usage: Int, delayMs: Int, request: Int) {
-		val samples = audio.samples
+	private fun play(audio: Clip, usage: Int, delayMs: Int, volume: Int, request: Int) {
+		val samples = louder(audio.samples, volume)
 		if (samples.isEmpty() || !isCurrent(request)) return
 
 		val sampleRate = audio.sampleRate

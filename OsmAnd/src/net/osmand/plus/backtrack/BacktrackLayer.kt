@@ -31,8 +31,9 @@ class BacktrackLayer(context: Context) : OsmandMapLayer(context), IContextMenuPr
 
 	private val helper by lazy { BacktrackHelper.get(application) }
 	private val edge = round(0xE6FFFFFF.toInt())
-	private val recent = round(BLUE)
-	private val old = round(0xFF8E8E93.toInt())
+	private val recent = round(0xFFFF3B30.toInt())
+	private val old = round(0xFFFF9B95.toInt())
+	private val parking = round(BLUE)
 	private val parkingIcon by lazy {
 		AppCompatResources.getDrawable(context, R.drawable.ic_action_parking_dark)?.mutate()?.apply { setTint(Color.WHITE) }
 	}
@@ -65,33 +66,33 @@ class BacktrackLayer(context: Context) : OsmandMapLayer(context), IContextMenuPr
 		val dayAgo = System.currentTimeMillis() - DateUtils.DAY_IN_MILLIS
 		val bounds = tileBox.latLonBounds
 		val points = FloatArray(shown.dots.size * 2)
-		var blue = 0
+		var front = 0
 		var end = points.size
-		// Blue for the last day from the front of the list, grey for older ones from the back
+		// Red for the last day from the front of the list, light red for older ones from the back
 		for (dot in shown.dots) {
 			if (dot.lat > bounds.top || dot.lat < bounds.bottom || dot.lon < bounds.left || dot.lon > bounds.right) continue
 			val point = NativeUtilities.getElevatedPixelFromLatLon(renderer, tileBox, dot.lat, dot.lon)
 			if (oneDay || dot.time >= dayAgo) {
-				points[blue++] = point.x
-				points[blue++] = point.y
+				points[front++] = point.x
+				points[front++] = point.y
 			} else {
 				points[--end] = point.y
 				points[--end] = point.x
 			}
 		}
-		val size = AndroidUtils.dpToPxF(context, 8f)
+		val size = AndroidUtils.dpToPxF(context, 5f)
 		edge.strokeWidth = size * 1.4f
 		recent.strokeWidth = size
 		old.strokeWidth = size
 		canvas.drawPoints(points, end, points.size - end, edge)
-		canvas.drawPoints(points, 0, blue, edge)
+		canvas.drawPoints(points, 0, front, edge)
 		canvas.drawPoints(points, end, points.size - end, old)
-		canvas.drawPoints(points, 0, blue, recent)
+		canvas.drawPoints(points, 0, front, recent)
 		// The places where the user stayed that day are larger
 		for (stay in shown.stays) {
 			val point = NativeUtilities.getElevatedPixelFromLatLon(renderer, tileBox, stay.lat, stay.lon)
-			canvas.drawCircle(point.x, point.y, size * 1.4f, edge)
-			canvas.drawCircle(point.x, point.y, size * 1.1f, recent)
+			canvas.drawCircle(point.x, point.y, size * 1.5f, edge)
+			canvas.drawCircle(point.x, point.y, size * 1.2f, recent)
 		}
 	}
 
@@ -99,7 +100,7 @@ class BacktrackLayer(context: Context) : OsmandMapLayer(context), IContextMenuPr
 		val point = NativeUtilities.getElevatedPixelFromLatLon(renderer, tileBox, car.lat, car.lon)
 		val radius = AndroidUtils.dpToPxF(context, 14f)
 		canvas.drawCircle(point.x, point.y, radius * 1.15f, edge)
-		canvas.drawCircle(point.x, point.y, radius, recent)
+		canvas.drawCircle(point.x, point.y, radius, parking)
 		parkingIcon?.let {
 			val half = (radius * 0.68f).toInt()
 			it.setBounds(point.x.toInt() - half, point.y.toInt() - half, point.x.toInt() + half, point.y.toInt() + half)

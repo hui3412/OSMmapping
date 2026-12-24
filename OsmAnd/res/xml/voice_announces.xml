@@ -11,6 +11,12 @@
 		android:title="@string/kokoro_voice_announces_info"
 		tools:icon="@drawable/ic_action_info_dark" />
 
+	<Preference
+		android:key="voice_volume"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/voice_volume" />
+
 	<SwitchPreferenceCompat
 		android:key="driving_tones"
 		android:layout="@layout/preference_switch"

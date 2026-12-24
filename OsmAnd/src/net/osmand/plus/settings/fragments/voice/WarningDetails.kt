@@ -19,6 +19,7 @@ import net.osmand.plus.routing.WarningTime
 import net.osmand.plus.routing.data.AnnounceTimeDistances
 import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.settings.fragments.BaseSettingsFragment
+import net.osmand.plus.voice.JsTtsCommandPlayer
 import net.osmand.plus.utils.OsmAndFormatter
 
 /** The detailed rows of the voice page: the time of each warning, and each beep's switch, volume and sound. */
@@ -52,6 +53,7 @@ class WarningDetails(private val fragment: BaseSettingsFragment) {
 				else -> text(R.string.warning_auto, describe(distances.getSeconds(warning), distances))
 			}
 		}
+		row(settings.VOICE_VOLUME.id)?.summary = percent(settings.VOICE_VOLUME.getModeValue(mode))
 		for (tone in DrivingTone.entries) {
 			row("beep_volume_" + tone.key)?.summary = percent(tone.volume(settings).getModeValue(mode))
 			row("beep_sound_" + tone.key)?.summary = BeepSounds.name(app, choice(tone, tone.soundChoice(settings).getModeValue(mode)))
@@ -89,6 +91,17 @@ class WarningDetails(private val fragment: BaseSettingsFragment) {
 			slider(R.string.beep_repeat, text(R.string.beep_repeat_hint), 1..30,
 				settings.SPEED_BEEP_REPEAT.getModeValue(mode), ::every) {
 				settings.SPEED_BEEP_REPEAT.setModeValue(mode, it)
+				refresh()
+			}
+			return true
+		}
+		if (key == settings.VOICE_VOLUME.id) {
+			val mode = mode
+			slider(R.string.voice_volume, text(R.string.beep_volume_hint), 0..200, settings.VOICE_VOLUME.getModeValue(mode),
+				::percent, R.string.beep_play, false, {
+					(app.routingHelper.voiceRouter.player as? JsTtsCommandPlayer)?.playSample(text(R.string.voice_volume_sample), it)
+				}) {
+				settings.VOICE_VOLUME.setModeValue(mode, it)
 				refresh()
 			}
 			return true

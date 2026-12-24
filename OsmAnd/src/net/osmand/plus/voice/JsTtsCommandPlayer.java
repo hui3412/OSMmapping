@@ -70,6 +70,20 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 			return commands;
 		}
 		sendAlertToPebble(text);
+		say(text, settings.VOICE_VOLUME.getModeValue(app.getRoutingHelper().getAppMode()));
+		if (settings.DISPLAY_TTS_UTTERANCE.get()) {
+			app.showToastMessage(text);
+		}
+		return commands;
+	}
+
+	/** Lets the user hear a volume, in percent, before saving it. */
+	public synchronized void playSample(@NonNull String text, int volume) {
+		stop();
+		say(text, volume);
+	}
+
+	private void say(@NonNull String text, int volume) {
 		if (!closed && !voiceRouter.isMute()) {
 			boolean first = queued == 0;
 			if (first) {
@@ -83,15 +97,11 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 				float speed = app.accessibilityEnabled() ? settings.SPEECH_RATE.get() : 1f;
 				int request = generation;
 				queued++;
-				speech.enqueue(text, speed, usage, delay, () -> onSpeechDone(request));
+				speech.enqueue(text, speed, usage, delay, volume, () -> onSpeechDone(request));
 			} else if (first) {
 				abandonAudioFocus();
 			}
 		}
-		if (settings.DISPLAY_TTS_UTTERANCE.get()) {
-			app.showToastMessage(text);
-		}
-		return commands;
 	}
 
 	public synchronized void prepare(@NonNull CommandBuilder builder) {

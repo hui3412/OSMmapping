@@ -1352,6 +1352,9 @@ public class OsmandSettings {
 	/** Seconds between beeps while driving over the speed limit. */
 	public final CommonPreference<Integer> SPEED_BEEP_REPEAT = new IntPreference(this, "speed_beep_repeat", 2).makeProfile().cache();
 
+	/** Percent, 0 to 200. */
+	public final CommonPreference<Integer> VOICE_VOLUME = new IntPreference(this, "voice_volume", 100).makeProfile().cache();
+
 	private final Map<WarningTime, CommonPreference<Integer>> warningTimes = new EnumMap<>(WarningTime.class);
 	private final Map<DrivingTone, CommonPreference<Boolean>> beepEnabled = new EnumMap<>(DrivingTone.class);
 	private final Map<DrivingTone, CommonPreference<Integer>> beepVolume = new EnumMap<>(DrivingTone.class);

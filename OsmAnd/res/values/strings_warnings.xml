@@ -8,6 +8,8 @@
 	<string name="details_controls">More controls and sensors</string>
 	<string name="details_privacy">More privacy and network options</string>
 	<string name="beeps_details">Each beep, its volume and sound</string>
+	<string name="voice_volume">Voice volume</string>
+	<string name="voice_volume_sample">In 200 metres, turn right</string>
 	<string name="beep_volume_low">Low beep volume</string>
 	<string name="beep_volume_high">High beep volume</string>
 	<string name="beep_volume_stop">Stop sign beep volume</string>
