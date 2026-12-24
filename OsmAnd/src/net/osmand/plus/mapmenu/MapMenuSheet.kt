@@ -115,7 +115,7 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 		addSearch(activity)
 		addPlaces(activity)
 		if (adapter.getItemById(DRAWER_SWITCH_PROFILE_ID) != null) addProfiles(activity, scroll)
-		addQuickSettings(activity, scroll, adapter.getItemById(DRAWER_CONFIGURE_PROFILE_ID) != null)
+		addQuickSettings(activity, scroll)
 		addItems(adapter.visibleItems, scroll)
 	}
 
@@ -217,7 +217,7 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 		row.addView(chip(getString(R.string.shared_string_manage), R.drawable.ic_action_edit_dark, false,
 			ColorUtilities.getActiveColor(requireContext(), night)) {
 			dismiss()
-			BaseSettingsFragment.showInstance(activity, SettingsScreenType.MAIN_SETTINGS)
+			BaseSettingsFragment.showInstance(activity, SettingsScreenType.MODES)
 		}, chipParams())
 		val strip = HorizontalScrollView(requireContext()).apply {
 			isHorizontalScrollBarEnabled = false
@@ -228,7 +228,7 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
 	}
 
-	private fun addQuickSettings(activity: MapActivity, scroll: NestedScrollView, showProfileSettings: Boolean) {
+	private fun addQuickSettings(activity: MapActivity, scroll: NestedScrollView) {
 		val row = LinearLayout(requireContext()).apply { setPadding(dp(16), 0, dp(8), 0) }
 		val active = ColorUtilities.getActiveColor(requireContext(), night)
 		val voice = !settings.VOICE_MUTE.get()
@@ -242,11 +242,6 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			settings.DAYNIGHT_MODE.set(if (darkMap) DayNightMode.DAY else DayNightMode.NIGHT)
 			activity.refreshMapComplete()
 			render(scroll)
-		}, chipParams())
-		if (showProfileSettings) row.addView(chip(getString(R.string.map_menu_profile_settings), R.drawable.ic_action_settings, false, active) {
-			dismiss()
-			activity.fragmentsHelper.dismissSettingsScreens()
-			BaseSettingsFragment.showInstance(activity, SettingsScreenType.CONFIGURE_PROFILE, settings.applicationMode)
 		}, chipParams())
 		content.addView(HorizontalScrollView(requireContext()).apply {
 			isHorizontalScrollBarEnabled = false
@@ -458,10 +453,10 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 		/** Shown at the top of the sheet, on the Extras page or in Settings instead. */
 		private val elsewhereIds = setOf(DRAWER_SWITCH_PROFILE_ID, DRAWER_CONFIGURE_PROFILE_ID, DRAWER_DIVIDER_ID,
 			DRAWER_SEARCH_ID, DRAWER_SALE_ID, DRAWER_BACKUP_RESTORE_ID, DRAWER_LIVE_UPDATES_ID, DRAWER_TRAVEL_GUIDES_ID,
-			DRAWER_PLUGINS_ID, DRAWER_HELP_ID, DRAWER_OSMAND_VERSION_ID)
+			DRAWER_PLUGINS_ID, DRAWER_HELP_ID, DRAWER_OSMAND_VERSION_ID, DRAWER_CONFIGURE_MAP_ID, DRAWER_CONFIGURE_SCREEN_ID,
+			AdditionalFeatures.ID)
 
-		private val setupIds = setOf(DRAWER_CONFIGURE_MAP_ID, DRAWER_CONFIGURE_SCREEN_ID, DRAWER_DOWNLOAD_MAPS_ID,
-			AdditionalFeatures.ID, DRAWER_SETTINGS_ID)
+		private val setupIds = setOf(DRAWER_DOWNLOAD_MAPS_ID, DRAWER_SETTINGS_ID)
 
 		/** OsmAnd's own entries; anything not listed comes from a plugin or another app and goes to Extras. */
 		private val tiles = mapOf(
@@ -469,10 +464,7 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			DRAWER_DIRECTIONS_ID to R.color.settings_tile_blue,
 			DRAWER_TRIP_RECORDING_ID to R.color.settings_tile_red,
 			DRAWER_MEASURE_DISTANCE_ID to R.color.settings_tile_green,
-			DRAWER_CONFIGURE_MAP_ID to R.color.settings_tile_green,
-			DRAWER_CONFIGURE_SCREEN_ID to R.color.settings_tile_indigo,
 			DRAWER_DOWNLOAD_MAPS_ID to R.color.settings_tile_teal,
-			AdditionalFeatures.ID to R.color.settings_tile_red,
 			DRAWER_SETTINGS_ID to R.color.settings_tile_gray)
 
 		@JvmStatic

@@ -29,7 +29,6 @@
 	<string name="map_menu_transit">Transit</string>
 	<string name="map_menu_voice">Voice</string>
 	<string name="map_menu_dark_map">Dark map</string>
-	<string name="map_menu_profile_settings">Profile settings</string>
 	<string name="map_search_panel">Search bar on the map</string>
 	<string name="map_search_panel_descr">Search, directions and the menu in one card. Turn off to use separate buttons.</string>
 	<string name="settings_group_navigation">Navigation</string>
@@ -51,13 +50,18 @@
 	<string name="settings_plugins_descr">Weather, star map, nautical, ski, sensors and more</string>
 	<string name="settings_menu_items">Menu items</string>
 	<string name="settings_menu_items_descr">Reorder or hide items in the menus</string>
-	<string name="settings_voice">Voice and driving alerts</string>
+	<string name="settings_voice">Sounds and warnings</string>
 	<string name="details_travel_about">About times and estimates</string>
 	<string name="travel_about_transit">Published timetables, without live delays</string>
 	<string name="travel_about_transit_descr">STM until Mar 21, 2027 · REM until Dec 31, 2026 · exo trains until Jan 3, 2027. After that a typical week is repeated and marked ≈, which can miss holidays and closures. Times are Montréal time.</string>
 	<string name="travel_about_mixed">How mixed trips are chosen</string>
 	<string name="travel_about_mixed_descr">Top picks balance total time and vehicle time. Alternatives include shorter rides and rides up to 25 min. Bike 16 km/h, car 30 km/h; e-bike uses your speed. Allow time for pickup or parking.</string>
-	<string name="settings_travel">Transit, mixed and e-bike</string>
+	<string name="settings_modes">Travel modes</string>
+	<string name="settings_modes_all">All modes</string>
+	<string name="settings_auto">Automatic</string>
+	<string name="settings_backup">Backup</string>
+	<string name="travel_modes_icons">Icons on the route screen</string>
+	<string name="settings_travel">Transit and e-bike</string>
 	<string name="settings_travel_descr">Timetables, transfers, walking and e-bike speed</string>
 	<string name="travel_open_transit">Plan a transit trip</string>
 	<string name="travel_open_mixed">Plan a mixed trip</string>
@@ -1632,7 +1636,7 @@ You will be able to pair this scanner again at any time.</string>
     <string name="save_as_smart_folder">Save as smart folder</string>
     <string name="shared_string_show_icon">Show icon</string>
     <string name="weather_online">Weather online</string>
-    <string name="maps_and_resources">Maps &amp; Resources</string>
+    <string name="maps_and_resources">Offline maps</string>
     <string name="shared_string_created">Created</string>
     <string name="sort_size_ascending">Small size first</string>
     <string name="sort_size_descending">Large size first</string>
@@ -3694,7 +3698,7 @@ You need to activate the sensor so OsmAnd can find it.</string>
     <string name="screen_alerts_descr">Alerts shown bottom left during navigation.</string>
     <string name="reset_to_default">Reset to default</string>
     <string name="osmand_settings_descr">Effective for the entire app</string>
-    <string name="osmand_settings">OsmAnd settings</string>
+    <string name="osmand_settings">General</string>
     <string name="copy_from_other_profile">Copy from another profile</string>
     <string name="turn_screen_on">Turn screen on</string>
     <string name="map_during_navigation_info">Map during navigation</string>
@@ -4792,8 +4796,8 @@ You need to activate the sensor so OsmAnd can find it.</string>
     <string name="simulate_your_location">Simulate your position</string>
     <string name="drawer">Flat list</string>
     <string name="short_location_on_map">Lat %1$s\nLon %2$s</string>
-    <string name="routing_settings_2">Navigation settings</string>
-    <string name="general_settings_2">General settings</string>
+    <string name="routing_settings_2">Routes</string>
+    <string name="general_settings_2">Display and units</string>
     <string name="shared_string_ellipsis">…</string>
     <string name="shared_string_ok">OK</string>
     <string name="shared_string_cancel">Cancel</string>

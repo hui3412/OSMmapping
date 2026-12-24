@@ -538,7 +538,8 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 							BaseSettingsFragment.this, false, getSelectedAppMode(), false);
 				}
 			});
-			switchProfile.setVisibility(View.GONE);
+			// Pages whose settings belong to one travel mode show it here; tap to change another mode
+			switchProfile.setVisibility(isProfileDependent() ? View.VISIBLE : View.GONE);
 		}
 	}
 

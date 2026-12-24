@@ -14,106 +14,44 @@
 		android:selectable="false" />
 
 	<Preference
-		android:key="configure_profile"
+		android:key="main_mode_page"
 		android:layout="@layout/preference_page_row"
 		android:persistent="false"
-		android:title="@string/configure_profile" />
-
-	<Preference
-		android:layout="@layout/list_item_divider"
-		android:selectable="false" />
-
-	<PreferenceCategory
-		android:key="group_navigation"
-		android:layout="@layout/preference_category_with_descr"
-		android:title="@string/settings_group_navigation" />
+		android:title="@string/settings_modes" />
 
 	<Preference
 		android:key="main_routes"
 		android:layout="@layout/preference_page_row"
 		android:persistent="false"
-		android:summary="@string/settings_routes_descr"
-		android:title="@string/settings_routes" />
+		android:title="@string/routing_settings_2" />
 
 	<Preference
 		android:key="main_voice"
 		android:layout="@layout/preference_page_row"
 		android:persistent="false"
-		android:summary="@string/settings_additional_descr"
 		android:title="@string/settings_voice" />
 
 	<Preference
 		android:key="main_travel"
 		android:layout="@layout/preference_page_row"
 		android:persistent="false"
-		android:summary="@string/settings_travel_descr"
 		android:title="@string/settings_travel" />
-
-	<Preference
-		android:key="main_modes"
-		android:layout="@layout/preference_page_row"
-		android:persistent="false"
-		android:summary="@string/travel_modes_descr"
-		android:title="@string/travel_modes" />
-
-	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
-		android:key="auto_driving"
-		android:layout="@layout/preference_switch_row"
-		android:summary="@string/auto_driving_descr"
-		android:title="@string/auto_driving" />
-
-	<Preference
-		android:key="details_auto_driving"
-		android:layout="@layout/preference_details_row"
-		android:persistent="false"
-		android:title="@string/auto_driving_details" />
-
-	<Preference
-		android:key="auto_driving_speed"
-		android:layout="@layout/preference_with_descr"
-		android:persistent="false"
-		android:title="@string/auto_driving_speed" />
-
-	<Preference
-		android:key="auto_driving_seconds"
-		android:layout="@layout/preference_with_descr"
-		android:persistent="false"
-		android:title="@string/auto_driving_seconds" />
-
-	<Preference
-		android:key="auto_driving_return"
-		android:layout="@layout/preference_with_descr"
-		android:persistent="false"
-		android:title="@string/auto_driving_return" />
 
 	<Preference
 		android:layout="@layout/list_item_divider"
 		android:selectable="false" />
 
-	<PreferenceCategory
-		android:key="group_map"
-		android:layout="@layout/preference_category_with_descr"
+	<Preference
+		android:key="main_map"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
 		android:title="@string/settings_group_map" />
 
 	<Preference
-		android:key="main_map_look"
+		android:key="main_display"
 		android:layout="@layout/preference_page_row"
 		android:persistent="false"
-		android:summary="@string/settings_map_look_descr"
-		android:title="@string/configure_map" />
-
-	<Preference
-		android:key="main_buttons"
-		android:layout="@layout/preference_page_row"
-		android:persistent="false"
-		android:summary="@string/settings_buttons_descr"
-		android:title="@string/layer_map_appearance" />
-
-	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
-		android:key="map_search_panel"
-		android:layout="@layout/preference_switch_row"
-		android:summary="@string/map_search_panel_descr"
-		android:title="@string/map_search_panel" />
+		android:title="@string/general_settings_2" />
 
 	<Preference
 		android:key="main_downloads"
@@ -121,148 +59,50 @@
 		android:persistent="false"
 		android:title="@string/maps_and_resources" />
 
-	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
-		android:key="smooth_zoom"
-		android:layout="@layout/preference_switch_row"
-		android:summary="@string/smooth_zoom_descr"
-		android:title="@string/smooth_zoom" />
+	<Preference
+		android:layout="@layout/list_item_divider"
+		android:selectable="false" />
 
 	<Preference
 		android:key="main_backtrack"
 		android:layout="@layout/preference_page_row"
 		android:persistent="false"
-		android:summary="@string/backtrack_descr"
 		android:title="@string/backtrack" />
-
-	<Preference
-		android:layout="@layout/list_item_divider"
-		android:selectable="false" />
-
-	<PreferenceCategory
-		android:key="group_app"
-		android:layout="@layout/preference_category_with_descr"
-		android:title="@string/settings_group_app" />
-
-	<Preference
-		android:key="main_display"
-		android:layout="@layout/preference_page_row"
-		android:persistent="false"
-		android:summary="@string/settings_display_descr"
-		android:title="@string/settings_display" />
-
-	<Preference
-		android:key="global_settings"
-		android:layout="@layout/preference_page_row"
-		android:persistent="false"
-		android:summary="@string/settings_app_general_descr"
-		android:title="@string/settings_app_general"
-		app:fragment="net.osmand.plus.settings.fragments.GlobalSettingsFragment" />
-
-	<Preference
-		android:key="main_menu_items"
-		android:layout="@layout/preference_page_row"
-		android:persistent="false"
-		android:summary="@string/settings_menu_items_descr"
-		android:title="@string/settings_menu_items" />
 
 	<Preference
 		android:key="main_plugins"
 		android:layout="@layout/preference_page_row"
 		android:persistent="false"
-		android:summary="@string/settings_plugins_descr"
 		android:title="@string/menu_extras" />
 
 	<Preference
 		android:layout="@layout/list_item_divider"
 		android:selectable="false" />
 
-	<PreferenceCategory
-		android:key="app_profiles"
-		android:layout="@layout/preference_category_with_descr"
-		android:title="@string/application_profiles" />
-
 	<Preference
-		android:layout="@layout/list_item_divider"
-		android:selectable="false" />
-
-	<Preference
-		android:key="create_profile"
-		android:layout="@layout/preference_button"
+		android:key="global_settings"
+		android:layout="@layout/preference_page_row"
 		android:persistent="false"
-		android:title="@string/new_profile" />
+		android:title="@string/osmand_settings"
+		app:fragment="net.osmand.plus.settings.fragments.GlobalSettingsFragment" />
 
 	<Preference
-		android:key="reorder_profiles"
-		android:layout="@layout/preference_button"
+		android:key="main_menu_items"
+		android:layout="@layout/preference_page_row"
 		android:persistent="false"
-		android:title="@string/reorder_profiles"
-		app:fragment="net.osmand.plus.profiles.EditProfilesFragment" />
+		android:title="@string/settings_menu_items" />
 
 	<Preference
-		android:layout="@layout/list_item_divider"
-		android:selectable="false" />
-
-	<PreferenceCategory
-		android:key="group_data"
-		android:layout="@layout/preference_category_with_descr"
-		android:title="@string/settings_group_data" />
-
-	<Preference
-		android:key="export_to_file"
-		android:layout="@layout/preference_button"
+		android:key="main_backup"
+		android:layout="@layout/preference_page_row"
 		android:persistent="false"
-		android:title="@string/export_to_file" />
+		android:title="@string/settings_backup" />
 
 	<Preference
-		android:key="import_from_file"
-		android:layout="@layout/preference_button"
+		android:key="main_osmand"
+		android:layout="@layout/preference_page_row"
 		android:persistent="false"
-		android:title="@string/import_from_file" />
-
-	<Preference
-		android:layout="@layout/list_item_divider"
-		android:selectable="false" />
-
-	<PreferenceCategory
-		android:key="group_osmand"
-		android:layout="@layout/preference_category_with_descr"
 		android:title="@string/settings_group_osmand" />
-
-	<Preference
-		android:key="backup_and_restore"
-		android:layout="@layout/preference_page_row"
-		android:persistent="false"
-		android:title="@string/osmand_cloud" />
-
-	<Preference
-		android:key="purchases_settings"
-		android:layout="@layout/preference_page_row"
-		android:persistent="false"
-		android:title="@string/purchases" />
-
-	<Preference
-		android:key="main_live"
-		android:layout="@layout/preference_page_row"
-		android:persistent="false"
-		android:title="@string/live_updates" />
-
-	<Preference
-		android:key="main_travel_guides"
-		android:layout="@layout/preference_page_row"
-		android:persistent="false"
-		android:title="@string/shared_string_travel_guides" />
-
-	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
-		android:key="show_osmand_offers"
-		android:layout="@layout/preference_switch_row"
-		android:summary="@string/settings_offers_descr"
-		android:title="@string/settings_offers" />
-
-	<Preference
-		android:key="main_help"
-		android:layout="@layout/preference_page_row"
-		android:persistent="false"
-		android:title="@string/shared_string_help" />
 
 	<Preference
 		android:key="main_about"

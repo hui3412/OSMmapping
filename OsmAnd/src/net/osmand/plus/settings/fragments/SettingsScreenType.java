@@ -23,6 +23,10 @@ import net.osmand.plus.wikipedia.WikipediaSettingsFragment;
 public enum SettingsScreenType {
 
 	MAIN_SETTINGS(MainSettingsFragment.class.getName(), false, null, R.xml.settings_main_screen, R.layout.global_preference_toolbar),
+	MODES(MainSettingsFragment.Modes.class.getName(), false, null, R.xml.settings_modes, R.layout.global_preference_toolbar),
+	MAP_PAGE(MainSettingsFragment.MapPage.class.getName(), false, null, R.xml.settings_map, R.layout.global_preference_toolbar),
+	BACKUP_PAGE(MainSettingsFragment.Backup.class.getName(), false, null, R.xml.settings_backup, R.layout.global_preference_toolbar),
+	OSMAND_SERVICES(MainSettingsFragment.OsmAndServices.class.getName(), false, null, R.xml.settings_osmand, R.layout.global_preference_toolbar),
 	TRAVEL_SETTINGS(TravelSettingsFragment.class.getName(), false, null, R.xml.travel_settings, R.layout.global_preference_toolbar),
 	BACKTRACK(BacktrackFragment.class.getName(), false, null, R.xml.backtrack, R.layout.global_preference_toolbar),
 	GLOBAL_SETTINGS(GlobalSettingsFragment.class.getName(), false, null, R.xml.global_settings, R.layout.global_preference_toolbar),

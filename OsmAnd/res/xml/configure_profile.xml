@@ -23,7 +23,6 @@
 		android:key="general_settings"
 		android:layout="@layout/preference_page_row"
 		android:persistent="false"
-		android:summary="@string/general_settings_profile_descr"
 		android:title="@string/general_settings_2"
 		app:fragment="net.osmand.plus.settings.fragments.GeneralProfileSettingsFragment"
 		tools:icon="@drawable/ic_action_settings" />
@@ -32,7 +31,6 @@
 		android:key="navigation_settings"
 		android:layout="@layout/preference_page_row"
 		android:persistent="false"
-		android:summary="@string/configure_navigation"
 		android:title="@string/routing_settings_2"
 		app:fragment="net.osmand.plus.settings.fragments.NavigationFragment"
 		tools:icon="@drawable/ic_action_gdirections_dark" />

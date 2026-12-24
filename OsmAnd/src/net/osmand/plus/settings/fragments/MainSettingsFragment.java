@@ -23,7 +23,6 @@ import androidx.preference.PreferenceViewHolder;
 import androidx.preference.TwoStatePreference;
 
 import net.osmand.plus.R;
-import net.osmand.plus.Version;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.dashboard.DashboardType;
 import net.osmand.plus.help.HelpActivity;
@@ -56,13 +55,29 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 	public static final String TAG = MainSettingsFragment.class.getName();
 
 	private static final String BACKUP_AND_RESTORE = "backup_and_restore";
-	private static final String CONFIGURE_PROFILE = "configure_profile";
 	private static final String APP_PROFILES = "app_profiles";
 	private static final String PURCHASES_SETTINGS = "purchases_settings";
 	private static final String CREATE_PROFILE = "create_profile";
 	private static final String REORDER_PROFILES = "reorder_profiles";
 	private static final String EXPORT_TO_FILE = "export_to_file";
 	private static final String IMPORT_FROM_FILE = "import_from_file";
+
+	// The big topics opened from the front page. They share its rows; each shows the ones in its own XML.
+	/** Travel modes and automatic driving mode. */
+	public static class Modes extends MainSettingsFragment {
+	}
+
+	/** How the map looks and behaves. */
+	public static class MapPage extends MainSettingsFragment {
+	}
+
+	/** Export and import. */
+	public static class Backup extends MainSettingsFragment {
+	}
+
+	/** OsmAnd's own online services. */
+	public static class OsmAndServices extends MainSettingsFragment {
+	}
 
 	private List<ApplicationMode> allAppModes;
 	private Set<ApplicationMode> availableAppModes;
@@ -89,7 +104,6 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		tile("main_travel_guides", R.drawable.ic_action_travel, R.color.settings_tile_purple);
 		tile(settings.SHOW_OSMAND_OFFERS.getId(), R.drawable.ic_action_alert_circle, R.color.settings_tile_gray);
 		tile("main_about", R.drawable.ic_action_info_dark, R.color.settings_tile_gray);
-		requirePreference("main_about").setSummary(Version.getFullVersion(app));
 		tile("main_map_look", R.drawable.ic_action_layers, R.color.settings_tile_green);
 		tile("main_buttons", R.drawable.ic_configure_screen_dark, R.color.settings_tile_indigo);
 		tile(settings.MAP_SEARCH_PANEL.getId(), R.drawable.ic_action_search_dark, R.color.settings_tile_gray);
@@ -101,19 +115,44 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		tile(PURCHASES_SETTINGS, R.drawable.ic_action_purchases, R.color.settings_tile_orange);
 		tile("main_help", R.drawable.ic_action_help, R.color.settings_tile_blue);
 		tile(BACKUP_AND_RESTORE, R.drawable.ic_action_cloud_upload, R.color.settings_tile_teal);
-		for (String category : new String[] {"group_navigation", "group_map", "group_app", "group_data", "group_osmand", APP_PROFILES}) {
-			requirePreference(category).setIconSpaceReserved(false);
+		tile("main_mode_page", R.drawable.ic_action_car_dark, R.color.settings_tile_blue);
+		tile("main_map", R.drawable.ic_action_layers, R.color.settings_tile_green);
+		tile("main_backup", R.drawable.ic_action_save_to_file, R.color.settings_tile_teal);
+		tile("main_osmand", R.drawable.ic_action_cloud_upload, R.color.settings_tile_orange);
+		for (String category : new String[] {"group_auto", APP_PROFILES}) {
+			Preference preference = findPreference(category);
+			if (preference != null) {
+				preference.setIconSpaceReserved(false);
+			}
+		}
+		Preference modes = findPreference("main_mode_page");
+		if (modes != null) {
+			modes.setSummary(settings.getApplicationMode().toHumanString());
 		}
 		setupBackupAndRestorePref();
-		setupConfigureProfilePref();
-		setupAppProfiles(requirePreference(APP_PROFILES));
-		profileManagementPref();
-		setupLocalBackup();
+		PreferenceCategory profiles = findPreference(APP_PROFILES);
+		if (profiles != null) {
+			setupAppProfiles(profiles);
+		}
+		int active = ColorUtilities.getActiveColorId(isNightMode());
+		icon(CREATE_PROFILE, R.drawable.ic_action_plus, active);
+		icon(REORDER_PROFILES, R.drawable.ic_action_edit_dark, active);
+		icon(EXPORT_TO_FILE, R.drawable.ic_action_save_to_file, active);
+		icon(IMPORT_FROM_FILE, R.drawable.ic_action_read_from_file, active);
 	}
 
 	private void tile(@NonNull String key, @DrawableRes int iconId, @ColorRes int colorId) {
-		Preference preference = requirePreference(key);
-		preference.setIcon(SettingsCards.tile(requireContext(), iconId, getColor(colorId)));
+		Preference preference = findPreference(key);
+		if (preference != null) {
+			preference.setIcon(SettingsCards.tile(requireContext(), iconId, getColor(colorId)));
+		}
+	}
+
+	private void icon(@NonNull String key, @DrawableRes int iconId, @ColorRes int colorId) {
+		Preference preference = findPreference(key);
+		if (preference != null) {
+			preference.setIcon(getIcon(iconId, colorId));
+		}
 	}
 
 	@Override
@@ -205,6 +244,11 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 			case MAP_APPEARANCE -> openPage("main_map_look");
 			case WIDGETS -> openPage("main_buttons");
 			case SCREEN -> {
+				boolean topic = item.getScreen() == SettingsScreenType.MODES || item.getScreen() == SettingsScreenType.MAP_PAGE
+						|| item.getScreen() == SettingsScreenType.BACKUP_PAGE || item.getScreen() == SettingsScreenType.OSMAND_SERVICES;
+				if (topic && key != null && !key.startsWith("auto_driving") && openPage(key)) {
+					return;
+				}
 				if (item.getScreen() == SettingsScreenType.MAIN_SETTINGS && key != null) {
 					revealPreference(key);
 					Preference preference = findPreference(key);
@@ -239,7 +283,10 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		ApplicationMode mode = settings.getApplicationMode();
 		FragmentManager manager = activity.getSupportFragmentManager();
 		switch (prefId) {
-			case CONFIGURE_PROFILE -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.CONFIGURE_PROFILE, mode);
+			case "main_mode_page" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.MODES);
+			case "main_map" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.MAP_PAGE);
+			case "main_backup" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.BACKUP_PAGE);
+			case "main_osmand" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.OSMAND_SERVICES);
 			case "main_routes" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.NAVIGATION, mode);
 			case "main_voice" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.VOICE_ANNOUNCES, mode);
 			case "main_display" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.GENERAL_PROFILE, mode);
@@ -268,51 +315,15 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		return true;
 	}
 
-	private void setupLocalBackup() {
-		setupBackupToFilePref();
-		setupRestoreFromFilePref();
-	}
-
-	private void setupBackupToFilePref() {
-		Preference backupToFile = findPreference(EXPORT_TO_FILE);
-		backupToFile.setIcon(getIcon(R.drawable.ic_action_save_to_file, getActiveColorRes()));
-	}
-
-	private void setupRestoreFromFilePref() {
-		Preference restoreFromFile = findPreference(IMPORT_FROM_FILE);
-		restoreFromFile.setIcon(getIcon(R.drawable.ic_action_read_from_file, getActiveColorRes()));
-	}
-
-	private void setupConfigureProfilePref() {
-		ApplicationMode selectedMode = app.getSettings().APPLICATION_MODE.get();
-		String title = selectedMode.toHumanString();
-		String profileType = ProfileDataUtils.getAppModeDescription(getContext(), selectedMode);
-		Preference configureProfile = findPreference(CONFIGURE_PROFILE);
-		configureProfile.setFragment(null);
-		configureProfile.setIcon(SettingsCards.tile(requireContext(), selectedMode.getIconRes(), selectedMode.getProfileColor(isNightMode())));
-		configureProfile.setTitle(title);
-		configureProfile.setSummary(profileType);
-	}
-
 	private void setupBackupAndRestorePref() {
 		Preference backupSettings = findPreference(BACKUP_AND_RESTORE);
-		if (app.getBackupHelper().isRegistered()) {
+		if (backupSettings != null && app.getBackupHelper().isRegistered()) {
 			String time = getLastBackupTimeDescription(app, "");
 			if (!Algorithms.isEmpty(time)) {
 				String summary = getString(R.string.last_sync);
 				backupSettings.setSummary(getString(R.string.ltr_or_rtl_combine_via_colon, summary, time));
 			}
 		}
-	}
-
-	private void profileManagementPref() {
-		int activeColorPrimaryResId = ColorUtilities.getActiveColorId(isNightMode());
-
-		Preference createProfile = findPreference(CREATE_PROFILE);
-		createProfile.setIcon(getIcon(R.drawable.ic_action_plus, activeColorPrimaryResId));
-
-		Preference reorderProfiles = findPreference(REORDER_PROFILES);
-		reorderProfiles.setIcon(getIcon(R.drawable.ic_action_edit_dark, activeColorPrimaryResId));
 	}
 
 	private void setupAppProfiles(PreferenceCategory preferenceCategory) {
