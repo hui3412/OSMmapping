@@ -30,6 +30,7 @@ import net.osmand.plus.routepreparationmenu.EmissionHelper.MotorType;
 import net.osmand.plus.routepreparationmenu.RouteScreenStyle;
 import net.osmand.plus.routepreparationmenu.TripInfo;
 import net.osmand.plus.routing.RoutingHelper;
+import net.osmand.plus.stops.StopStays;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.widgets.dialogbutton.DialogButton;
 import net.osmand.shared.gpx.GpxFile;
@@ -144,10 +145,14 @@ public class SimpleRouteCard extends MapBaseCard {
 		TextView duration = view.findViewById(R.id.firstRow);
 		duration.setText(getFormattedDuration(leftTime, app));
 
+		int stays = StopStays.total(app);
 		String distance = getFormattedDistance(routingHelper.getLeftDistance(), app);
-		String arrival = app.getString(R.string.arrive_at_time, getFormattedTimeShort(leftTime, true));
+		String arrival = app.getString(R.string.arrive_at_time, getFormattedTimeShort(leftTime + stays, true));
 		TextView distanceAndArrival = view.findViewById(R.id.distance_and_arrival);
-		distanceAndArrival.setText(app.getString(R.string.ltr_or_rtl_combine_via_bold_point, distance, arrival));
+		String text = app.getString(R.string.ltr_or_rtl_combine_via_bold_point, distance, arrival);
+		// The duration above is only the time on the way
+		distanceAndArrival.setText(stays == 0 ? text
+				: text + ", " + app.getString(R.string.stops_included, StopStays.label(app, stays)));
 	}
 
 	private void setupAttachToRoadsCard() {

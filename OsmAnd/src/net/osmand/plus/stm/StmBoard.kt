@@ -98,9 +98,6 @@ internal class StmBoard(val router: StmRouter, val day: LocalDate) {
 		return places
 	}
 
-	private fun key(pattern: StmRouter.Pattern) =
-		pattern.agency + "/" + (if (pattern.agency == "REM") "" else pattern.line) + "/" + shortHead(pattern.head)
-
 	companion object {
 		private const val NIGHT_END = 86400 + 4 * 3600
 		private const val RADIUS = 900.0
@@ -116,7 +113,11 @@ internal class StmBoard(val router: StmRouter, val day: LocalDate) {
 		@JvmStatic
 		fun shortName(name: String) = name.substringBefore(" · ").replace(platform, "")
 
-		private fun shortHead(head: String) = head.replace(headExtra, "")
+		internal fun shortHead(head: String) = head.replace(headExtra, "")
+
+		/** The same for all trips of one line towards one place. */
+		internal fun key(pattern: StmRouter.Pattern) =
+			pattern.agency + "/" + (if (pattern.agency == "REM") "" else pattern.line) + "/" + shortHead(pattern.head)
 
 		/** The few lines worth showing on the map: close by, leaving soon, and still possible to catch. */
 		fun rows(places: List<Place>, now: Int, count: Int): List<Row> {

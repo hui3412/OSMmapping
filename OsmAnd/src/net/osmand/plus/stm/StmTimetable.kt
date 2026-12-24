@@ -81,6 +81,26 @@ internal object StmTimetable : ComponentCallbacks2 {
 		}
 	}
 
+	/** Runs [work] with the current timetable and the seconds of its day, in the background. Answers on the UI thread; null means it failed. */
+	fun <T : Any> ask(app: OsmandApplication, work: (StmBoard, Int) -> T?, answer: (T?) -> Unit) {
+		worker.execute {
+			var result: T? = null
+			try {
+				val now = LocalDateTime.now(zone)
+				val current = board?.takeIf { it.covers(now) } ?: read(app, now.toLocalDate())
+				if (current != null) result = work(current, current.seconds(now))
+			} catch (_: InterruptedException) {
+			} catch (e: Exception) {
+				log.error("Timetable", e)
+			} catch (e: OutOfMemoryError) {
+				log.error("Timetable: not enough memory", e)
+				board = null
+				pausedUntil = SystemClock.elapsedRealtime() + WAIT_AFTER_LOW_MEMORY
+			}
+			app.runInUIThread { answer(result) }
+		}
+	}
+
 	private fun read(app: OsmandApplication, day: LocalDate): StmBoard? {
 		if (SystemClock.elapsedRealtime() < pausedUntil) return null
 		board = null

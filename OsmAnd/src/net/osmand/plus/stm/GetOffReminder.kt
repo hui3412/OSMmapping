@@ -139,7 +139,7 @@ object GetOffReminder {
 			// Elsewhere a "subway" often runs in the open, so only Montréal's counts as underground
 			val underground = scheduled != null && segment.route.type == "subway"
 			GetOffRules.Leg(stops, times, segment.getTravelTime().toInt().coerceAtLeast(60), underground,
-				segment.walkTime.toInt(), headway, path)
+				segment.walkTime.toInt(), headway, path, OnBoard.isAboard(segment))
 		}
 	}
 

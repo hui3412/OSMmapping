@@ -8,6 +8,8 @@ import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.stm.ScheduledLeg
 import net.osmand.plus.stm.ScheduledResult
 import net.osmand.plus.stm.StmPlanner
+import net.osmand.plus.stm.StopVisit
+import net.osmand.plus.stops.StopStays
 import net.osmand.plus.utils.OsmAndFormatter
 import net.osmand.router.TransportRouteResult
 import java.time.Duration
@@ -46,7 +48,7 @@ object TripInfo {
 		val routing = app.routingHelper
 		val moving = routing.isFollowingMode || routing.isPauseNavigation
 		val left = routing.leftTime
-		val arrival = OsmAndFormatter.getFormattedTimeShort(left.toLong(), true)
+		val arrival = OsmAndFormatter.getFormattedTimeShort(left.toLong() + StopStays.total(app), true)
 		val started = routing.tripStartTime
 		return join(
 			going(app, moving),
@@ -64,13 +66,17 @@ object TripInfo {
 
 	private fun transitText(app: OsmandApplication, route: TransportRouteResult): String {
 		val distance = OsmAndFormatter.getFormattedDistance((route.travelDist + route.walkDist).toFloat(), app)
-		val lines = route.segments.joinToString(app.getString(R.string.trip_then)) { leg ->
+		fun visits(list: List<StopVisit>) = list.map {
+			if (it.stay > 0) app.getString(R.string.trip_visit_stay, it.name(app), StopStays.label(app, it.stay))
+			else app.getString(R.string.trip_visit, it.name(app))
+		}
+		val lines = route.segments.flatMap { leg ->
 			val ref = leg.route.ref ?: leg.route.name ?: ""
 			val line = if (leg is ScheduledLeg && leg.route.type == "subway") "Métro $ref" else ref
 			val stop = leg.getStart().name
-			if (leg is ScheduledLeg) app.getString(R.string.trip_line_at, line, leg.boardingTime(), stop)
-			else app.getString(R.string.trip_line, line, stop)
-		}
+			if (leg is ScheduledLeg) visits(leg.before) + app.getString(R.string.trip_line_at, line, leg.boardingTime(), stop) + visits(leg.after)
+			else listOf(app.getString(R.string.trip_line, line, stop))
+		}.joinToString(app.getString(R.string.trip_then))
 		val take = if (lines.isEmpty()) "" else app.getString(R.string.trip_take, lines)
 		if (route !is ScheduledResult) {
 			val walk = app.transportRoutingHelper.getWalkingTime(route.segments)

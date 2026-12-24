@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Stops on the route screen -->
+	<string name="stops_add">Add stop</string>
+	<string name="stops_edit_all">Edit all stops</string>
+	<string name="stops_remove">Remove %1$s</string>
+	<string name="stops_move">Move %1$s</string>
+	<string name="stops_move_up">Move up</string>
+	<string name="stops_move_down">Move down</string>
+	<string name="stops_end_at">End at %1$s</string>
+
+	<!-- Time at a stop -->
+	<string name="stops_add_time">Add time here</string>
+	<string name="stops_stay">Stay %1$s</string>
+	<string name="stops_no_stay">No stay</string>
+	<string name="stops_custom_time">Other…</string>
+	<string name="stops_minutes">%1$d min</string>
+	<string name="stops_hours">%1$d h</string>
+	<string name="stops_hours_minutes">%1$d h %2$d min</string>
+	<string name="stops_included">with %1$s at stops</string>
+
+	<!-- Best order -->
+	<string name="stops_find_order">Find best order</string>
+	<string name="stops_finding">Trying every order…</string>
+	<string name="stops_finding_many">Looking for a good order…</string>
+	<string name="stops_best_order">Best order</string>
+	<string name="stops_good_order">Good order</string>
+	<string name="stops_already_best">Your order is already the best</string>
+	<string name="stops_already_good">Your order is already good</string>
+	<string name="stops_total">%1$s in total</string>
+	<string name="stops_saves">Saves %1$s</string>
+	<string name="stops_mine_impossible">Your order doesn’t work at this time</string>
+	<string name="stops_use_order">Use this order</string>
+	<string name="stops_keep_mine">Keep mine</string>
+	<string name="stops_no_way_to">There is no way to %1$s</string>
+	<string name="stops_no_way_from">There is no way from your starting point</string>
+	<string name="stops_no_order">No order reaches every place</string>
+	<string name="stops_order_failed">The order could not be found now</string>
+	<string name="stops_order_no_start">Finding your location…</string>
+	<string name="stops_too_many">Up to %1$d stops can be sorted</string>
+
+	<!-- Public transport with stops -->
+	<string name="trip_stop">Stop</string>
+	<string name="trip_stop_stay">Stop, stay %1$s</string>
+	<string name="trip_visit">a stop at %1$s</string>
+	<string name="trip_visit_stay">%2$s at %1$s</string>
+	<string name="stops_no_trip_to">No trip to %1$s at this time</string>
+	<string name="stops_your_destination">your destination</string>
+	<string name="stops_no_trip_then">No trip fits this time</string>
+	<string name="stops_all_walk">These places are close to each other. Use Walking.</string>
+</resources>

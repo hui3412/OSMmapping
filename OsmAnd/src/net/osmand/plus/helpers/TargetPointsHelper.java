@@ -18,6 +18,7 @@ import net.osmand.plus.routing.RoutingHelperUtils;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmAndAppCustomization.OsmAndAppCustomizationListener;
 import net.osmand.plus.settings.backend.OsmandSettings;
+import net.osmand.plus.stops.StopStays;
 import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
 
@@ -286,6 +287,7 @@ public class TargetPointsHelper {
 		 * Clear the local and persistent waypoints list and destination.
 		 */
 	public void removeAllWayPoints(boolean updateRoute, boolean clearBackup){
+		net.osmand.plus.stm.OnBoard.onStartChanged();
 		cancelStartPointAddressRequest();
 		cancelTargetPointAddressRequest();
 		cancelAllIntermediatePointsAddressRequests();
@@ -370,6 +372,12 @@ public class TargetPointsHelper {
 		LatLon start = settings.getPointToStart();
 		LatLon finish = settings.getPointToNavigate();
 		List<LatLon> is = getIntermediatePointsLatLonNavigation();
+		LatLon onBoard = net.osmand.plus.stm.OnBoard.startPoint();
+		if (onBoard != null) {
+			// Also without any position, under ground
+			routingHelper.setFinalAndCurrentLocation(finish, is, wrap(onBoard));
+			return;
+		}
 		Location lastKnownLocation = ctx.getLocationProvider().getLastStaleKnownLocation();
 		if ((routingHelper.isFollowingMode() && lastKnownLocation != null) || start == null) {
 			routingHelper.setFinalAndCurrentLocation(finish, is, lastKnownLocation);
@@ -425,6 +433,7 @@ public class TargetPointsHelper {
 	}
 
 	public void clearStartPoint(boolean updateRoute) {
+		net.osmand.plus.stm.OnBoard.onStartChanged();
 		ctx.logRoutingEvent("clearStartPoint updateRoute " + updateRoute);
 		cancelStartPointAddressRequest();
 		settings.clearPointToStart();
@@ -442,6 +451,7 @@ public class TargetPointsHelper {
 	}
 
 	public void clearAllPoints(boolean updateRoute) {
+		net.osmand.plus.stm.OnBoard.onStartChanged();
 		ctx.logRoutingEvent("clearAllPoints updateRoute " + updateRoute);
 		cancelStartPointAddressRequest();
 		cancelAllIntermediatePointsAddressRequests();
@@ -552,6 +562,8 @@ public class TargetPointsHelper {
 				}
 				settings.setPointToNavigate(point.getLatitude(), point.getLongitude(), pointDescription);
 			} else {
+				// A stop that is added again starts without a stay
+				StopStays.set(settings, point, 0);
 				settings.insertIntermediatePoint(point.getLatitude(), point.getLongitude(), pointDescription,
 						intermediate);
 			}
@@ -566,6 +578,7 @@ public class TargetPointsHelper {
 	}
 
 	public void setStartPoint(LatLon startPoint, boolean updateRoute, PointDescription name) {
+		net.osmand.plus.stm.OnBoard.onStartChanged();
 		ctx.logRoutingEvent("setStartPoint startPoint " + startPoint + " updateRoute " + updateRoute + " name " + name);
 		if (startPoint != null) {
 			PointDescription pointDescription;

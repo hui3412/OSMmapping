@@ -502,7 +502,7 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 			boolean draw = routeUpdated || renderState.shouldRebuildTransportRoute
 					|| !publicTransportRouteGeometry.hasMapRenderer() || mapActivityInvalidated || mapRendererChanged;
 			if (route != null && draw) {
-				LatLon start = transportHelper.getStartLocation();
+				LatLon start = net.osmand.plus.stm.OnBoard.routeStart(route, transportHelper.getStartLocation());
 				Location startLocation = new Location("transport");
 				startLocation.setLatitude(start.getLatitude());
 				startLocation.setLongitude(start.getLongitude());

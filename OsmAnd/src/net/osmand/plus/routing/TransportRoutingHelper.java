@@ -22,6 +22,9 @@ import net.osmand.plus.render.NativeOsmandLibrary;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
+import net.osmand.plus.stm.ScheduledLeg;
+import net.osmand.plus.stm.StopVisit;
+import net.osmand.plus.stm.TripStop;
 import net.osmand.router.GeneralRouter;
 import net.osmand.router.GeneralRouter.RoutingParameter;
 import net.osmand.router.NativeTransportRoutingResult;
@@ -147,10 +150,33 @@ public class TransportRoutingHelper {
 		return null;
 	}
 
+	/** Stops of a timetable trip before a ride or after it. */
+	@NonNull
+	private static List<StopVisit> getVisits(@NonNull TransportRouteResultSegment segment, boolean before) {
+		if (segment instanceof ScheduledLeg leg) {
+			return before ? leg.getBefore() : leg.getAfter();
+		}
+		return java.util.Collections.emptyList();
+	}
+
+	/** Places to pass on foot between two rides, or before the first and after the last one. */
+	@NonNull
+	public static List<LatLon> getStopsBetween(@Nullable TransportRouteResultSegment s1, @Nullable TransportRouteResultSegment s2) {
+		List<LatLon> points = new ArrayList<>();
+		for (StopVisit visit : s2 != null ? getVisits(s2, true) : s1 != null ? getVisits(s1, false) : java.util.Collections.<StopVisit>emptyList()) {
+			points.add(visit.getLocation());
+		}
+		return points;
+	}
+
 	public int getWalkingTime(@NonNull List<TransportRouteResultSegment> segments) {
 		if (!segments.isEmpty() && segments.get(0) instanceof net.osmand.plus.stm.ScheduledLeg) {
 			int total = ((net.osmand.plus.stm.ScheduledLeg) segments.get(segments.size()-1)).getFinalWalk();
-			for (TransportRouteResultSegment s : segments) total += (int) s.walkTime;
+			for (TransportRouteResultSegment s : segments) {
+				total += (int) s.walkTime;
+				for (StopVisit visit : getVisits(s, true)) total += visit.getWalk();
+				for (StopVisit visit : getVisits(s, false)) total += visit.getWalk();
+			}
 			return total;
 		}
 		int res = 0;
@@ -229,6 +255,9 @@ public class TransportRoutingHelper {
 		params.start = start;
 		params.end = end;
 		params.mode = applicationMode;
+		if (applicationMode == ApplicationMode.TIMETABLE || applicationMode == ApplicationMode.MIXED) {
+			params.stops = TripStop.current(app);
+		}
 		params.refresh = refreshingSchedule;
 		params.type = RouteService.OSMAND;
 		params.ctx = app;
@@ -266,6 +295,9 @@ public class TransportRoutingHelper {
 		QuadRect bbox = new QuadRect();
 		MapUtils.insetLatLonRect(bbox, params.start.getLatitude(), params.start.getLongitude());
 		MapUtils.insetLatLonRect(bbox, params.end.getLatitude(), params.end.getLongitude());
+		for (TripStop stop : params.stops) {
+			MapUtils.insetLatLonRect(bbox, stop.getLocation().getLatitude(), stop.getLocation().getLongitude());
+		}
 		int leftX = MapUtils.get31TileNumberX(bbox.left);
 		int rightX = MapUtils.get31TileNumberX(bbox.right);
 		int topY = MapUtils.get31TileNumberY(bbox.top);
@@ -399,6 +431,9 @@ public class TransportRoutingHelper {
 		TransportRouteResultSegment s2 = null;
 		for (TransportRouteResultSegment segment : result.getSegments()) {
 			s1 = segment;
+			for (LatLon stop : getStopsBetween(null, segment)) {
+				MapUtils.insetLatLonRect(r, stop.getLatitude(), stop.getLongitude());
+			}
 			for (Node n : segment.getNodes()) {
 				MapUtils.insetLatLonRect(r, n.getLatitude(), n.getLongitude());
 			}
@@ -410,6 +445,9 @@ public class TransportRoutingHelper {
 				}
 			}
 			s2 = s1;
+		}
+		for (LatLon stop : getStopsBetween(s2, null)) {
+			MapUtils.insetLatLonRect(r, stop.getLatitude(), stop.getLongitude());
 		}
 		RouteCalculationResult wrs = transportRoutingHelper.getWalkingRouteSegment(s2, null);
 		if (wrs != null) {
@@ -437,6 +475,9 @@ public class TransportRoutingHelper {
 
 		public LatLon start;
 		public LatLon end;
+		/** Only for the timetable modes. */
+		@NonNull
+		public List<TripStop> stops = java.util.Collections.emptyList();
 
 		public OsmandApplication ctx;
 		public ApplicationMode mode;
@@ -458,6 +499,8 @@ public class TransportRoutingHelper {
 		boolean startTransportStop;
 		LatLon end;
 		boolean endTransportStop;
+		/** Stops of the trip that this walk leads past. */
+		List<LatLon> via;
 
 		WalkingRouteSegment(TransportRouteResultSegment s1, TransportRouteResultSegment s2) {
 			this.s1 = s1;
@@ -467,6 +510,7 @@ public class TransportRoutingHelper {
 			end = s2.getStart().getLocation();
 			startTransportStop = true;
 			endTransportStop = true;
+			via = getStopsBetween(s1, s2);
 		}
 
 		WalkingRouteSegment(LatLon start, TransportRouteResultSegment s) {
@@ -474,6 +518,7 @@ public class TransportRoutingHelper {
 			this.s2 = s;
 			end = s2.getStart().getLocation();
 			endTransportStop = true;
+			via = getStopsBetween(null, s);
 		}
 
 		WalkingRouteSegment(TransportRouteResultSegment s, LatLon end) {
@@ -481,6 +526,7 @@ public class TransportRoutingHelper {
 			this.end = end;
 			start = s1.getEnd().getLocation();
 			startTransportStop = true;
+			via = getStopsBetween(s, null);
 		}
 	}
 
@@ -496,6 +542,7 @@ public class TransportRoutingHelper {
 		private List<WalkingRouteSegment> walkingSegmentsFromCacheOnly = new ArrayList<>();
 		private final Map<Pair<TransportRouteResultSegment, TransportRouteResultSegment>, RouteCalculationResult> walkingRouteSegments = new HashMap<>();
 		private final Map<Pair<Location, LatLon>, RouteCalculationResult> walkingRouteSegmentsCache = new HashMap<>();
+		private final Map<List<LatLon>, RouteCalculationResult> viaRoutesCache = new HashMap<>();
 		private volatile boolean walkingSegmentsCalculated;
 		// the walking segment being calculated now, on the RoutingHelper executor
 		private RouteCalculationProgress walkingRouteProgress;
@@ -564,7 +611,7 @@ public class TransportRoutingHelper {
 			TransportRoutingConfiguration cfg = new TransportRoutingConfiguration(prouter, params.params);
 
 			if (params.mode == ApplicationMode.TIMETABLE || params.mode == ApplicationMode.MIXED) {
-				return net.osmand.plus.stm.StmPlanner.routes(params.ctx, cfg, params.start, params.end, params.mode == ApplicationMode.MIXED);
+				return net.osmand.plus.stm.StmPlanner.routes(params.ctx, cfg, params.start, params.end, params.mode == ApplicationMode.MIXED, params.stops);
 			}
 			TransportRoutingContext ctx = new TransportRoutingContext(cfg, library, files);
 			ctx.calculationProgress = params.calculationProgress;
@@ -627,6 +674,9 @@ public class TransportRoutingHelper {
 			end = new LatLon(walkingRouteSegment.end.getLatitude(), walkingRouteSegment.end.getLongitude());
 			params.start = start;
 			params.end = end;
+			if (!walkingRouteSegment.via.isEmpty()) {
+				params.intermediates = new ArrayList<>(walkingRouteSegment.via);
+			}
 			params.startTransportStop = walkingRouteSegment.startTransportStop;
 			params.targetTransportStop = walkingRouteSegment.endTransportStop;
 			OsmandApplication app = routingHelper.getApplication();
@@ -673,7 +723,11 @@ public class TransportRoutingHelper {
 			};
 			WalkingRouteSegment finalWalkingRouteSegment = walkingRouteSegment;
 			params.alternateResultListener = route -> {
-				walkingRouteSegmentsCache.put(new Pair<>(params.start, params.end), route);
+				if (finalWalkingRouteSegment.via.isEmpty()) {
+					walkingRouteSegmentsCache.put(new Pair<>(params.start, params.end), route);
+				} else {
+					viaRoutesCache.put(getViaKey(finalWalkingRouteSegment), route);
+				}
 				RouteRecalculationTask.this.walkingRouteSegments.put(new Pair<>(finalWalkingRouteSegment.s1, finalWalkingRouteSegment.s2), route);
 			};
 
@@ -685,11 +739,19 @@ public class TransportRoutingHelper {
 			start.setLatitude(ws.start.getLatitude());
 			start.setLongitude(ws.start.getLongitude());
 			LatLon end = new LatLon(ws.end.getLatitude(), ws.end.getLongitude());
-			RouteCalculationResult cachedRoute = getRouteFromCache(start, end);
+			RouteCalculationResult cachedRoute = ws.via.isEmpty() ? getRouteFromCache(start, end) : viaRoutesCache.get(getViaKey(ws));
 			if (cachedRoute != null) {
 				walkingRouteSegments.put(new Pair<>(ws.s1, ws.s2), cachedRoute);
 			}
 			return cachedRoute;
+		}
+
+		@NonNull
+		private List<LatLon> getViaKey(@NonNull WalkingRouteSegment ws) {
+			List<LatLon> key = new ArrayList<>(ws.via);
+			key.add(0, ws.start);
+			key.add(ws.end);
+			return key;
 		}
 
 		private RouteCalculationResult getRouteFromCache(Location start, LatLon end) {
@@ -708,6 +770,7 @@ public class TransportRoutingHelper {
 			walkingSegmentsToCalculate.clear();
 			walkingRouteSegments.clear();
 			walkingRouteSegmentsCache.clear();
+			viaRoutesCache.clear();
 			if (routes != null && routes.size() > 0) {
 				for (int i = 0; i < routes.size(); i++) {
 					TransportRouteResult r = routes.get(i);
@@ -716,8 +779,10 @@ public class TransportRoutingHelper {
 					for (TransportRouteResultSegment segment : r.getSegments()) {
 						LatLon start = prevSegment != null ? prevSegment.getEnd().getLocation() : params.start;
 						LatLon end = segment.getStart().getLocation();
-						if (start != null && end != null) {
-							if (prevSegment == null || MapUtils.getDistance(start, end) > 50) {
+						// Nobody walks to the vehicle they are in
+						boolean aboard = prevSegment == null && net.osmand.plus.stm.OnBoard.isAboard(segment);
+						if (start != null && end != null && !aboard) {
+							if (prevSegment == null || MapUtils.getDistance(start, end) > 50 || !getStopsBetween(prevSegment, segment).isEmpty()) {
 								WalkingRouteSegment ws = prevSegment == null
 										? new WalkingRouteSegment(start, segment)
 										: new WalkingRouteSegment(prevSegment, segment);

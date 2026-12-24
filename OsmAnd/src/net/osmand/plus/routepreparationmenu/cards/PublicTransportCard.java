@@ -23,6 +23,8 @@ import net.osmand.plus.R;
 import net.osmand.plus.stm.ScheduledResult;
 import net.osmand.plus.stm.ScheduledLeg;
 import net.osmand.plus.stm.StmPlanner;
+import net.osmand.plus.stm.StopVisit;
+import net.osmand.plus.stops.StopStays;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.routepreparationmenu.RouteScreenStyle;
 import net.osmand.plus.routepreparationmenu.TripInfo;
@@ -44,6 +46,7 @@ import java.util.List;
 
 public class PublicTransportCard extends MapBaseCard {
 
+	private static final int MAX_STOP_NAME = 18;
 	private static final int MIN_WALK_TIME = 120;
 	public static final int DETAILS_BUTTON_INDEX = 0;
 	public static final int SHOW_BUTTON_INDEX = 1;
@@ -231,8 +234,8 @@ public class PublicTransportCard extends MapBaseCard {
 			ScheduledLeg last = (ScheduledLeg) segments.get(segments.size() - 1);
 			intervalLine.setText(result.note());
 			if (first.getEntryMode() != net.osmand.plus.stm.AccessMode.WALK || last.getExitMode() != net.osmand.plus.stm.AccessMode.WALK) {
-				wayLine.setText(first.getEntryMode().getLabel() + " " + StmPlanner.duration((int) first.walkTime)
-						+ "  •  " + last.getExitMode().getLabel() + " " + StmPlanner.duration(last.getFinalWalk()));
+				wayLine.setText((first.getStayOn() != null ? "" : first.getEntryMode().getLabel() + " "
+						+ StmPlanner.duration((int) first.walkTime) + "  •  ") + last.getExitMode().getLabel() + " " + StmPlanner.duration(last.getFinalWalk()));
 			}
 			intervalLine.setVisibility(result.note().isEmpty() ? View.GONE : View.VISIBLE);
 		} else if (hasInterval(segments)) {
@@ -398,8 +401,9 @@ public class PublicTransportCard extends MapBaseCard {
 			TransportRouteResultSegment previous = null;
 			for (TransportRouteResultSegment segment : segments) {
 				ScheduledLeg leg = (ScheduledLeg) segment;
+				LatLon start = appendVisits(routesBadges, leg.getBefore(),
+						previous == null ? startLocation : previous.getEnd().getLocation(), badgesRowClickable, itemsSpacing);
 				if (leg.walkTime > 0) {
-					LatLon start = previous == null ? startLocation : previous.getEnd().getLocation();
 					appendBadge(routesBadges, createAccessBadge(leg.getEntryMode(), leg.walkTime, start, leg.getStart().getLocation(), badgesRowClickable), itemsSpacing);
 				}
 				if (leg.getWaiting() > 0) {
@@ -418,9 +422,11 @@ public class PublicTransportCard extends MapBaseCard {
 				badge.setContentDescription(app.getString(R.string.nav_extra_time, StmPlanner.duration(buffer)));
 				appendBadge(routesBadges, badge, itemsSpacing);
 			}
+			LatLon lastPlace = previous == null ? null : appendVisits(routesBadges, ((ScheduledLeg) previous).getAfter(),
+					previous.getEnd().getLocation(), badgesRowClickable, itemsSpacing);
 			if (previous != null && routeResult.getFinishWalkDist() > 0) {
 				appendBadge(routesBadges, createAccessBadge(((ScheduledLeg) previous).getExitMode(), ((ScheduledLeg) previous).getFinalWalk(),
-						previous.getEnd().getLocation(), endLocation, badgesRowClickable), itemsSpacing);
+						lastPlace, endLocation, badgesRowClickable), itemsSpacing);
 			}
 			return;
 		}
@@ -481,6 +487,27 @@ public class PublicTransportCard extends MapBaseCard {
 			}
 			prevSegment = s;
 		}
+	}
+
+	/** The stops of a trip with the walk to each of them. Returns where the last one is, or the starting point. */
+	private LatLon appendVisits(FlowLayout row, List<StopVisit> visits, LatLon start, boolean badgesRowClickable, int spacing) {
+		LatLon place = start;
+		for (StopVisit visit : visits) {
+			if (visit.getWalk() > 0) {
+				appendBadge(row, createAccessBadge(net.osmand.plus.stm.AccessMode.WALK, visit.getWalk(), place, visit.getLocation(),
+						badgesRowClickable), spacing);
+			}
+			String name = visit.name(app);
+			View badge = createWalkRouteBadge(visit.getStay(), null, null, false);
+			((ImageView) badge.findViewById(R.id.transport_stop_route_icon)).setImageDrawable(getActiveIcon(R.drawable.ic_action_intermediate));
+			String shortName = name.length() > MAX_STOP_NAME ? name.substring(0, MAX_STOP_NAME).trim() + "…" : name;
+			((TextView) badge.findViewById(R.id.transport_stop_route_text)).setText(visit.getStay() > 0
+					? shortName + " · " + StopStays.label(app, visit.getStay()) : shortName);
+			badge.setContentDescription(visit.title(app) + ", " + name);
+			appendBadge(row, badge, spacing);
+			place = visit.getLocation();
+		}
+		return place;
 	}
 
 	private void appendBadge(FlowLayout row, View badge, int spacing) {
