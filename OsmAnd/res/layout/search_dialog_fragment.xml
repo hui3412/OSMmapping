@@ -24,17 +24,78 @@
                 android:id="@+id/toolbar"
                 android:layout_width="fill_parent"
                 android:layout_height="@dimen/dashboard_map_toolbar"
-                android:background="?attr/bg_color"
+                android:background="?attr/activity_background_color"
                 android:minHeight="@dimen/dashboard_map_toolbar"
                 android:padding="0dp"
                 android:theme="?attr/toolbar_theme"
-                app:contentInsetStartWithNavigation="@dimen/toolbar_inset_start_with_navigation"
+                app:contentInsetStartWithNavigation="@dimen/toolbar_height"
                 app:contentInsetLeft="0dp"
                 app:contentInsetStart="0dp"
                 app:contentInsetRight="0dp"
                 app:contentInsetEnd="0dp">
 
-                <include layout="@layout/search_text_layout"/>
+                <LinearLayout
+                    android:id="@+id/search_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/search_field"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="@dimen/content_padding"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="@dimen/content_padding_small"
+                        tools:background="@drawable/bg_search_field_light">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:importantForAccessibility="no"
+                            android:tint="?attr/searchbar_text_hint"
+                            app:srcCompat="@drawable/ic_action_search_dark"/>
+
+                        <EditText
+                            android:id="@+id/searchEditText"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginStart="@dimen/content_padding_half"
+                            android:layout_weight="1"
+                            android:background="@null"
+                            android:gravity="center_vertical"
+                            android:hint="@string/search_field_hint"
+                            android:imeOptions="actionSearch"
+                            android:inputType="text"
+                            android:lines="1"
+                            android:singleLine="true"
+                            android:textColor="?attr/searchbar_text"
+                            android:textColorHint="?attr/searchbar_text_hint"
+                            android:textSize="@dimen/default_list_text_size"/>
+
+                        <ProgressBar
+                            android:id="@+id/searchProgressBar"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_marginEnd="@dimen/content_padding_small"
+                            android:indeterminate="true"
+                            android:visibility="gone"/>
+
+                        <ImageButton
+                            android:id="@+id/clearButton"
+                            style="@style/Widget.AppCompat.ActionButton"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:contentDescription="@string/shared_string_clear"
+                            android:padding="0dp"
+                            app:srcCompat="@drawable/ic_action_remove_dark"/>
+
+                    </LinearLayout>
+
+                </LinearLayout>
 
             </androidx.appcompat.widget.Toolbar>
 
@@ -100,11 +161,6 @@
 	            android:background="?attr/activity_background_color"
                 android:orientation="vertical">
 
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:background="?attr/ctx_menu_info_divider"/>
-
                 <com.google.android.material.tabs.TabLayout
                     android:id="@+id/tab_layout"
                     android:layout_width="match_parent"
@@ -113,7 +169,8 @@
                     style="?attr/search_tabbar_layout_theme"
                     app:tabGravity="fill"
                     app:tabMaxWidth="0dp"
-                    app:tabMode="fixed"/>
+                    app:tabMode="fixed"
+                    app:tabTextAppearance="?attr/tab_layout_no_caps_theme"/>
 
             </LinearLayout>
 
@@ -125,11 +182,6 @@
                 android:orientation="vertical"
                 android:visibility="gone"
                 tools:visibility="visible">
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:background="?attr/ctx_menu_info_divider"/>
 
 	                <LinearLayout
 	                    android:id="@+id/buttonToolbar"
@@ -170,6 +222,7 @@
 						android:paddingTop="@dimen/content_padding_small"
 						android:paddingEnd="@dimen/content_padding"
 						android:paddingBottom="@dimen/content_padding_small"
+						android:layout_marginHorizontal="@dimen/content_padding"
 						android:layout_marginBottom="@dimen/content_padding_half"
 						android:visibility="gone"
 						tools:visibility="visible">
@@ -326,8 +379,8 @@
 			android:layout_height="wrap_content"
 			android:contentDescription="@string/save_filter"
 			android:visibility="gone"
-			app:elevation="6dp"
-			app:pressedTranslationZ="8dp"
+			app:elevation="2dp"
+			app:pressedTranslationZ="4dp"
 			app:shapeAppearanceOverlay="@style/MaterialOsmandFab"
 			app:srcCompat="@drawable/ic_action_save"
 			tools:visibility="visible" />
@@ -340,8 +393,8 @@
 			android:layout_marginTop="@dimen/content_padding_half"
 			android:contentDescription="@string/shared_string_show_on_map"
 			android:visibility="gone"
-			app:elevation="6dp"
-			app:pressedTranslationZ="8dp"
+			app:elevation="2dp"
+			app:pressedTranslationZ="4dp"
 			app:shapeAppearanceOverlay="@style/MaterialOsmandFab"
 			app:srcCompat="@drawable/ic_show_on_map_outlined"
 			tools:visibility="visible" />

@@ -101,7 +101,7 @@ public class QuickSearchListAdapter extends ArrayAdapter<QuickSearchListItem> {
 		this.inflater = UiUtilities.getInflater(activity, nightMode);
 
 		dividerMargin = AndroidUtils.dpToPx(app, 16);
-		bigDividerMargin = AndroidUtils.dpToPx(app, 72);
+		bigDividerMargin = AndroidUtils.dpToPx(app, 56);
 		dp1 = AndroidUtils.dpToPx(app, 1f);
 		updateLocationViewCache = UpdateLocationUtils.getUpdateLocationViewCache(activity);
 		trackDataResolver = new SearchTrackDataResolver(app, this::notifyDataSetChanged);
@@ -252,6 +252,7 @@ public class QuickSearchListAdapter extends ArrayAdapter<QuickSearchListItem> {
 				view = bindSimpleButtonItem(convertView, listItem);
 			} else {
 				view = bindButtonItem(convertView, listItem);
+				useBigDividerMargin = true;
 			}
 		} else if (type == QuickSearchListItemType.SELECT_ALL) {
 			view = bindSelectAllItem(position, convertView);
@@ -269,7 +270,9 @@ public class QuickSearchListAdapter extends ArrayAdapter<QuickSearchListItem> {
 			view = bindAdministrativeItem(convertView, listItem);
 		} else if (type == QuickSearchListItemType.SEARCH_RESULT &&
 				(poiUIFilter != null && poiUIFilter.isWikiFilter())) {
-			return bindWikiItem(convertView, listItem);
+			view = bindWikiItem(convertView, listItem);
+			setupBackground(position, view, listItem);
+			return view;
 		} else if (type == QuickSearchListItemType.DISABLED_HISTORY) {
 			view = bindDisabledHistoryItem(listItem, convertView);
 		} else {
@@ -438,15 +441,15 @@ public class QuickSearchListAdapter extends ArrayAdapter<QuickSearchListItem> {
 	}
 
 	private View bindTopShadowItem(@Nullable View convertView) {
-		return getConvertView(convertView, R.layout.list_shadow_header);
+		return getConvertView(convertView, R.layout.list_card_gap);
 	}
 
 	private View bindBottomShadowItem(@Nullable View convertView) {
-		return getConvertView(convertView, R.layout.list_shadow_footer);
+		return getConvertView(convertView, R.layout.list_card_gap);
 	}
 
 	private View bindCardDividerItem(@Nullable View convertView) {
-		return getConvertView(convertView, R.layout.list_item_divider);
+		return getConvertView(convertView, R.layout.list_card_gap);
 	}
 
 	private View bindAdministrativeItem(@Nullable View convertView, @NonNull QuickSearchListItem item) {
@@ -653,15 +656,30 @@ public class QuickSearchListAdapter extends ArrayAdapter<QuickSearchListItem> {
 			}
 			return;
 		}
-		if (position == 0 && getCount() == 1) {
+		if (listItem.getType() == HEADER) {
+			view.setBackground(null);
+			return;
+		}
+		boolean first = isCardEdge(position - 1);
+		boolean last = isCardEdge(position + 1);
+		if (first && last) {
 			view.setBackgroundResource(R.drawable.bg_list_card_round);
-		} else if (position == 0) {
+		} else if (first) {
 			view.setBackgroundResource(R.drawable.bg_list_card_top_round);
-		} else if (position == getCount() - 1) {
+		} else if (last) {
 			view.setBackgroundResource(R.drawable.bg_list_card_bottom_round);
 		} else {
 			view.setBackgroundColor(ColorUtilities.getListBgColor(app, nightMode));
 		}
+	}
+
+	/** Returns true if there is no card row at the position: the list ends there, or it holds a title or a gap. */
+	private boolean isCardEdge(int position) {
+		if (position < 0 || position >= getCount()) {
+			return true;
+		}
+		QuickSearchListItemType type = getItem(position).getType();
+		return type == HEADER || type == TOP_SHADOW || type == BOTTOM_SHADOW || type == CARD_DIVIDER;
 	}
 
 	private void setupDivider(int position,

@@ -21,6 +21,7 @@ import net.osmand.plus.download.DownloadItem;
 import net.osmand.plus.download.DownloadResourceGroup;
 import net.osmand.plus.download.DownloadResourceGroupType;
 import net.osmand.plus.download.SrtmDownloadItem;
+import net.osmand.plus.myplaces.ListCards;
 import net.osmand.plus.plugins.custom.CustomIndexItem;
 
 import java.util.ArrayList;
@@ -120,7 +121,8 @@ public class DownloadResourceGroupAdapter extends OsmandBaseExpandableListAdapte
 			}
 			viewHolder.bindItem(group);
 		}
-		convertView.findViewById(R.id.list_item_divider).setVisibility(View.VISIBLE);
+		convertView.findViewById(R.id.list_item_divider).setVisibility(isLastChild ? View.GONE : View.VISIBLE);
+		ListCards.bindRow(convertView, childPosition == 0, isLastChild);
 
 		return convertView;
 	}

@@ -116,7 +116,7 @@ public class MapMarkersItemTouchHelperCallback extends ItemTouchHelper.Callback 
 			float iconMarginTop = ((float) itemView.getHeight() - (float) iconHeight) / 2;
 			int iconTopY = itemView.getTop() + (int) iconMarginTop;
 			int iconLeftX = itemView.getLeft() + (int) marginSides;
-			c.drawRect(itemView.getLeft(), itemView.getTop(), dX, itemView.getBottom(), backgroundPaint);
+			c.drawRect(itemView.getLeft(), itemView.getTop(), itemView.getLeft() + dX, itemView.getBottom(), backgroundPaint);
 			c.drawText(moveToHistoryStr, itemView.getLeft() + 2 * marginSides + iconWidth,
 					itemView.getTop() + textMarginTop + textHeight, textPaint);
 			icon.setBounds(iconLeftX, iconTopY, iconLeftX + iconWidth, iconTopY + iconHeight);

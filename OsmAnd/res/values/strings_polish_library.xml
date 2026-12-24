@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="markers_history_empty_title">No visited markers yet</string>
+	<string name="track_choose_groups">Choose which groups to show</string>
+	<string name="maps_tab_get">Get maps</string>
+	<string name="maps_tab_installed">Installed</string>
+	<string name="maps_tab_updates_count">Updates (%1$d)</string>
+	<string name="maps_near_you">Maps near you: %1$s</string>
+	<string name="map_status_installed">Installed</string>
+	<string name="map_status_update">Update available</string>
+</resources>

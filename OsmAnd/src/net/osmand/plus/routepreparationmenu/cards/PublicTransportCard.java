@@ -231,7 +231,7 @@ public class PublicTransportCard extends MapBaseCard {
 			intervalLine.setText(result.note());
 			if (first.getEntryMode() != net.osmand.plus.stm.AccessMode.WALK || last.getExitMode() != net.osmand.plus.stm.AccessMode.WALK) {
 				wayLine.setText(first.getEntryMode().getLabel() + " " + StmPlanner.duration((int) first.walkTime)
-						+ " → Transit → " + last.getExitMode().getLabel() + " " + StmPlanner.duration(last.getFinalWalk()));
+						+ "  •  " + last.getExitMode().getLabel() + " " + StmPlanner.duration(last.getFinalWalk()));
 			}
 			intervalLine.setVisibility(result.note().isEmpty() ? View.GONE : View.VISIBLE);
 		} else if (hasInterval(segments)) {
@@ -345,7 +345,8 @@ public class PublicTransportCard extends MapBaseCard {
 		int travelDist = (int) routeResult.getTravelDist() + walkDistance;
 		String travelDistStr = OsmAndFormatter.getFormattedDistance(travelDist, app);
 
-		String secondLine = travelDistStr + "  •  " + app.getString(R.string.shared_string_walk) + " " + walkTimeStr + ", " + walkDistanceStr;
+		// The length of the whole trip says little when the timetable gives its duration
+		String secondLine = (routeResult instanceof ScheduledResult ? "" : travelDistStr + "  •  ") + app.getString(R.string.shared_string_walk) + " " + walkTimeStr + ", " + walkDistanceStr;
 
 		SpannableString secondLineDesc = new SpannableString(secondLine);
 
@@ -404,7 +405,7 @@ public class PublicTransportCard extends MapBaseCard {
 				int buffer = ((ScheduledLeg) previous).getExitBuffer();
 				View badge = createWalkRouteBadge(buffer, null, null, false);
 				((ImageView) badge.findViewById(R.id.transport_stop_route_icon)).setImageDrawable(getActiveIcon(R.drawable.ic_action_time));
-				badge.setContentDescription("Transfer buffer " + StmPlanner.duration(buffer));
+				badge.setContentDescription(app.getString(R.string.nav_extra_time, StmPlanner.duration(buffer)));
 				appendBadge(routesBadges, badge, itemsSpacing);
 			}
 			if (previous != null && routeResult.getFinishWalkDist() > 0) {

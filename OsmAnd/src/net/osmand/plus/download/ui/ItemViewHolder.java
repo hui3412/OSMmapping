@@ -218,10 +218,10 @@ public class ItemViewHolder {
 			public void onInitializeAccessibilityNodeInfo(@NonNull View host,
 			                                              @NonNull AccessibilityNodeInfoCompat info) {
 				super.onInitializeAccessibilityNodeInfo(host, info);
-				info.setContentDescription(context.getString(R.string.shared_string_download) + tvName.getText());
+				CharSequence action = host.getContentDescription();
+				info.setContentDescription(action + " " + tvName.getText());
 				info.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(
-						AccessibilityNodeInfo.ACTION_CLICK, context.getString(R.string.shared_string_download)
-				));
+						AccessibilityNodeInfo.ACTION_CLICK, action));
 				info.setEnabled(host.isEnabled());
 			}
 		});
@@ -369,6 +369,11 @@ public class ItemViewHolder {
 				size += " " + additional;
 			}
 			fullDescription = String.format(pattern, size, date);
+		}
+		if (!isUpdatesMode && item.isDownloaded()) {
+			// the icon says it with its colour only
+			String status = context.getString(item.isOutdated() ? R.string.map_status_update : R.string.map_status_installed);
+			fullDescription = String.format(pattern, status, fullDescription);
 		}
 		setDescription(fullDescription);
 	}

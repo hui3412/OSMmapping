@@ -112,6 +112,7 @@ public class QuickSearchHistoryFragment extends BaseFullScreenDialogFragment imp
 	private QuickSearchHistoryAdapter adapter;
 	private SearchTrackDataResolver trackDataResolver;
 	private TextView titleView;
+	private TextView emptyView;
 	private AppCompatEditText searchEditText;
 	private ImageButton settingsButton;
 	private ImageButton clearButton;
@@ -136,7 +137,7 @@ public class QuickSearchHistoryFragment extends BaseFullScreenDialogFragment imp
 	@ColorRes
 	@Override
 	protected int getStatusBarColorId() {
-		return ColorUtilities.getListBgColorId(nightMode);
+		return ColorUtilities.getActivityBgColorId(nightMode);
 	}
 
 	@Override
@@ -272,6 +273,8 @@ public class QuickSearchHistoryFragment extends BaseFullScreenDialogFragment imp
 	private void setupList(@NonNull View view) {
 		MapActivity mapActivity = (MapActivity) requireActivity();
 		ListView listView = view.findViewById(R.id.list);
+		emptyView = view.findViewById(R.id.history_empty);
+		listView.setEmptyView(emptyView);
 		listView.setBackgroundColor(ColorUtilities.getActivityBgColor(app, nightMode));
 		listView.setOnTouchListener((v, event) -> {
 			switch (event.getAction()) {
@@ -366,6 +369,7 @@ public class QuickSearchHistoryFragment extends BaseFullScreenDialogFragment imp
 				} else {
 					List<HistoryRecord> records = loadHistoryRecords(query);
 					hasHistoryRecords = !records.isEmpty();
+					emptyView.setText(TextUtils.isEmpty(query) ? R.string.search_history_empty : R.string.search_nothing_found);
 					updateTypeFilterChips(records);
 					records = applyTypeFilters(records);
 					sortRecords(records);

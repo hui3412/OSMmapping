@@ -448,7 +448,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 
 		Typeface typeface = FontCache.getMediumFont();
 		if (segment instanceof ScheduledLeg) startTime[0] += ((ScheduledLeg) segment).getWaiting();
-		String timeText = segment instanceof ScheduledLeg ? StmPlanner.clock(((ScheduledLeg) segment).getBoard())
+		String timeText = segment instanceof ScheduledLeg ? ((ScheduledLeg) segment).boardingTime()
 				: OsmAndFormatter.getFormattedDurationShortMinutes(startTime[0]);
 
 		SpannableString secondaryText = new SpannableString(segment instanceof ScheduledLeg ? ((ScheduledLeg) segment).boardingText() : getString(R.string.sit_on_the_stop));
@@ -490,7 +490,11 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		SpannableStringBuilder spannable = new SpannableStringBuilder();
 		int startIndex;
 		int arrivalTime = segment.getArrivalTime();
-		if (arrivalTime > 0) {
+		if (segment instanceof ScheduledLeg) {
+			arrivalTime = 0;
+			spannable.append(StmPlanner.duration((int) segment.getTravelTime()));
+			spannable.setSpan(new CustomTypefaceSpan(typeface), 0, spannable.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+		} else if (arrivalTime > 0) {
 			spannable.append("~");
 			startIndex = spannable.length();
 			spannable.setSpan(new ForegroundColorSpan(getSecondaryColor()), 0, spannable.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -518,8 +522,11 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		spannable.append(OsmAndFormatter.getFormattedDistance((float) segment.getTravelDist(), app, OsmAndFormatterParams.USE_LOWER_BOUNDS));
 		spannable.setSpan(new CustomTypefaceSpan(typeface), startIndex, spannable.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
 
-		String type = getString(transportStopRoute.getTypeStrRes()).toLowerCase();
-		SpannableString textType = new SpannableString(getString(R.string.by_transport_type, type));
+		SpannableString textType = null;
+		if (!(segment instanceof ScheduledLeg)) {
+			String type = getString(transportStopRoute.getTypeStrRes()).toLowerCase();
+			textType = new SpannableString(getString(R.string.by_transport_type, type));
+		}
 		buildCollapsableRow(stopsContainer, spannable, textType, true, collapsableView, null);
 
 		TransportStop endStop = stops.get(stops.size() - 1);
@@ -529,15 +536,11 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		}
 		// fix later for schedule
 		startTime[0] += (int) segment.getTravelTime();
-		String textTime = segment instanceof ScheduledLeg ? StmPlanner.clock(((ScheduledLeg) segment).getArrival())
+		String textTime = segment instanceof ScheduledLeg ? ((ScheduledLeg) segment).arrivalTime()
 				: OsmAndFormatter.getFormattedDurationShortMinutes(startTime[0]);
 
 		secondaryText = new SpannableString(getString(R.string.exit_at));
-		secondaryText.setSpan(new CustomTypefaceSpan(typeface), 0, secondaryText.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-		int spaceIndex = secondaryText.toString().indexOf(" ");
-		if (spaceIndex != -1) {
-			secondaryText.setSpan(new ForegroundColorSpan(getMainFontColor()), 0, spaceIndex, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-		}
+		secondaryText.setSpan(new ForegroundColorSpan(getMainFontColor()), 0, secondaryText.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
 		title = new SpannableString(endStop.getName(getPreferredMapLang(), isTransliterateNames()));
 		title.setSpan(new CustomTypefaceSpan(typeface), 0, title.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
 		title.setSpan(new ForegroundColorSpan(getActiveColor()), 0, title.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -559,18 +562,8 @@ public class RouteDetailsFragment extends ContextMenuFragment
 				if (!(segment instanceof ScheduledLeg) && walkTime < 60) {
 					walkTime = 60;
 				}
-				spannable = new SpannableStringBuilder("~");
-				spannable.setSpan(new ForegroundColorSpan(getSecondaryColor()), 0, spannable.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-				startIndex = spannable.length();
-				spannable.append(OsmAndFormatter.getFormattedDuration(walkTime, app)).append(" ");
-				spannable.setSpan(new CustomTypefaceSpan(typeface), startIndex, spannable.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-				startIndex = spannable.length();
-				spannable.append(getString(R.string.shared_string_walk)).append(", ").append(OsmAndFormatter.getFormattedDistance((float) walkDist, app,
-						OsmAndFormatterParams.USE_LOWER_BOUNDS));
-				spannable.setSpan(new ForegroundColorSpan(getSecondaryColor()), startIndex, spannable.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-
 				buildRowDivider(view, true);
-				buildWalkRow(view, spannable, null, new OnClickListener() {
+				buildWalkRow(view, createAccessTitle(AccessMode.WALK, walkTime, walkDist), null, new OnClickListener() {
 					@Override
 					public void onClick(View v) {
 						showWalkingRouteOnMap(segment, nextSegment);
@@ -638,7 +631,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		String name;
 		if (start != null) {
 			name = start.getOnlyName().length() > 0 ? start.getOnlyName() :
-					(getString(R.string.route_descr_map_location) + " " + getRoutePointDescription(start.getLatitude(), start.getLongitude()));
+					getString(R.string.nav_point_on_map);
 		} else {
 			name = getString(R.string.shared_string_my_location);
 		}
@@ -665,16 +658,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		}
 		startTime[0] += walkTime;
 		AccessMode entryMode = segment instanceof ScheduledLeg ? ((ScheduledLeg) segment).getEntryMode() : AccessMode.WALK;
-		SpannableStringBuilder title = new SpannableStringBuilder(entryMode == AccessMode.WALK
-				? Algorithms.capitalizeFirstLetter(getString(R.string.shared_string_walk)) : entryMode.getLabel());
-		title.setSpan(new ForegroundColorSpan(getSecondaryColor()), 0, title.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-		int startIndex = title.length();
-		title.append(" ").append(OsmAndFormatter.getFormattedDuration(walkTime, app));
-		title.setSpan(new CustomTypefaceSpan(FontCache.getMediumFont()), startIndex, title.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-		startIndex = title.length();
-		title.append(", ").append(OsmAndFormatter.getFormattedDistance((float) walkDist, app, OsmAndFormatterParams.USE_LOWER_BOUNDS));
-		title.setSpan(new ForegroundColorSpan(getSecondaryColor()), startIndex, title.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-
+		SpannableStringBuilder title = createAccessTitle(entryMode, walkTime, walkDist);
 		buildAccessRow(entryMode, infoContainer, title, imagesContainer, new OnClickListener() {
 			@Override
 			public void onClick(View v) {
@@ -757,18 +741,9 @@ public class RouteDetailsFragment extends ContextMenuFragment
 			walkTime = 60;
 		}
 		AccessMode exitMode = segment instanceof ScheduledLeg ? ((ScheduledLeg) segment).getExitMode() : AccessMode.WALK;
-		SpannableStringBuilder spannable = new SpannableStringBuilder(exitMode == AccessMode.WALK
-				? getString(R.string.shared_string_walk) : exitMode.getLabel()).append(" ");
-		spannable.setSpan(new ForegroundColorSpan(getSecondaryColor()), 0, spannable.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-		int startIndex = spannable.length();
-		spannable.append("~").append(OsmAndFormatter.getFormattedDuration(walkTime, app));
-		spannable.setSpan(new CustomTypefaceSpan(typeface), startIndex, spannable.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-		startIndex = spannable.length();
-		spannable.append(", ").append(OsmAndFormatter.getFormattedDistance((float) walkDist, app, OsmAndFormatterParams.USE_LOWER_BOUNDS));
-		spannable.setSpan(new ForegroundColorSpan(getSecondaryColor()), startIndex, spannable.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-
+		SpannableStringBuilder spannable = createAccessTitle(exitMode, walkTime, walkDist);
 		if (segment instanceof ScheduledLeg && ((ScheduledLeg) segment).getExitBuffer() > 0) {
-			spannable.append(" · Transfer buffer ").append(StmPlanner.duration(((ScheduledLeg) segment).getExitBuffer()));
+			spannable.append(" · ").append(getString(R.string.nav_extra_time, StmPlanner.duration(((ScheduledLeg) segment).getExitBuffer())));
 		}
 		buildAccessRow(exitMode, infoContainer, spannable, imagesContainer, v -> showWalkingRouteOnMap(segment, null));
 		buildRowDivider(infoContainer, true);
@@ -802,7 +777,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 
 	@ColorInt
 	protected int getSecondaryColor() {
-		return ContextCompat.getColor(app, R.color.icon_color_default_light);
+		return ColorUtilities.getSecondaryTextColor(app, isNightMode());
 	}
 
 	public void buildCollapsableRow(@NonNull View view, Spannable title, Spannable secondaryText, boolean collapsable,
@@ -924,19 +899,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 
 		buildTitleView(title, llText);
 
-		if (!TextUtils.isEmpty(timeText)) {
-			TextView timeView = new TextView(view.getContext());
-			FrameLayout.LayoutParams timeViewParams = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-			timeViewParams.gravity = Gravity.END | Gravity.TOP;
-			AndroidUtils.setMargins(timeViewParams,0, dpToPx(8), 0, 0);
-			timeView.setLayoutParams(timeViewParams);
-			AndroidUtils.setPadding(timeView,0, 0, dpToPx(16), 0);
-			timeView.setTextSize(16);
-			timeView.setTextColor(getMainFontColor());
-
-			timeView.setText(timeText);
-			baseItemView.addView(timeView);
-		}
+		addTimeView(baseItemView, llText, timeText);
 
 		if (onClickListener != null) {
 			ll.setOnClickListener(onClickListener);
@@ -965,7 +928,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		baseView.setBackgroundResource(AndroidUtils.resolveAttribute(view.getContext(), android.R.attr.selectableItemBackground));
 		baseItemView.addView(baseView);
 
-		LinearLayout ll = buildHorizontalContainerView(view.getContext(), 36, v -> {
+		LinearLayout ll = buildHorizontalContainerView(view.getContext(), 44, v -> {
 			copyToClipboard(routeDescription, v.getContext());
 			return true;
 		});
@@ -1029,19 +992,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 
 		buildTitleView(title, llText);
 
-		if (!TextUtils.isEmpty(timeText)) {
-			TextView timeView = new TextView(view.getContext());
-			FrameLayout.LayoutParams timeViewParams = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-			timeViewParams.gravity = Gravity.END | Gravity.TOP;
-			AndroidUtils.setMargins(timeViewParams, 0, dpToPx(8), 0, 0);
-			timeView.setLayoutParams(timeViewParams);
-			AndroidUtils.setPadding(timeView, 0, 0, dpToPx(16), 0);
-			timeView.setTextSize(16);
-			timeView.setTextColor(getMainFontColor());
-
-			timeView.setText(timeText);
-			baseItemView.addView(timeView);
-		}
+		addTimeView(baseItemView, llText, timeText);
 
 		if (onClickListener != null) {
 			ll.setOnClickListener(onClickListener);
@@ -1154,19 +1105,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 
 		buildTitleView(title, llText);
 
-		if (!TextUtils.isEmpty(timeText)) {
-			TextView timeView = new TextView(view.getContext());
-			FrameLayout.LayoutParams timeViewParams = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-			timeViewParams.gravity = Gravity.END | Gravity.TOP;
-			AndroidUtils.setMargins(timeViewParams, 0, dpToPx(8), 0, 0);
-			timeView.setLayoutParams(timeViewParams);
-			AndroidUtils.setPadding(timeView, 0, 0, dpToPx(16), 0);
-			timeView.setTextSize(16);
-			timeView.setTextColor(getMainFontColor());
-
-			timeView.setText(timeText);
-			baseItemView.addView(timeView);
-		}
+		addTimeView(baseItemView, llText, timeText);
 
 		if (onClickListener != null) {
 			ll.setOnClickListener(onClickListener);
@@ -1224,19 +1163,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 			}
 		}
 
-		if (!TextUtils.isEmpty(timeText)) {
-			TextView timeView = new TextView(view.getContext());
-			FrameLayout.LayoutParams timeViewParams = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-			timeViewParams.gravity = Gravity.END | Gravity.TOP;
-			AndroidUtils.setMargins(timeViewParams, 0, dpToPx(8), 0, 0);
-			timeView.setLayoutParams(timeViewParams);
-			AndroidUtils.setPadding(timeView, 0, 0, dpToPx(16), 0);
-			timeView.setTextSize(16);
-			timeView.setTextColor(getMainFontColor());
-
-			timeView.setText(timeText);
-			baseItemView.addView(timeView);
-		}
+		addTimeView(baseItemView, llText, timeText);
 
 		if (onClickListener != null) {
 			ll.setOnClickListener(onClickListener);
@@ -1258,7 +1185,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		baseView.setBackgroundResource(AndroidUtils.resolveAttribute(view.getContext(), android.R.attr.selectableItemBackground));
 		baseItemView.addView(baseView);
 
-		LinearLayout ll = buildHorizontalContainerView(view.getContext(), 36, v -> {
+		LinearLayout ll = buildHorizontalContainerView(view.getContext(), 44, v -> {
 			copyToClipboard(title.toString(), v.getContext());
 			return true;
 		});
@@ -1309,6 +1236,44 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		LinearLayout.LayoutParams llParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
 		view.setLayoutParams(llParams);
 		return view;
+	}
+
+	/** Time at the end of the row. The text ends before it, so that long names are not hidden behind the time. */
+	private void addTimeView(@NonNull FrameLayout baseItemView, @NonNull LinearLayout llText, @Nullable String timeText) {
+		if (TextUtils.isEmpty(timeText)) {
+			return;
+		}
+		TextView timeView = new TextView(baseItemView.getContext());
+		FrameLayout.LayoutParams timeViewParams = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+		timeViewParams.gravity = Gravity.END | Gravity.TOP;
+		AndroidUtils.setMargins(timeViewParams, 0, dpToPx(8), 0, 0);
+		timeView.setLayoutParams(timeViewParams);
+		AndroidUtils.setPadding(timeView, 0, 0, dpToPx(16), 0);
+		timeView.setTextSize(16);
+		timeView.setTextColor(getMainFontColor());
+		timeView.setText(timeText);
+		baseItemView.addView(timeView);
+
+		timeView.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+		LinearLayout.LayoutParams textParams = (LinearLayout.LayoutParams) llText.getLayoutParams();
+		AndroidUtils.setMargins(textParams, 0, 0, timeView.getMeasuredWidth(), 0);
+		llText.setLayoutParams(textParams);
+	}
+
+	/** "Walk 5 min, 300 m" */
+	@NonNull
+	private SpannableStringBuilder createAccessTitle(@NonNull AccessMode mode, int seconds, double distance) {
+		SpannableStringBuilder title = new SpannableStringBuilder(mode == AccessMode.WALK
+				? Algorithms.capitalizeFirstLetter(getString(R.string.shared_string_walk)) : mode.getLabel());
+		title.append(" ");
+		title.setSpan(new ForegroundColorSpan(getSecondaryColor()), 0, title.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+		int startIndex = title.length();
+		title.append(OsmAndFormatter.getFormattedDuration(seconds, app));
+		title.setSpan(new CustomTypefaceSpan(FontCache.getMediumFont()), startIndex, title.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+		startIndex = title.length();
+		title.append(", ").append(OsmAndFormatter.getFormattedDistance((float) distance, app, OsmAndFormatterParams.USE_LOWER_BOUNDS));
+		title.setSpan(new ForegroundColorSpan(getSecondaryColor()), startIndex, title.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+		return title;
 	}
 
 	private void buildTitleView(Spannable title, LinearLayout container) {
@@ -1371,7 +1336,9 @@ public class RouteDetailsFragment extends ContextMenuFragment
 
 			int drawableResId = transportStopRoute.type == null ? R.drawable.ic_action_bus_dark : transportStopRoute.type.getResourceId();
 			transportStopRouteImageView.setImageDrawable(app.getUIUtilities().getPaintedIcon(drawableResId, ColorUtilities.getContrastColor(mapActivity, bgColor, true)));
-			transportStopRouteTextView.setText(routeRef + ": " + routeDescription);
+			// Timetable lines already start with their number: "24 → Ouest"
+			transportStopRouteTextView.setText(routeDescription.startsWith(routeRef + " ")
+					? routeDescription : routeRef + ": " + routeDescription);
 			GradientDrawable gradientDrawableBg = (GradientDrawable) convertView.getBackground();
 			gradientDrawableBg.setColor(bgColor);
 			transportStopRouteTextView.setTextColor(ColorUtilities.getContrastColor(mapActivity, bgColor, true));

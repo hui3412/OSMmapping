@@ -46,11 +46,13 @@ class ScheduledLeg(val board: Int, val arrival: Int, val waiting: Int, val nextD
                    val finalWalk: Int, val leave: Int, val finish: Int, val exitSpeed: Double, val entryMode: AccessMode, val exitMode: AccessMode) : TransportRouteResultSegment() {
 	val exitBuffer: Int get() = if (exitMode == AccessMode.WALK) 0 else (finish - arrival - finalWalk).coerceAtLeast(0)
 	fun boardingText(): String {
-		val following = nextDeparture?.let { "  ·  Next ${if (it.second) "≈" else ""}${StmPlanner.clock(it.first)} (+${StmPlanner.duration(it.first-board)})" }
-			?: ""
-		val wait = if (waiting > 0) "◷ ${StmPlanner.duration(waiting)}  ·  " else ""
-		return (if (estimated) "≈ " else "") + "${wait}Board ${StmPlanner.clock(board)}$following"
+		val wait = if (waiting > 0) "Wait ${StmPlanner.duration(waiting)}" else "Board"
+		val following = nextDeparture?.let { "  ·  Next ${if (it.second) "≈ " else ""}${StmPlanner.clock(it.first)}" } ?: ""
+		return wait + following
 	}
+	/** Shown at the end of the row, marked when the timetable is estimated. */
+	fun boardingTime(): String = (if (estimated) "≈ " else "") + StmPlanner.clock(board)
+	fun arrivalTime(): String = (if (estimated) "≈ " else "") + StmPlanner.clock(arrival)
 }
 
 class ScheduledResult(cfg: TransportRoutingConfiguration, val leave: Int, val finish: Int,
@@ -63,7 +65,7 @@ class ScheduledResult(cfg: TransportRoutingConfiguration, val leave: Int, val fi
 	fun note(): String = listOfNotNull(
 		StmPlanner.dayLabel(day).takeIf { it != "Today" },
 		"Alternative".takeIf { alternative },
-		"≈ Typical week".takeIf { getSegments().any { segment -> (segment as ScheduledLeg).estimated } }
+		"≈ Estimated times".takeIf { getSegments().any { segment -> (segment as ScheduledLeg).estimated } }
 	).joinToString(" · ")
 	fun summary(): String {
 		val extra = if (home >= 60) "  ·  Leave in ${StmPlanner.duration(home)}" else ""
@@ -222,6 +224,8 @@ object StmPlanner {
 			RadioButton(ctx).apply {
 				id = android.view.View.generateViewId()
 				text = mode.label
+				textSize = 17f
+				minHeight = pad * 8 / 3
 				choices.addView(this)
 			}
 		}
@@ -283,7 +287,7 @@ object StmPlanner {
 				val (choice, value) = row(label)
 				val refresh = Runnable { value.text = TravelSettings.summary(app.settings,key) }
 				refresh.run()
-				choice.setOnClickListener { TravelSettings.edit(ctx,app.settings,key,refresh) }
+				choice.setOnClickListener { TravelSettings.edit(ctx, app.settings, key, night, refresh) }
 				root.addView(choice)
 			}
 		}
@@ -311,7 +315,7 @@ object StmPlanner {
 			.setPositiveButton("Done") { _, _ ->
 				if (app.routingHelper.appMode != profile) applySearch()
 				if (app.targetPointsHelper.pointToNavigate == null) {
-					Toast.makeText(activity, "Choose a destination in Navigation.", Toast.LENGTH_LONG).show()
+					Toast.makeText(activity, "Choose a destination first.", Toast.LENGTH_LONG).show()
 				}
 			}.show()
 	}

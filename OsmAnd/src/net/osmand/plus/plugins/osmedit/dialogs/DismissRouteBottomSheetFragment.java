@@ -14,9 +14,8 @@ import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.widgets.dialogbutton.DialogButtonType;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.MenuBottomSheetDialogFragment;
-import net.osmand.plus.base.bottomsheetmenu.BaseBottomSheetItem;
-import net.osmand.plus.base.bottomsheetmenu.BottomSheetItemWithDescription;
 import net.osmand.plus.base.bottomsheetmenu.simpleitems.DividerSpaceItem;
+import net.osmand.plus.base.bottomsheetmenu.simpleitems.TitleItem;
 
 public class DismissRouteBottomSheetFragment extends MenuBottomSheetDialogFragment {
 
@@ -27,13 +26,7 @@ public class DismissRouteBottomSheetFragment extends MenuBottomSheetDialogFragme
 
 	@Override
 	public void createMenuItems(Bundle savedInstanceState) {
-		BaseBottomSheetItem descriptionItem = new BottomSheetItemWithDescription.Builder()
-				.setDescription(getString(R.string.stop_routing_confirm))
-				.setTitle(getString(R.string.cancel_route))
-				.setLayoutId(R.layout.bottom_sheet_item_list_title_with_descr)
-				.create();
-
-		items.add(descriptionItem);
+		items.add(new TitleItem(getString(R.string.nav_stop_title)));
 
 		int padding = getDimensionPixelSize(R.dimen.content_padding_small);
 		items.add(new DividerSpaceItem(requireContext(), padding));
@@ -46,17 +39,17 @@ public class DismissRouteBottomSheetFragment extends MenuBottomSheetDialogFragme
 
 	@Override
 	protected int getDismissButtonTextId() {
-		return R.string.shared_string_no;
+		return R.string.shared_string_cancel;
 	}
 
 	@Override
 	protected int getRightBottomButtonTextId() {
-		return R.string.shared_string_yes;
+		return R.string.stop_navigation_service;
 	}
 
 	@Override
 	protected DialogButtonType getRightBottomButtonType() {
-		return DialogButtonType.PRIMARY;
+		return DialogButtonType.PRIMARY_HARMFUL;
 	}
 
 	@Override

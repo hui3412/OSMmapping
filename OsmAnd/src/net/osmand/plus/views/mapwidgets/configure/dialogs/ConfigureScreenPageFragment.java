@@ -80,23 +80,23 @@ public class ConfigureScreenPageFragment extends BaseOsmAndFragment implements Q
 		cardsContainer.removeAllViews();
 
 		if (!settings.MAP_SCREEN_LAYOUT_CARD_DISMISSED.get() && !settings.USE_SEPARATE_LAYOUTS.get()) {
-			inflate(R.layout.list_item_divider, cardsContainer);
+			inflate(R.layout.list_card_gap, cardsContainer);
 			addCard(cardsContainer, new MapScreenLayoutCard(activity));
 		}
 
-		inflate(R.layout.list_item_divider, cardsContainer);
+		inflate(R.layout.list_card_gap, cardsContainer);
 		addCard(cardsContainer, new ConfigureWidgetsCard(activity, layoutMode));
 
-		inflate(R.layout.list_item_divider, cardsContainer);
+		inflate(R.layout.list_card_gap, cardsContainer);
 		addCard(cardsContainer, new ConfigureButtonsCard(activity));
 
-		inflate(R.layout.list_item_divider, cardsContainer);
+		inflate(R.layout.list_card_gap, cardsContainer);
 		addCard(cardsContainer, new ConfigureOtherCard(activity));
 
-		inflate(R.layout.list_item_divider, cardsContainer);
+		inflate(R.layout.list_card_gap, cardsContainer);
 		addCard(cardsContainer, new ConfigureActionsCard(activity));
 
-		inflate(R.layout.card_bottom_divider, cardsContainer);
+		inflate(R.layout.list_card_gap, cardsContainer);
 	}
 
 	private void addCard(@NonNull ViewGroup container, @NonNull BaseCard card) {
@@ -104,7 +104,9 @@ public class ConfigureScreenPageFragment extends BaseOsmAndFragment implements Q
 		if (cardListener != null) {
 			card.setListener(cardListener);
 		}
-		container.addView(card.build());
+		View cardView = card.build();
+		cardView.setClipToOutline(true);
+		container.addView(cardView);
 	}
 
 	public void updateCards() {

@@ -33,8 +33,7 @@
             android:layout_height="wrap_content"
             android:text="@string/search_online_address"
             android:textColor="?attr/color_dialog_buttons"
-            android:textSize="@dimen/default_sub_text_size"
-            android:textAllCaps="true"
+            android:textSize="@dimen/default_list_text_size"
             app:typefaceWeight="medium" />
 
     </LinearLayout>

@@ -73,8 +73,8 @@ public class RouteInfoCard extends MapBaseCard {
 	private void updateCollapseIcon() {
 		ImageView ivCollapse = view.findViewById(R.id.up_down_icon);
 		Drawable drawable = showLegend ?
-				getContentIcon(R.drawable.ic_action_arrow_down) :
-				getActiveIcon(R.drawable.ic_action_arrow_up);
+				getContentIcon(R.drawable.ic_action_arrow_up) :
+				getActiveIcon(R.drawable.ic_action_arrow_down);
 		ivCollapse.setImageDrawable(drawable);
 	}
 

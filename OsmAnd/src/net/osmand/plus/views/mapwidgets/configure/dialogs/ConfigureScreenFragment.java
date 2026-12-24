@@ -73,7 +73,7 @@ public class ConfigureScreenFragment extends BaseFullScreenFragment implements C
 	@Override
 	public int getStatusBarColorId() {
 		AndroidUiHelper.setStatusBarContentColor(getView(), nightMode);
-		return ColorUtilities.getListBgColorId(nightMode);
+		return ColorUtilities.getActivityBgColorId(nightMode);
 	}
 
 	@Override

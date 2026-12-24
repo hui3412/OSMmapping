@@ -8,7 +8,7 @@
 		android:id="@+id/cards_container"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
-		android:layout_marginBottom="@dimen/content_padding"
-		android:orientation="vertical" />
+		android:orientation="vertical"
+		android:paddingHorizontal="@dimen/content_padding" />
 
 </ScrollView>

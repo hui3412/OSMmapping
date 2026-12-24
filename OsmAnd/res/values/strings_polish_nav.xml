@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Route options sheet -->
+	<string name="nav_route_options">Route options</string>
+
+	<!-- Stop navigation sheet -->
+	<string name="nav_stop_title">Stop navigation?</string>
+
+	<!-- Transit route screen -->
+	<string name="nav_transit_loading">Finding transit routes…</string>
+	<string name="nav_transit_loading_descr">Times in this mode are estimates.</string>
+	<string name="nav_transit_none">No transit route found. Try another time, or walk.</string>
+	<string name="nav_point_on_map">Point on map</string>
+	<string name="nav_extra_time">%1$s extra</string>
+
+	<!-- Transit and e-bike popups -->
+	<string name="nav_first_stop_hint">How you get to the first stop. Transfers are on foot.</string>
+	<string name="nav_last_stop_hint">How you leave the last stop. Choose Car if someone picks you up.</string>
+	<string name="nav_parking_hint">Added when you switch between transit and a car, bike or e-bike.</string>
+	<string name="nav_walking_speed_hint">For walks to, between and from stops.</string>
+	<string name="nav_transfer_hint">Added after each transfer walk, not before the first ride.</string>
+	<string name="nav_route_count_hint">Mixed trips can show up to twice as many, 100 at most.</string>
+	<string name="nav_shortcuts_hint">When to use walking paths. Get off and walk where required.</string>
+	<string name="nav_shortcuts_low">Only for big shortcuts</string>
+	<string name="nav_shortcuts_medium">Some detours to avoid sidewalks</string>
+	<string name="nav_shortcuts_high">Short routes, bike lanes when it is close</string>
+	<string name="nav_ebike_speed_hint">Your average speed. Routes may include stairs or paths where you must get off.</string>
+	<string name="nav_adapt_hint">Arrival time uses your last %1$s of riding, without stops.</string>
+
+	<!-- Travel modes popup -->
+	<string name="nav_move_up">Move %1$s up</string>
+	<string name="nav_move_down">Move %1$s down</string>
+	<string name="nav_modes_keep_one">Keep at least one travel mode on.</string>
+</resources>

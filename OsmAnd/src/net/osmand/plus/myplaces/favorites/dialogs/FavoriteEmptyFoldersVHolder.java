@@ -11,6 +11,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.myplaces.favorites.dialogs.FavoriteFoldersAdapter.FavoriteAdapterListener;
+import net.osmand.plus.settings.fragments.SettingsCards;
+import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.widgets.dialogbutton.DialogButton;
 
 public class FavoriteEmptyFoldersVHolder extends RecyclerView.ViewHolder {
@@ -39,7 +41,8 @@ public class FavoriteEmptyFoldersVHolder extends RecyclerView.ViewHolder {
 	public void bindView() {
 		title.setText(R.string.empty_state_favourites);
 		description.setText(R.string.empty_state_favourites_desc);
-		icon.setImageDrawable(app.getUIUtilities().getThemedIcon(R.drawable.ic_action_folder_open));
+		icon.setImageDrawable(SettingsCards.tile(itemView.getContext(), R.drawable.ic_action_favorite,
+				ColorUtilities.getColor(app, R.color.settings_tile_orange)));
 		button.setTitleId(R.string.shared_string_import);
 	}
 }

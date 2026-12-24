@@ -110,7 +110,7 @@ public class QuickSearchSubCategoriesFragment extends BaseFullScreenDialogFragme
 		View root = inflate(R.layout.fragment_subcategories, container, false);
 		Toolbar toolbar = root.findViewById(R.id.toolbar);
 		int color = ColorUtilities.getAppBarContentColorId(nightMode);
-		Drawable icClose = getIcon(R.drawable.ic_arrow_back, color);
+		Drawable icClose = getIcon(AndroidUtils.getNavigationIconResId(app), color);
 		toolbar.setNavigationIcon(icClose);
 		toolbar.setNavigationContentDescription(R.string.shared_string_close);
 		toolbar.setNavigationOnClickListener(v -> dismissFragment());
@@ -156,6 +156,8 @@ public class QuickSearchSubCategoriesFragment extends BaseFullScreenDialogFragme
 				searchSubCategory(charSequence.toString());
 			}
 		});
+		root.findViewById(R.id.search_button).setBackgroundResource(nightMode
+				? R.drawable.bg_search_field_dark : R.drawable.bg_search_field_light);
 		ImageView searchIcon = root.findViewById(R.id.search_icon);
 		searchIcon.setImageDrawable(iconsCache.getIcon(R.drawable.ic_action_search_dark, nightMode));
 		searchIcon.setOnClickListener(view -> {

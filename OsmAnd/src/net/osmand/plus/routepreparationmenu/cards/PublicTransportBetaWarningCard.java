@@ -4,21 +4,16 @@ import androidx.annotation.NonNull;
 
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
-import net.osmand.plus.utils.AndroidUtils;
+import net.osmand.plus.settings.backend.ApplicationMode;
 
 public class PublicTransportBetaWarningCard extends WarningCard {
 
 	public PublicTransportBetaWarningCard(@NonNull MapActivity mapActivity) {
 		super(mapActivity);
 		imageId = R.drawable.ic_action_bus_dark;
-		title = mapActivity.getString(R.string.public_transport_warning_title);
-		linkText = mapActivity.getString(R.string.public_transport_warning_descr_blog);
-		startLinkIndex = linkText.lastIndexOf(" ");
-		endLinkIndex = linkText.length() - 1;
-	}
-
-	@Override
-	protected void onLinkClicked() {
-		AndroidUtils.openUrl(mapActivity, R.string.blog_guideline, nightMode);
+		ApplicationMode mode = mapActivity.getRoutingHelper().getAppMode();
+		boolean timetable = mode == ApplicationMode.TIMETABLE || mode == ApplicationMode.MIXED;
+		title = mapActivity.getString(R.string.nav_transit_loading)
+				+ (timetable ? "" : "\n" + mapActivity.getString(R.string.nav_transit_loading_descr));
 	}
 }

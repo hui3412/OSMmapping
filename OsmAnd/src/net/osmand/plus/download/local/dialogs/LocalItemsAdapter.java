@@ -26,6 +26,10 @@ public class LocalItemsAdapter extends RecyclerView.Adapter<ViewHolder> {
 	private static final int LIST_HEADER_TYPE = 1;
 	private static final int MEMORY_USAGE_TYPE = 2;
 
+	/** Shown directly on the page background, not in a card */
+	static final int[] PLAIN_TYPES = {LIST_HEADER_TYPE};
+	static final int[] ALONE_TYPES = {MEMORY_USAGE_TYPE};
+
 	private final List<Object> items = new ArrayList<>();
 
 	private final LocalItemListener listener;
@@ -69,7 +73,7 @@ public class LocalItemsAdapter extends RecyclerView.Adapter<ViewHolder> {
 				yield new MemoryViewHolder(itemView, false, nightMode);
 			}
 			case LIST_HEADER_TYPE -> {
-				itemView = themedInflater.inflate(R.layout.changes_list_header_item, parent, false);
+				itemView = themedInflater.inflate(R.layout.list_card_header, parent, false);
 				yield new HeaderViewHolder(itemView);
 			}
 			default -> throw new IllegalArgumentException("Unsupported view type");
@@ -80,15 +84,13 @@ public class LocalItemsAdapter extends RecyclerView.Adapter<ViewHolder> {
 	public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
 		if (holder instanceof MemoryViewHolder viewHolder) {
 			MemoryInfo memoryInfo = (MemoryInfo) items.get(position);
-			boolean lastItem = position == getItemCount() - 1;
-			boolean hideDivider = !lastItem && items.get(position + 1) instanceof HeaderGroup;
-			viewHolder.bindView(memoryInfo, !hideDivider);
+			viewHolder.bindView(memoryInfo, false);
 
 		} else if (holder instanceof LocalItemHolder viewHolder) {
 			BaseLocalItem item = (BaseLocalItem) items.get(position);
 			boolean lastItem = position == getItemCount() - 1;
-			boolean hideDivider = !lastItem && items.get(position + 1) instanceof HeaderGroup;
-			viewHolder.bindView(item, selectionMode, isInsideFolder, lastItem, hideDivider);
+			boolean hideDivider = lastItem || items.get(position + 1) instanceof HeaderGroup;
+			viewHolder.bindView(item, selectionMode, isInsideFolder, false, hideDivider);
 
 		} else if (holder instanceof HeaderViewHolder viewHolder) {
 			HeaderGroup headerGroup = (HeaderGroup) items.get(position);

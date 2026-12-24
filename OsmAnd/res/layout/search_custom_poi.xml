@@ -4,11 +4,13 @@
               android:layout_width="match_parent"
               android:layout_height="match_parent"
               xmlns:tools="http://schemas.android.com/tools"
+              android:background="?attr/activity_background_color"
               android:orientation="vertical">
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
-        android:layout_height="@dimen/toolbar_height">
+        android:layout_height="@dimen/toolbar_height"
+        app:elevation="0dp">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
@@ -69,18 +71,19 @@
             android:id="@+id/search_button"
             android:layout_width="match_parent"
             android:layout_height="@dimen/card_row_min_height"
-            android:background="?attr/bg_color"
+            android:layout_marginHorizontal="@dimen/content_padding"
+            android:layout_marginVertical="@dimen/content_padding_half"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            tools:background="@drawable/bg_search_field_light">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/search_icon"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:paddingStart="@dimen/content_padding"
-                android:paddingLeft="@dimen/content_padding"
-                android:paddingEnd="@dimen/list_content_padding_large"
-                android:paddingRight="@dimen/list_content_padding_large"
+                android:importantForAccessibility="no"
+                android:paddingStart="@dimen/content_padding_small"
+                android:paddingEnd="@dimen/content_padding_half"
                 tools:src="@drawable/ic_action_search_dark" />
 
             <EditText
@@ -95,12 +98,10 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/search_close"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/list_item_button_padding"
-                android:layout_marginLeft="@dimen/list_item_button_padding"
-                android:layout_marginEnd="@dimen/content_padding"
-                android:layout_marginRight="@dimen/content_padding"
+                android:layout_width="@dimen/card_row_min_height"
+                android:layout_height="@dimen/card_row_min_height"
+                android:contentDescription="@string/shared_string_clear"
+                android:scaleType="center"
                 tools:src="@drawable/ic_action_cancel" />
 
             <ProgressBar

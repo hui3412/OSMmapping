@@ -251,6 +251,7 @@ public class RouteInfoWidget extends MapWidget implements ISupportVerticalPanel,
 		DisplayValue[] orderedDisplayValues = DisplayValue.values(defaultView);
 
 		updatePrimaryBlock(cachedRouteInfo.get(0), orderedDisplayValues);
+		updateContentDescription(cachedRouteInfo.get(0));
 		updateSecondaryBlock(cachedRouteInfo.size() > 1 ? cachedRouteInfo.get(1) : null, orderedDisplayValues);
 		forceUpdate = false;
 		getView().post(this::applySuitableTextSize);
@@ -298,6 +299,12 @@ public class RouteInfoWidget extends MapWidget implements ISupportVerticalPanel,
 		if (tvSecondaryLine1 != null) {
 			tvSecondaryLine1.setMultiText(secondaryLineText);
 		}
+	}
+
+	/** Read aloud as "Arrive at 14:32, 25 min, 12 km" instead of three numbers without a label. */
+	private void updateContentDescription(@NonNull DestinationInfo info) {
+		getView().setContentDescription(app.getString(R.string.arrive_at_time, formatArrivalTime(app, info.arrivalTime()))
+				+ ", " + formatDuration(app, info.timeToGo()) + ", " + formatDistance(app, info.distance()));
 	}
 
 	private void updateSecondaryBlock(@Nullable DestinationInfo destinationInfo,

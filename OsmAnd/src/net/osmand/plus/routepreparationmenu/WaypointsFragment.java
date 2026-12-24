@@ -373,14 +373,14 @@ public class WaypointsFragment extends BaseFullScreenFragment implements IContex
 		TextView addButtonDescr = view.findViewById(R.id.add_button_descr);
 
 		addButtonDescr.setText(R.string.shared_string_add);
-		addButtonDescr.setCompoundDrawablesWithIntrinsicBounds(getPaintedIcon(R.drawable.ic_action_plus, colorActive), null, null, null);
+		addButtonDescr.setCompoundDrawablesRelativeWithIntrinsicBounds(getPaintedIcon(R.drawable.ic_action_plus, colorActive), null, null, null);
 		AndroidUtils.setBackground(mapActivity, addButton, nightMode, R.drawable.btn_border_light, R.drawable.btn_border_dark);
 		AndroidUtils.setBackground(mapActivity, addButtonDescr, nightMode, R.drawable.ripple_light, R.drawable.ripple_dark);
 
 		FrameLayout clearButton = view.findViewById(R.id.clear_all_button);
 		TextView clearButtonDescr = view.findViewById(R.id.clear_all_button_descr);
 		clearButtonDescr.setText(R.string.shared_string_clear_all);
-		clearButtonDescr.setCompoundDrawablesWithIntrinsicBounds(getPaintedIcon(R.drawable.ic_action_clear_all, colorActive), null, null, null);
+		clearButtonDescr.setCompoundDrawablesRelativeWithIntrinsicBounds(getPaintedIcon(R.drawable.ic_action_clear_all, colorActive), null, null, null);
 
 		AndroidUtils.setBackground(mapActivity, clearButton, nightMode, R.drawable.btn_border_light, R.drawable.btn_border_dark);
 		AndroidUtils.setBackground(mapActivity, clearButtonDescr, nightMode, R.drawable.ripple_light, R.drawable.ripple_dark);
@@ -658,8 +658,8 @@ public class WaypointsFragment extends BaseFullScreenFragment implements IContex
 				String devStr = "+" + OsmAndFormatter.getFormattedDistance(ps.deviationDistance, app);
 				textDeviation.setText(devStr);
 				if (!topBar) {
-					int colorId = R.color.icon_color_default_light;
-					textDeviation.setTextColor(ContextCompat.getColor(app, R.color.icon_color_default_light));
+					int colorId = ColorUtilities.getSecondaryTextColorId(nightMode);
+					textDeviation.setTextColor(ContextCompat.getColor(app, colorId));
 					if (ps.deviationDirectionRight) {
 						textDeviation.setCompoundDrawablesWithIntrinsicBounds(
 								app.getUIUtilities().getIcon(R.drawable.ic_small_turn_right, colorId),
@@ -693,7 +693,7 @@ public class WaypointsFragment extends BaseFullScreenFragment implements IContex
 		String pointDescription = "";
 		TextView descText = localView.findViewById(R.id.waypoint_desc_text);
 		if (descText != null) {
-			descText.setTextColor(ContextCompat.getColor(app, R.color.text_color_secondary_light));
+			descText.setTextColor(ColorUtilities.getSecondaryTextColor(app, nightMode));
 			switch (ps.type) {
 				case WaypointHelper.TARGETS:
 					TargetPoint targetPoint = (TargetPoint) ps.point;

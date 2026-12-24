@@ -62,6 +62,7 @@ import net.osmand.plus.liveupdates.LiveUpdatesFragment;
 import net.osmand.plus.liveupdates.LiveUpdatesHelper.LiveUpdateListener;
 import net.osmand.plus.liveupdates.LoadLiveMapsTask;
 import net.osmand.plus.liveupdates.LoadLiveMapsTask.LocalIndexInfoAdapter;
+import net.osmand.plus.myplaces.ListCards;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.widgets.popup.PopUpMenu;
@@ -104,6 +105,7 @@ public class UpdatesIndexFragment extends BaseNestedListFragment implements Down
 	@Override
 	public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
 		super.onViewCreated(view, savedInstanceState);
+		getListView().setDivider(null);
 		setupOnItemLongClickListener();
 	}
 
@@ -215,6 +217,8 @@ public class UpdatesIndexFragment extends BaseNestedListFragment implements Down
 		if (indexItems.isEmpty() || indexItems.get(0).getType() == null) {
 			if (!Algorithms.isEmpty(errorMessage)) {
 				updateAllButton.setText(errorMessage);
+				updateAllButton.setBackground(null);
+				updateAllButton.setTextColor(ColorUtilities.getSecondaryTextColor(app, nightMode));
 				updateAllButton.setEnabled(false);
 				updateAllButton.setVisibility(View.VISIBLE);
 			} else {
@@ -223,6 +227,8 @@ public class UpdatesIndexFragment extends BaseNestedListFragment implements Down
 		} else {
 			updateAllButton.setVisibility(View.VISIBLE);
 			updateAllButton.setEnabled(true);
+			AndroidUtils.setBackground(app, updateAllButton, nightMode, R.drawable.dlg_btn_primary_light, R.drawable.dlg_btn_primary_dark);
+			updateAllButton.setTextColor(ColorUtilities.getColor(app, R.color.card_and_list_background_light));
 			long downloadsSize = 0;
 			for (IndexItem indexItem : indexItems) {
 				downloadsSize += indexItem.getSize();
@@ -567,6 +573,10 @@ public class UpdatesIndexFragment extends BaseNestedListFragment implements Down
 			return !(showSubscriptionPurchaseBanner && getItemViewType(position) == OSM_LIVE_BANNER);
 		}
 
+		private boolean isCard(int position) {
+			return position >= 0 && !(showSubscriptionPurchaseBanner && getItemViewType(position) == OSM_LIVE_BANNER);
+		}
+
 		@NonNull
 		@Override
 		public View getView(int position, View convertView, @NonNull ViewGroup parent) {
@@ -591,7 +601,6 @@ public class UpdatesIndexFragment extends BaseNestedListFragment implements Down
 						banner.updateFreeVersionBanner();
 					} else {
 						view = inflate(R.layout.bottom_sheet_item_with_descr_switch_and_additional_button_56dp, parent, false);
-						view.setBackground(null);
 						AndroidUiHelper.setVisibility(View.GONE, view.findViewById(R.id.compound_button));
 						((ImageView) view.findViewById(R.id.icon)).setImageResource(R.drawable.ic_action_subscription_osmand_live);
 						TextView tvTitle = view.findViewById(R.id.title);
@@ -612,6 +621,11 @@ public class UpdatesIndexFragment extends BaseNestedListFragment implements Down
 						});
 					}
 				}
+			}
+			if (isCard(position)) {
+				boolean last = position == getCount() - 1;
+				ListCards.bindRow(view, !isCard(position - 1), last);
+				AndroidUiHelper.updateVisibility(view.findViewById(R.id.list_item_divider), !last);
 			}
 			LocalIndexItem item = getItem(position);
 			if (item != null) {

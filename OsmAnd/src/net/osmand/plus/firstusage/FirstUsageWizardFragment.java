@@ -700,7 +700,7 @@ public class FirstUsageWizardFragment extends BaseFullScreenFragment implements 
 	@Override
 	public int getStatusBarColorId() {
 		AndroidUiHelper.setStatusBarContentColor(getView(), deviceNightMode);
-		return ColorUtilities.getListBgColorId(deviceNightMode);
+		return ColorUtilities.getActivityBgColorId(deviceNightMode);
 	}
 
 	public boolean getContentStatusBarNightMode() {

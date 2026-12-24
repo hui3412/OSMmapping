@@ -19,6 +19,9 @@
 			android:divider="@null"
 			android:dividerHeight="0dp"
 			android:drawSelectorOnTop="true"
+			android:paddingStart="@dimen/content_padding"
+			android:paddingEnd="@dimen/content_padding"
+			android:scrollbarStyle="outsideOverlay"
 			android:paddingBottom="@dimen/bottom_sheet_list_item_height" />
 	</LinearLayout>
 </FrameLayout>

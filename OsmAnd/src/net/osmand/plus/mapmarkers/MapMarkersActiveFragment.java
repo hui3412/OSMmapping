@@ -28,6 +28,8 @@ import net.osmand.plus.base.BaseNestedFragment;
 import net.osmand.plus.mapmarkers.adapters.MapMarkersActiveAdapter;
 import net.osmand.plus.mapmarkers.adapters.MapMarkersActiveAdapter.MapMarkersActiveAdapterListener;
 import net.osmand.plus.mapmarkers.adapters.MapMarkersItemTouchHelperCallback;
+import net.osmand.plus.myplaces.ListCards;
+import net.osmand.plus.settings.fragments.SettingsCards;
 import net.osmand.plus.utils.InsetTarget;
 import net.osmand.plus.utils.InsetTarget.Type;
 import net.osmand.plus.utils.InsetTargetsCollection;
@@ -131,10 +133,11 @@ public class MapMarkersActiveFragment extends BaseNestedFragment implements OsmA
 
 		View emptyView = mainView.findViewById(R.id.empty_view);
 		ImageView emptyImageView = emptyView.findViewById(R.id.empty_state_image_view);
-		emptyImageView.setImageResource(nightMode
-				? R.drawable.ic_empty_state_marker_list_night
-				: R.drawable.ic_empty_state_marker_list_day);
+		emptyImageView.setImageDrawable(SettingsCards.tile(requireContext(), R.drawable.ic_action_flag,
+				getColor(R.color.settings_tile_red)));
 		recyclerView.setEmptyView(emptyView);
+		recyclerView.addItemDecoration(new ListCards.Decoration(recyclerView.getContext(), nightMode,
+				new int[0]));
 		recyclerView.setAdapter(adapter);
 		recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
 			@Override

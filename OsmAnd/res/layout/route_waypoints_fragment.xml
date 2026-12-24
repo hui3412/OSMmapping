@@ -89,7 +89,7 @@
 				android:id="@+id/dash_list_view"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:layout_marginBottom="116dp"
+				android:layout_marginBottom="124dp"
 				android:divider="@null"
 				android:fadeScrollbars="true" />
 
@@ -105,7 +105,7 @@
 				<FrameLayout
 					android:id="@+id/add_button"
 					android:layout_width="0dp"
-					android:layout_height="36dp"
+					android:layout_height="@dimen/route_screen_touch_size"
 					android:layout_gravity="center_vertical"
 					android:layout_marginBottom="@dimen/route_info_details_padding"
 					android:layout_marginLeft="@dimen/route_info_buttons_padding_top_bottom"
@@ -119,7 +119,7 @@
 					<net.osmand.plus.widgets.TextViewEx
 						android:id="@+id/add_button_descr"
 						android:layout_width="match_parent"
-						android:layout_height="36dp"
+						android:layout_height="@dimen/route_screen_touch_size"
 						android:layout_gravity="center"
 						android:drawablePadding="12dp"
 						android:ellipsize="end"
@@ -143,7 +143,7 @@
 				<FrameLayout
 					android:id="@+id/clear_all_button"
 					android:layout_width="0dp"
-					android:layout_height="36dp"
+					android:layout_height="@dimen/route_screen_touch_size"
 					android:layout_gravity="center_vertical"
 					android:layout_marginBottom="@dimen/route_info_details_padding"
 					android:layout_marginLeft="@dimen/route_info_buttons_padding_top_bottom"
@@ -157,7 +157,7 @@
 					<net.osmand.plus.widgets.TextViewEx
 						android:id="@+id/clear_all_button_descr"
 						android:layout_width="match_parent"
-						android:layout_height="36dp"
+						android:layout_height="@dimen/route_screen_touch_size"
 						android:layout_gravity="center"
 						android:drawablePadding="12dp"
 						android:ellipsize="end"

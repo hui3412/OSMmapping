@@ -206,7 +206,8 @@ public class QuickSearchCustomPoiFragment extends BaseFullScreenDialogFragment i
 				searchSubCategory(editable.toString());
 			}
 		});
-		view.findViewById(R.id.topBarShadow).setVisibility(View.VISIBLE);
+		view.findViewById(R.id.search_button).setBackgroundResource(nightMode
+				? R.drawable.bg_search_field_dark : R.drawable.bg_search_field_light);
 		return view;
 	}
 

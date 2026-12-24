@@ -17,7 +17,7 @@
 			android:id="@+id/toolbar"
 			android:layout_width="match_parent"
 			android:layout_height="@dimen/dashboard_map_toolbar"
-			android:background="?attr/list_background_color"
+			android:background="?attr/activity_background_color"
 			android:minHeight="@dimen/dashboard_map_toolbar"
 			android:padding="0dp"
 			android:theme="?attr/toolbar_theme"
@@ -63,7 +63,7 @@
 					android:layout_weight="1"
 					android:background="@null"
 					android:ellipsize="end"
-					android:hint="@string/shared_string_history"
+					android:hint="@string/search_history_hint"
 					android:imeOptions="actionSearch"
 					android:inputType="text"
 					android:maxLines="1"
@@ -92,11 +92,6 @@
 			</LinearLayout>
 
 		</androidx.appcompat.widget.Toolbar>
-
-		<View
-			android:layout_width="match_parent"
-			android:layout_height="1dp"
-			android:background="?attr/ctx_menu_info_divider" />
 
 		<LinearLayout
 			android:id="@+id/chips_toolbar_container"
@@ -133,6 +128,20 @@
 		android:divider="@null"
 		android:dividerHeight="0dp"
 		android:listSelector="@android:color/transparent"
+		android:paddingStart="@dimen/content_padding"
+		android:paddingEnd="@dimen/content_padding"
+		android:scrollbarStyle="outsideOverlay"
 		android:scrollbars="vertical" />
+
+	<TextView
+		android:id="@+id/history_empty"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:gravity="center"
+		android:padding="@dimen/content_padding_double"
+		android:textColor="?android:textColorSecondary"
+		android:textSize="@dimen/default_list_text_size"
+		android:visibility="gone"
+		tools:text="@string/search_history_empty" />
 
 </LinearLayout>

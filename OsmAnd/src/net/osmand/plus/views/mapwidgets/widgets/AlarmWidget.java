@@ -124,7 +124,8 @@ public class AlarmWidget {
 				if (info != null) {
 					visible = true;
 					if (layout != null) {
-						layout.setContentDescription(alarm.getType().getVisualName(app));
+						String name = alarm.getType().getVisualName(app);
+						layout.setContentDescription(alarm.getType() == SPEED_LIMIT ? name + " " + info.text : name);
 					}
 					if (info.locImgId != imgId) {
 						changed = true;

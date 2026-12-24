@@ -37,8 +37,10 @@ import net.osmand.plus.mapmarkers.MapMarkersHelper.MapMarkerChangedListener;
 import net.osmand.plus.mapmarkers.adapters.MapMarkerHeaderViewHolder;
 import net.osmand.plus.mapmarkers.adapters.MapMarkerItemViewHolder;
 import net.osmand.plus.mapmarkers.adapters.MapMarkersHistoryAdapter;
+import net.osmand.plus.myplaces.ListCards;
 import net.osmand.plus.settings.fragments.MarkersHistorySettingsFragment;
 import net.osmand.plus.settings.fragments.OnPreferenceChanged;
+import net.osmand.plus.settings.fragments.SettingsCards;
 import net.osmand.plus.widgets.EmptyStateRecyclerView;
 
 public class MapMarkersHistoryFragment extends BaseNestedFragment implements MapMarkerChangedListener, OnPreferenceChanged {
@@ -126,7 +128,7 @@ public class MapMarkersHistoryFragment extends BaseNestedFragment implements Map
 					int iconLeftX;
 					if (dX > 0) {
 						iconLeftX = itemView.getLeft() + (int) marginSides;
-						c.drawRect(itemView.getLeft(), itemView.getTop(), dX, itemView.getBottom(), backgroundPaint);
+						c.drawRect(itemView.getLeft(), itemView.getTop(), itemView.getLeft() + dX, itemView.getBottom(), backgroundPaint);
 						c.drawText(delStr, itemView.getLeft() + 2 * marginSides + iconWidth, itemView.getTop() + textMarginTop + textHeight, textPaint);
 					} else {
 						iconLeftX = itemView.getRight() - iconWidth - (int) marginSides;
@@ -193,6 +195,8 @@ public class MapMarkersHistoryFragment extends BaseNestedFragment implements Map
 			}
 		});
 		recyclerView.setEmptyView(getEmptyView(mainView, nightMode));
+		recyclerView.addItemDecoration(new ListCards.Decoration(recyclerView.getContext(), nightMode,
+				new int[0], new int[] {MapMarkersHistoryAdapter.HEADER_TYPE}));
 		recyclerView.setAdapter(adapter);
 
 		app.getMapMarkersHelper().addListener(this);
@@ -217,7 +221,8 @@ public class MapMarkersHistoryFragment extends BaseNestedFragment implements Map
 		if (historyEnabled) {
 			ImageView emptyImageView = emptyView.findViewById(R.id.empty_state_image_view);
 			if (Build.VERSION.SDK_INT >= 18) {
-				emptyImageView.setImageResource(nightMode ? R.drawable.ic_empty_state_marker_history_night : R.drawable.ic_empty_state_marker_history_day);
+				emptyImageView.setImageDrawable(SettingsCards.tile(requireContext(), R.drawable.ic_action_history,
+						getColor(R.color.settings_tile_red)));
 			} else {
 				emptyImageView.setVisibility(View.INVISIBLE);
 			}

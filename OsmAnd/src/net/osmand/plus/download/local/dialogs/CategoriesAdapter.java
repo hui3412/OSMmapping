@@ -30,6 +30,9 @@ public class CategoriesAdapter extends RecyclerView.Adapter<ViewHolder> {
 	private static final int MEMORY_USAGE_TYPE = 2;
 	private static final int FREE_VERSION_BANNER_TYPE = 3;
 
+	/** Shown directly on the page background, not in a card */
+	static final int[] PLAIN_TYPES = {HEADER_TYPE, FREE_VERSION_BANNER_TYPE};
+
 	static final Object FREE_VERSION_BANNER_ITEM = new Object();
 
 	private final List<Object> items = new ArrayList<>();
@@ -65,7 +68,7 @@ public class CategoriesAdapter extends RecyclerView.Adapter<ViewHolder> {
 				View itemView = inflater.inflate(R.layout.local_group_item, parent, false);
 				return new GroupViewHolder(itemView, nightMode);
 			case HEADER_TYPE:
-				itemView = inflater.inflate(R.layout.changes_list_header_item, parent, false);
+				itemView = inflater.inflate(R.layout.list_card_header, parent, false);
 				return new CategoryViewHolder(itemView);
 			case MEMORY_USAGE_TYPE:
 				itemView = inflater.inflate(R.layout.local_memory_card, parent, false);
@@ -87,14 +90,11 @@ public class CategoriesAdapter extends RecyclerView.Adapter<ViewHolder> {
 		} else if (holder instanceof CategoryViewHolder) {
 			LocalCategory category = (LocalCategory) items.get(position);
 			CategoryViewHolder viewHolder = (CategoryViewHolder) holder;
-			boolean afterBanner = position > 0 && items.get(position - 1) == FREE_VERSION_BANNER_ITEM;
-			viewHolder.bindView(category, !afterBanner);
+			viewHolder.bindView(category);
 		} else if (holder instanceof GroupViewHolder) {
 			LocalGroup group = (LocalGroup) items.get(position);
-			boolean lastItem = position == getItemCount() - 1;
-
 			GroupViewHolder viewHolder = (GroupViewHolder) holder;
-			viewHolder.bindView(group, memoryInfo, listener, lastItem);
+			viewHolder.bindView(group, memoryInfo, listener, false);
 		} else if (holder instanceof FreeVersionBannerViewHolder viewHolder) {
 			viewHolder.bindView();
 		}

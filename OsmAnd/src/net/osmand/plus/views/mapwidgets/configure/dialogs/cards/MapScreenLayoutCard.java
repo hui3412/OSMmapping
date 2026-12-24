@@ -23,6 +23,7 @@ public class MapScreenLayoutCard extends MapBaseCard {
 
 	@Override
 	protected void updateContent() {
+		view.setBackgroundResource(R.drawable.bg_list_card_round);
 		ImageView icon = view.findViewById(R.id.icon);
 		TextView title = view.findViewById(R.id.title);
 		TextView description = view.findViewById(R.id.description);

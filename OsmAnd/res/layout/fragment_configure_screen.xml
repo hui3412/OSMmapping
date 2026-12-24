@@ -14,7 +14,7 @@
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:layout_marginTop="0dp"
-		android:background="?attr/list_background_color"
+		android:background="?attr/activity_background_color"
 		app:elevation="0dp">
 
 		<androidx.appcompat.widget.Toolbar
@@ -60,6 +60,7 @@
 					style="@style/Widget.AppCompat.Toolbar.Button.Navigation"
 					android:layout_width="@dimen/toolbar_height"
 					android:layout_height="@dimen/toolbar_height"
+					android:contentDescription="@string/switch_profile"
 					app:srcCompat="@drawable/ic_world_globe_dark"
 					tools:tint="?attr/default_icon_color" />
 
@@ -80,8 +81,8 @@
 			android:id="@+id/layout_tab_layout"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
-			android:background="?attr/list_background_color"
-			app:tabBackground="?attr/list_background_color"
+			android:background="?attr/activity_background_color"
+			app:tabBackground="?attr/activity_background_color"
 			app:tabGravity="fill"
 			app:tabIndicatorColor="?attr/active_color_primary"
 			app:tabMaxWidth="0dp"
@@ -100,13 +101,6 @@
 			android:id="@+id/view_pager"
 			android:layout_width="match_parent"
 			android:layout_height="match_parent" />
-
-		<androidx.appcompat.widget.AppCompatImageView
-			android:id="@+id/shadow_view"
-			android:layout_width="match_parent"
-			android:layout_height="@dimen/abp__shadow_height"
-			android:scaleType="fitXY"
-			app:srcCompat="@drawable/bg_shadow_list_bottom" />
 
 	</FrameLayout>
 

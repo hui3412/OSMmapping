@@ -44,6 +44,9 @@ public class FavoriteFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 	public static final int TYPE_EMPTY_FAVORITES = 6;
 	public static final int TYPE_EMPTY_SEARCH = 7;
 
+	/** Shown directly on the page background, not in a card */
+	static final int[] PLAIN_TYPES = {TYPE_FREE_BACKUP_CARD, TYPE_SORT_FAVORITE, TYPE_FOLDER_STATS};
+
 
 	private final OsmandApplication app;
 	private final FragmentActivity activity;
@@ -125,6 +128,7 @@ public class FavoriteFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 				return new FavoriteFolderViewHolder(view, nightMode);
 			case TYPE_SORT_FAVORITE:
 				view = inflater.inflate(R.layout.sort_type_view, parent, false);
+				view.findViewById(R.id.divider).setVisibility(View.GONE);
 				return new SortFavoriteViewHolder(view, sortListener, nightMode);
 			case TYPE_EMPTY_FOLDER:
 				view = inflater.inflate(R.layout.track_folder_empty_state, parent, false);
@@ -134,6 +138,7 @@ public class FavoriteFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 				return new FavoriteEmptyFoldersVHolder(view, listener);
 			case TYPE_FOLDER_STATS:
 				view = inflater.inflate(R.layout.folder_stats_item, parent, false);
+				view.findViewById(R.id.long_divider).setVisibility(View.GONE);
 				return new FavoriteStatsViewHolder(app, view);
 			case TYPE_EMPTY_SEARCH:
 				view = inflater.inflate(R.layout.track_folder_empty_state, parent, false);

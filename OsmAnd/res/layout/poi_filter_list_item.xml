@@ -75,9 +75,8 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             app:typefaceWeight="medium"
-            android:textAllCaps="true"
             android:textColor="?attr/color_dialog_buttons"
-            android:textSize="@dimen/default_sub_text_size"
+            android:textSize="@dimen/default_list_text_size"
             android:visibility="visible"
             tools:text="SHOW ALL"/>
 

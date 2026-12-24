@@ -154,9 +154,9 @@ public class ConfigureMapFragment extends BaseFullScreenFragment implements OnDa
 		ContextMenuUtils.removeHiddenItems(adapter);
 		ContextMenuUtils.hideExtraDividers(adapter);
 		items = ContextMenuUtils.collectItemsByCategories(adapter.getItems());
-		ContextMenuItem bottomShadow = new ContextMenuItem(null);
-		bottomShadow.setLayout(R.layout.card_bottom_divider);
-		items.put(bottomShadow, null);
+		ContextMenuItem bottomGap = new ContextMenuItem(null);
+		bottomGap.setLayout(R.layout.list_card_gap);
+		items.put(bottomGap, null);
 	}
 
 	private void updateItemsView() {
@@ -185,6 +185,7 @@ public class ConfigureMapFragment extends BaseFullScreenFragment implements OnDa
 		view.setClickable(true);
 		view.setFocusable(true);
 		if (existedView == null) {
+			view.findViewById(R.id.category_card).setClipToOutline(true);
 			views.put(standardId, view);
 			itemsContainer.addView(view);
 		}

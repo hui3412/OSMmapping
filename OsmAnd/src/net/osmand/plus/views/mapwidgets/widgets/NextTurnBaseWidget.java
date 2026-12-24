@@ -426,7 +426,8 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 		PanelAppearanceApplier.applyPrimaryText(exitView, null, appearance);
 		PanelAppearanceApplier.applyPrimaryText(distanceView, appearance);
 		PanelAppearanceApplier.applySecondaryText(distanceSubView, appearance);
-		PanelAppearanceApplier.applySecondaryText(streetView, appearance);
+		// The street is what the driver looks for, so it is as dark as the distance
+		PanelAppearanceApplier.applyPrimaryText(streetView, appearance);
 
 		turnDrawable.updateColors(isNightMode());
 		View view = getView();

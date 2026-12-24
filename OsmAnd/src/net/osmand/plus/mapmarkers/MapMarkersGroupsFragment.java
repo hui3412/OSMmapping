@@ -47,6 +47,8 @@ import net.osmand.plus.configmap.tracks.TracksAdapter.ItemVisibilityCallback;
 import net.osmand.plus.mapmarkers.SelectionMarkersGroupBottomSheetDialogFragment.AddMarkersGroupFragmentListener;
 import net.osmand.plus.mapmarkers.adapters.MapMarkerItemViewHolder;
 import net.osmand.plus.mapmarkers.adapters.MapMarkersGroupsAdapter;
+import net.osmand.plus.myplaces.ListCards;
+import net.osmand.plus.settings.fragments.SettingsCards;
 import net.osmand.plus.track.GpxSelectionParams;
 import net.osmand.plus.track.SelectTrackTabsFragment;
 import net.osmand.plus.track.SelectTrackTabsFragment.GpxDataItemSelectionListener;
@@ -176,7 +178,7 @@ public class MapMarkersGroupsFragment extends BaseNestedFragment implements OsmA
 					int iconLeftX;
 					if (dX > 0) {
 						iconLeftX = itemView.getLeft() + (int) marginSides;
-						c.drawRect(itemView.getLeft(), itemView.getTop(), dX, itemView.getBottom(), backgroundPaint);
+						c.drawRect(itemView.getLeft(), itemView.getTop(), itemView.getLeft() + dX, itemView.getBottom(), backgroundPaint);
 						c.drawText(moveToHistoryStr, itemView.getLeft() + 2 * marginSides + iconWidth, itemView.getTop() + textMarginTop + textHeight, textPaint);
 					} else {
 						iconLeftX = itemView.getRight() - iconWidth - (int) marginSides;
@@ -312,11 +314,14 @@ public class MapMarkersGroupsFragment extends BaseNestedFragment implements OsmA
 		mainView.findViewById(R.id.import_button).setOnClickListener(v -> openAddGroupMenu());
 		ImageView emptyImageView = emptyView.findViewById(R.id.empty_state_image_view);
 		if (Build.VERSION.SDK_INT >= 18) {
-			emptyImageView.setImageResource(nightMode ? R.drawable.ic_empty_state_marker_group_night : R.drawable.ic_empty_state_marker_group_day);
+			emptyImageView.setImageDrawable(SettingsCards.tile(requireContext(), R.drawable.ic_action_folder,
+					getColor(R.color.settings_tile_red)));
 		} else {
 			emptyImageView.setVisibility(View.INVISIBLE);
 		}
 		recyclerView.setEmptyView(emptyView);
+		recyclerView.addItemDecoration(new ListCards.Decoration(recyclerView.getContext(), nightMode,
+				new int[0], new int[] {MapMarkersGroupsAdapter.HEADER_TYPE}));
 		recyclerView.setAdapter(adapter);
 
 		mainView.findViewById(R.id.add_group_fab).setOnClickListener(v -> openAddGroupMenu());

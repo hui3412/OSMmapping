@@ -16,6 +16,7 @@ import android.view.View.OnClickListener;
 import android.view.ViewGroup;
 import android.widget.ExpandableListView;
 import android.widget.ExpandableListView.OnChildClickListener;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -25,8 +26,11 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
+import net.osmand.Location;
+import net.osmand.data.LatLon;
 import net.osmand.map.WorldRegion;
 import net.osmand.plus.LockableViewPager;
+import net.osmand.plus.OsmAndTaskManager;
 import net.osmand.plus.R;
 import net.osmand.plus.base.BaseFullScreenDialogFragment;
 import net.osmand.plus.download.*;
@@ -34,9 +38,11 @@ import net.osmand.plus.download.DownloadIndexesThread.DownloadEvents;
 import net.osmand.plus.inapp.InAppPurchaseHelper;
 import net.osmand.plus.inapp.InAppPurchaseHelper.InAppPurchaseListener;
 import net.osmand.plus.inapp.InAppPurchaseHelper.InAppPurchaseTaskType;
+import net.osmand.plus.myplaces.ListCards;
 import net.osmand.plus.plugins.custom.CustomIndexItem;
 import net.osmand.plus.plugins.custom.CustomRegion;
 import net.osmand.plus.plugins.weather.listener.RemoveLocalForecastListener;
+import net.osmand.plus.resources.DetectRegionTask;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.InsetTarget;
@@ -69,6 +75,8 @@ public class DownloadResourceGroupFragment extends BaseFullScreenDialogFragment
 	private View restorePurchasesView;
 	private View freeMapsView;
 	private View descriptionView;
+	private View nearbyView;
+	private WorldRegion nearbyRegion;
 
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
@@ -112,6 +120,10 @@ public class DownloadResourceGroupFragment extends BaseFullScreenDialogFragment
 		listView = view.findViewById(R.id.category_list);
 		listView.setHeaderDividersEnabled(false);
 		listView.setDivider(null);
+		int padding = getDimensionPixelSize(R.dimen.content_padding);
+		listView.setPadding(padding, openAsDialog() ? 0 : padding / 2, padding, padding);
+		listView.setClipToPadding(false);
+		listView.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
 		addFreeVersionBannerHeader(view);
 		addSearchRow();
 		addRestorePurchasesRow();
@@ -119,6 +131,7 @@ public class DownloadResourceGroupFragment extends BaseFullScreenDialogFragment
 		listView.setOnChildClickListener(this);
 		listAdapter = new DownloadResourceGroupAdapter(activity);
 		listView.setAdapter(listAdapter);
+		findNearbyRegion();
 
 		return view;
 	}
@@ -175,9 +188,9 @@ public class DownloadResourceGroupFragment extends BaseFullScreenDialogFragment
 	private void addSearchRow() {
 		if (!openAsDialog()) {
 			searchView = inflate(R.layout.simple_list_menu_item);
-			searchView.setBackgroundResource(android.R.drawable.list_selector_background);
+			searchView.setBackground(ListCards.searchField(requireContext(), nightMode));
 			TextView title = searchView.findViewById(R.id.title);
-			title.setCompoundDrawablesWithIntrinsicBounds(getContentIcon(R.drawable.ic_action_search_dark), null, null, null);
+			AndroidUtils.setCompoundDrawablesWithIntrinsicBounds(title, getContentIcon(R.drawable.ic_action_search_dark), null, null, null);
 			title.setHint(R.string.search_map_hint);
 			searchView.setOnClickListener(v -> SearchDialogFragment.showInstance(requireActivity(), ""));
 			listView.addHeaderView(searchView);
@@ -186,6 +199,42 @@ public class DownloadResourceGroupFragment extends BaseFullScreenDialogFragment
 				searchView.findViewById(R.id.title).setVisibility(View.GONE);
 			}
 		}
+	}
+
+	/** Offers the maps of the region the user is in, so that it does not have to be looked up by country. */
+	private void findNearbyRegion() {
+		nearbyView = null;
+		Location location = openAsDialog() ? null : app.getLocationProvider().getLastStaleKnownLocation();
+		if (location != null) {
+			OsmAndTaskManager.executeTask(new DetectRegionTask(app, region -> {
+				nearbyRegion = region;
+				updateNearbyView();
+				return true;
+			}), new LatLon(location.getLatitude(), location.getLongitude()));
+		}
+	}
+
+	private void updateNearbyView() {
+		if (nearbyView != null || nearbyRegion == null || getView() == null || !isAdded()) {
+			return;
+		}
+		DownloadResourceGroup nearbyGroup = downloadThread.getIndexes().getRegionGroup(nearbyRegion);
+		if (nearbyGroup == null) {
+			return;
+		}
+		String nearbyGroupId = nearbyGroup.getUniqueId();
+		nearbyView = inflate(R.layout.simple_list_menu_item, listView, false);
+		TextView title = nearbyView.findViewById(R.id.title);
+		title.setText(getString(R.string.maps_near_you, nearbyGroup.getName(activity)));
+		AndroidUtils.setCompoundDrawablesWithIntrinsicBounds(title,
+				getIcon(R.drawable.ic_action_my_location, ColorUtilities.getActiveColorId(nightMode)), null, null, null);
+		nearbyView.setOnClickListener(v -> showInstance(requireActivity(), nearbyGroupId));
+		ListCards.bindRow(nearbyView, true, true);
+
+		FrameLayout container = new FrameLayout(requireContext());
+		container.setPadding(0, getDimensionPixelSize(R.dimen.content_padding), 0, 0);
+		container.addView(nearbyView);
+		listView.addHeaderView(container);
 	}
 
 	private void updateSearchView() {
@@ -329,6 +378,7 @@ public class DownloadResourceGroupFragment extends BaseFullScreenDialogFragment
 
 		if (!openAsDialog()) {
 			updateSearchView();
+			updateNearbyView();
 		}
 		updateDescriptionView();
 		updateFreeMapsView();
@@ -357,7 +407,7 @@ public class DownloadResourceGroupFragment extends BaseFullScreenDialogFragment
 	public void onActivityCreated(Bundle savedInstanceState) {
 		super.onActivityCreated(savedInstanceState);
 		setShowsDialog(openAsDialog());
-		listView.setBackgroundColor(ColorUtilities.getListBgColor(app, nightMode));
+		listView.setBackgroundColor(ColorUtilities.getActivityBgColor(app, nightMode));
 	}
 
 	@Override

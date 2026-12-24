@@ -128,7 +128,7 @@ public class ConfigureMapMenu {
 		adapter.addItem(new ContextMenuItem(SHOW_CATEGORY_ID)
 				.setCategory(true)
 				.setLayout(R.layout.list_group_title_with_switch)
-				.setTitleId(R.string.shared_string_show, activity));
+				.setTitleId(R.string.map_appearance_show_on_map, activity));
 
 		boolean selected = settings.SHOW_FAVORITES.get();
 		adapter.addItem(new ContextMenuItem(FAVORITES_ID)

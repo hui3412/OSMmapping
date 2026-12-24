@@ -40,6 +40,7 @@ import net.osmand.plus.download.local.dialogs.menu.ItemMenuProvider;
 import net.osmand.plus.importfiles.ImportHelper;
 import net.osmand.plus.myplaces.tracks.ItemsSelectionHelper;
 import net.osmand.plus.settings.enums.LocalSortMode;
+import net.osmand.plus.myplaces.ListCards;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 
@@ -163,6 +164,8 @@ public class LocalItemsFragment extends LocalBaseFragment implements LocalItemLi
 
 		RecyclerView recyclerView = view.findViewById(R.id.recycler_view);
 		recyclerView.setLayoutManager(new LinearLayoutManager(view.getContext()));
+		recyclerView.addItemDecoration(new ListCards.Decoration(recyclerView.getContext(), nightMode,
+				LocalItemsAdapter.PLAIN_TYPES, new int[0], LocalItemsAdapter.ALONE_TYPES));
 		recyclerView.setAdapter(adapter);
 	}
 

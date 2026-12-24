@@ -36,6 +36,7 @@ import net.osmand.plus.download.local.dialogs.CategoriesAdapter.LocalTypeListene
 import net.osmand.plus.download.local.dialogs.MemoryInfo.MemoryItem;
 import net.osmand.plus.download.local.dialogs.controllers.LocalItemsController;
 import net.osmand.plus.importfiles.ImportTaskListener;
+import net.osmand.plus.myplaces.ListCards;
 import net.osmand.plus.utils.ColorUtilities;
 
 import java.util.ArrayList;
@@ -78,6 +79,8 @@ public class LocalCategoriesFragment extends LocalBaseFragment implements Downlo
 
 		RecyclerView recyclerView = view.findViewById(R.id.recycler_view);
 		recyclerView.setLayoutManager(new LinearLayoutManager(view.getContext()));
+		recyclerView.addItemDecoration(new ListCards.Decoration(recyclerView.getContext(), nightMode,
+				CategoriesAdapter.PLAIN_TYPES));
 		recyclerView.setAdapter(adapter);
 	}
 

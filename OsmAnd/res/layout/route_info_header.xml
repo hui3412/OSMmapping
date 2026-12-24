@@ -173,7 +173,7 @@
 					android:layout_height="wrap_content"
 					android:background="@null"
 					android:text="@string/average_altitude"
-					android:textColor="@color/text_color_secondary_light"
+					android:textColor="?android:textColorSecondary"
 					android:textSize="@dimen/default_sub_text_size" />
 
 			</LinearLayout>
@@ -218,7 +218,7 @@
 					android:layout_height="wrap_content"
 					android:background="@null"
 					android:text="@string/altitude_range"
-					android:textColor="@color/text_color_secondary_light"
+					android:textColor="?android:textColorSecondary"
 					android:textSize="@dimen/default_sub_text_size" />
 
 			</LinearLayout>
@@ -319,7 +319,7 @@
 					android:layout_height="wrap_content"
 					android:background="@null"
 					android:text="@string/altitude_ascent"
-					android:textColor="@color/text_color_secondary_light"
+					android:textColor="?android:textColorSecondary"
 					android:textSize="@dimen/default_sub_text_size" />
 
 			</LinearLayout>
@@ -364,7 +364,7 @@
 					android:layout_height="wrap_content"
 					android:background="@null"
 					android:text="@string/altitude_descent"
-					android:textColor="@color/text_color_secondary_light"
+					android:textColor="?android:textColorSecondary"
 					android:textSize="@dimen/default_sub_text_size" />
 
 			</LinearLayout>

@@ -33,8 +33,7 @@
             android:layout_height="match_parent"
             android:gravity="center_vertical"
             android:textColor="?attr/color_dialog_buttons"
-            android:textSize="@dimen/default_sub_text_size"
-            app:typefaceWeight="medium"/>
+            android:textSize="@dimen/default_list_text_size"/>
 
     </LinearLayout>
 

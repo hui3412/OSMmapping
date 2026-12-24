@@ -63,7 +63,7 @@ import java.util.TimeZone;
 
 public class MapMarkersGroupsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
-	private static final int HEADER_TYPE = 1;
+	public static final int HEADER_TYPE = 1;
 	private static final int MARKER_TYPE = 2;
 	private static final int SHOW_HIDE_HISTORY_TYPE = 3;
 	private static final int CATEGORIES_TYPE = 4;
@@ -289,7 +289,7 @@ public class MapMarkersGroupsAdapter extends RecyclerView.Adapter<RecyclerView.V
 
 				itemViewHolder.mainLayout.setBackgroundColor(ColorUtilities.getListBgColor(mapActivity, nightMode));
 				itemViewHolder.title.setTextColor(ColorUtilities.getPrimaryTextColor(mapActivity, nightMode));
-				itemViewHolder.divider.setBackgroundColor(ContextCompat.getColor(mapActivity, nightMode ? R.color.app_bar_main_dark : R.color.divider_color_light));
+				itemViewHolder.divider.setBackgroundColor(ContextCompat.getColor(mapActivity, ColorUtilities.getDividerColorId(nightMode)));
 				itemViewHolder.optionsBtn.setBackground(AppCompatResources.getDrawable(mapActivity, nightMode ? R.drawable.marker_circle_background_dark_with_inset : R.drawable.marker_circle_background_light_with_inset));
 				itemViewHolder.optionsBtn.setImageDrawable(iconsCache.getIcon(markerInHistory ? R.drawable.ic_action_reset_to_default_dark : R.drawable.ic_action_marker_passed, actionIconColor));
 				itemViewHolder.description.setTextColor(ColorUtilities.getDefaultIconColor(mapActivity, nightMode));
@@ -358,7 +358,7 @@ public class MapMarkersGroupsAdapter extends RecyclerView.Adapter<RecyclerView.V
 			} else {
 				itemViewHolder.divider.setVisibility(View.VISIBLE);
 			}
-			itemViewHolder.bottomShadow.setVisibility(lastItem ? View.VISIBLE : View.GONE);
+			itemViewHolder.bottomShadow.setVisibility(View.GONE);
 
 			LatLon markerLatLon = new LatLon(marker.getLatitude(), marker.getLongitude());
 			updateLocationViewCache.arrowResId = drawableResToUpdate;
@@ -465,16 +465,12 @@ public class MapMarkersGroupsAdapter extends RecyclerView.Adapter<RecyclerView.V
 				throw new IllegalArgumentException("Unsupported header");
 			}
 			headerViewHolder.title.setText(headerString);
-			headerViewHolder.bottomShadow.setVisibility(position == getItemCount() - 1 ? View.VISIBLE : View.GONE);
+			headerViewHolder.bottomShadow.setVisibility(View.GONE);
 		} else if (holder instanceof MapMarkersShowHideHistoryViewHolder) {
 			MapMarkersShowHideHistoryViewHolder showHideHistoryViewHolder = (MapMarkersShowHideHistoryViewHolder) holder;
 			ShowHideHistoryButton showHideHistoryButton = (ShowHideHistoryButton) getItem(position);
 			boolean showHistory = showHideHistoryButton.showHistory;
-			if (position == getItemCount() - 1) {
-				showHideHistoryViewHolder.bottomShadow.setVisibility(View.VISIBLE);
-			} else {
-				showHideHistoryViewHolder.bottomShadow.setVisibility(View.GONE);
-			}
+			showHideHistoryViewHolder.bottomShadow.setVisibility(View.GONE);
 			showHideHistoryViewHolder.title.setText(app.getString(showHistory ? R.string.hide_passed : R.string.show_passed));
 			showHideHistoryViewHolder.itemView.setOnClickListener(view -> {
 				showHideHistoryButton.showHistory = !showHistory;

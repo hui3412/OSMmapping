@@ -652,7 +652,10 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 							break;
 						}
 					}
-					if (avoidPTTypesCustomized) {
+					ApplicationMode routingMode = routingHelper.getAppMode();
+					// The transit types to avoid are not used with timetables
+					boolean timetable = routingMode == ApplicationMode.TIMETABLE || routingMode == ApplicationMode.MIXED;
+					if (avoidPTTypesCustomized && !timetable) {
 						PublicTransportNotFoundSettingsWarningCard warningCard = new PublicTransportNotFoundSettingsWarningCard(mapActivity);
 						warningCard.setListener(this);
 						menuCards.add(warningCard);
@@ -1329,12 +1332,20 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 
 				((ImageView) v.findViewById(R.id.route_option_image_view)).setImageDrawable(active1 ? activeItemDrawable : itemDrawable);
 				((TextView) v.findViewById(R.id.route_option_title)).setText(text1);
+				v.setContentDescription(getSoundDescription(app, active1));
 				((TextView) v.findViewById(R.id.route_option_title)).setTextColor(active1 ? colorActive : colorDisabled);
 			}
 		});
 		if (item != null) {
+			item.setContentDescription(getSoundDescription(mapActivity, active));
 			optionsContainer.addView(item, getContainerButtonLayoutParams(mapActivity, true));
 		}
+	}
+
+	@NonNull
+	private String getSoundDescription(@NonNull Context context, boolean active) {
+		return context.getString(R.string.ltr_or_rtl_combine_via_space, context.getString(R.string.shared_string_sound),
+				context.getString(active ? R.string.shared_string_on : R.string.shared_string_off));
 	}
 
 	private void createShowAlongTheRouteItems(MapActivity mapActivity, LinearLayout optionsContainer) {

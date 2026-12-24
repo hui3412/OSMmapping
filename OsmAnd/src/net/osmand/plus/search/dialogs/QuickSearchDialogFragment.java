@@ -479,6 +479,8 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		});
 		updateTopFilterChips();
 
+		view.findViewById(R.id.search_field).setBackgroundResource(nightMode
+				? R.drawable.bg_search_field_dark : R.drawable.bg_search_field_light);
 		searchEditText = view.findViewById(R.id.searchEditText);
 		searchEditText.setOnEditorActionListener((v, actionId, event) -> {
 			if (actionId == EditorInfo.IME_ACTION_SEARCH) {
@@ -1739,7 +1741,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			LatLon clt = mapActivity.getMapView().getCurrentRotatedTileBox().getCenterLatLon();
 			useMapCenter = !isMapCenterAtMyLocation(clt);
 			searchLatLon = useMapCenter ? clt : new LatLon(location.getLatitude(), location.getLongitude());
-			searchEditText.setHint(R.string.search_poi_category_hint);
+			searchEditText.setHint(R.string.search_field_hint);
 		} else {
 			searchLatLon = centerLatLon;
 			useMapCenter = true;
@@ -1926,7 +1928,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			if (addressSearch) {
 				searchEditText.setHint(R.string.type_address);
 			} else {
-				searchEditText.setHint(R.string.search_poi_category_hint);
+				searchEditText.setHint(R.string.search_field_hint);
 			}
 			clearButton.setImageDrawable(getContentIcon(R.drawable.ic_action_remove_dark));
 		}

@@ -28,7 +28,7 @@ import java.util.Map;
 
 public class MapMarkersHistoryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
-	private static final int HEADER_TYPE = 1;
+	public static final int HEADER_TYPE = 1;
 	private static final int MARKER_TYPE = 2;
 
 	private final OsmandApplication app;
@@ -137,10 +137,10 @@ public class MapMarkersHistoryAdapter extends RecyclerView.Adapter<RecyclerView.
 			if ((getItemCount() > position + 1 && getItemViewType(position + 1) == HEADER_TYPE) || lastItem) {
 				itemViewHolder.divider.setVisibility(View.GONE);
 			} else {
-				itemViewHolder.divider.setBackgroundColor(ContextCompat.getColor(app, nightMode ? R.color.app_bar_main_dark : R.color.divider_color_light));
+				itemViewHolder.divider.setBackgroundColor(ContextCompat.getColor(app, ColorUtilities.getDividerColorId(nightMode)));
 				itemViewHolder.divider.setVisibility(View.VISIBLE);
 			}
-			itemViewHolder.bottomShadow.setVisibility(lastItem ? View.VISIBLE : View.GONE);
+			itemViewHolder.bottomShadow.setVisibility(View.GONE);
 		} else if (holder instanceof MapMarkerHeaderViewHolder) {
 			MapMarkerHeaderViewHolder dateViewHolder = (MapMarkerHeaderViewHolder) holder;
 			Integer dateHeader = (Integer) getItem(position);

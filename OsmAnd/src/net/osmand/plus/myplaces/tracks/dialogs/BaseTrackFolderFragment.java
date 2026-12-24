@@ -47,6 +47,7 @@ import net.osmand.plus.configmap.tracks.viewholders.TrackViewHolder.TrackSelecti
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.importfiles.GpxImportListener;
 import net.osmand.plus.importfiles.ImportHelper;
+import net.osmand.plus.myplaces.ListCards;
 import net.osmand.plus.myplaces.MyPlacesActivity;
 import net.osmand.plus.myplaces.favorites.dialogs.FragmentStateHolder;
 import net.osmand.plus.myplaces.tracks.DialogClosedListener;
@@ -343,6 +344,8 @@ public abstract class BaseTrackFolderFragment extends BaseFullScreenFragment imp
 				compassUpdateAllowed = newState == RecyclerView.SCROLL_STATE_IDLE;
 			}
 		});
+		recyclerView.addItemDecoration(new ListCards.Decoration(recyclerView.getContext(), nightMode,
+				TrackFoldersAdapter.PLAIN_TYPES));
 		recyclerView.setAdapter(adapter);
 	}
 

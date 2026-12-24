@@ -20,8 +20,10 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.ColorInt;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
@@ -66,6 +68,7 @@ import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.settings.bottomsheets.ElevationDateBottomSheet;
 import net.osmand.plus.settings.fragments.BaseSettingsFragment;
 import net.osmand.plus.settings.fragments.SettingsScreenType;
+import net.osmand.plus.stm.TravelSettings;
 import net.osmand.plus.track.fragments.TrackAltitudeBottomSheet;
 import net.osmand.plus.track.fragments.TrackAltitudeBottomSheet.CalculateAltitudeListener;
 import net.osmand.plus.track.helpers.save.SaveGpxHelper;
@@ -166,9 +169,11 @@ public class RouteOptionsBottomSheet extends MenuBottomSheetDialogFragment imple
 
 	@Override
 	public void createMenuItems(Bundle savedInstanceState) {
-		items.add(new TitleItem(app.getString(R.string.shared_string_settings), ColorUtilities.getActiveColorId(nightMode)));
+		items.add(new TitleItem(getString(R.string.nav_route_options)));
 
 		OsmAndAppCustomization customization = app.getAppCustomization();
+		// These modes use their own timetables, OsmAnd's transit types and timed restrictions do nothing there
+		boolean timetable = applicationMode == ApplicationMode.TIMETABLE || applicationMode == ApplicationMode.MIXED;
 		List<LocalRoutingParameter> list = getRoutingParameters(applicationMode);
 		for (LocalRoutingParameter optionsItem : list) {
 			if (!dialogMode.isAvailableParameter(optionsItem) || !customization.isFeatureEnabled(optionsItem.getKey())) {
@@ -186,13 +191,19 @@ public class RouteOptionsBottomSheet extends MenuBottomSheetDialogFragment imple
 			} else if (optionsItem instanceof RouteSimulationItem) {
 				items.add(createRouteSimulationItem());
 			} else if (optionsItem instanceof AvoidPTTypesRoutingParameter) {
-				items.add(createAvoidPTTypesItem(optionsItem));
+				if (timetable) {
+					addTimetableItems();
+				} else {
+					items.add(createAvoidPTTypesItem(optionsItem));
+				}
 			} else if (optionsItem instanceof AvoidRoadsRoutingParameter) {
 				items.add(createAvoidRoadsItem(optionsItem));
 			} else if (optionsItem instanceof GpxLocalRoutingParameter) {
 				items.add(createGpxRoutingItem(optionsItem));
 			} else if (optionsItem instanceof TimeConditionalRoutingItem) {
-				items.add(createTimeConditionalRoutingItem(optionsItem));
+				if (!timetable) {
+					items.add(createTimeConditionalRoutingItem(optionsItem));
+				}
 			} else if (optionsItem instanceof OtherSettingsRoutingParameter) {
 				items.add(createOtherSettingsRoutingItem(optionsItem));
 			} else if (optionsItem instanceof CustomizeRouteLineRoutingParameter) {
@@ -205,6 +216,28 @@ public class RouteOptionsBottomSheet extends MenuBottomSheetDialogFragment imple
 				inflateRoutingParameter(optionsItem);
 			}
 		}
+	}
+
+	/** Same popups as in Settings. How to reach and leave transit is set in the time popup of the route screen. */
+	private void addTimetableItems() {
+		addTimetableItem("stm_walking", R.string.local_walk_speed, R.drawable.ic_action_pedestrian_dark);
+		addTimetableItem("stm_buffer", R.string.local_transfer_buffer, R.drawable.ic_action_time);
+		if (applicationMode == ApplicationMode.MIXED) {
+			addTimetableItem("mixed_vehicle_buffer", R.string.mixed_vehicle_buffer, R.drawable.ic_action_mixed_transport);
+		}
+	}
+
+	private void addTimetableItem(@NonNull String key, @StringRes int titleId, @DrawableRes int iconId) {
+		BottomSheetItemWithDescription[] item = new BottomSheetItemWithDescription[1];
+		item[0] = (BottomSheetItemWithDescription) new BottomSheetItemWithDescription.Builder()
+				.setDescription(TravelSettings.summary(settings, key))
+				.setIcon(getContentIcon(iconId))
+				.setTitle(getString(titleId))
+				.setLayoutId(R.layout.bottom_sheet_item_with_descr_56dp)
+				.setOnClickListener(v -> TravelSettings.edit(mapActivity, settings, key, nightMode,
+						() -> item[0].setDescription(TravelSettings.summary(settings, key))))
+				.create();
+		items.add(item[0]);
 	}
 
 	private boolean isDividerRequired() {
@@ -307,6 +340,7 @@ public class RouteOptionsBottomSheet extends MenuBottomSheetDialogFragment imple
 		Drawable activeDrawable = getPaintedIcon(R.drawable.ic_action_settings, selectedModeColor);
 		drawable = AndroidUtils.createPressedStateListDrawable(drawable, activeDrawable);
 		voicePromptsBtnImage.setImageDrawable(drawable);
+		voicePromptsBtn.setContentDescription(getString(R.string.voice_announcements));
 
 		voicePromptsBtn.setOnClickListener(v -> {
 			BaseSettingsFragment.showInstance(mapActivity, SettingsScreenType.VOICE_ANNOUNCES, applicationMode);
@@ -344,7 +378,7 @@ public class RouteOptionsBottomSheet extends MenuBottomSheetDialogFragment imple
 				.setChecked(!active)
 				.setCompoundButtonColor(selectedModeColor)
 				.setDescription(getElevationDescription(parameter))
-				.setIcon(getContentIcon(active ? parameter.getActiveIconId() : parameter.getDisabledIconId()))
+				.setIcon(getContentIcon(active ? parameter.getDisabledIconId() : parameter.getActiveIconId()))
 				.setTitle(getString(R.string.routing_attr_height_obstacles_name))
 				.setCustomView(itemView)
 				.create();
@@ -437,6 +471,7 @@ public class RouteOptionsBottomSheet extends MenuBottomSheetDialogFragment imple
 		Drawable activeDrawable = getPaintedIcon(R.drawable.ic_action_settings, selectedModeColor);
 		drawable = AndroidUtils.createPressedStateListDrawable(drawable, activeDrawable);
 		settingBtnImage.setImageDrawable(drawable);
+		settingBtn.setContentDescription(getString(R.string.shared_string_settings));
 		settingBtn.setOnClickListener(v -> {
 			BaseSettingsFragment.showInstance(mapActivity, SettingsScreenType.SIMULATION_NAVIGATION, applicationMode);
 			dismiss();

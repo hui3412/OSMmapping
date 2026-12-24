@@ -19,9 +19,9 @@
     <string name="add_favourites_group_to_markers_descr">Select a Favourite category to add to the markers.</string>
     <string name="favourites_group">Favourites category</string>
     <string name="add_group_descr">You can import groups from favourites or track waypoints.</string>
-    <string name="empty_state_markers_groups_desc">You can import favourite groups or track waypoints as markers.</string>
-    <string name="empty_state_favourites">Add Favourites</string>
-    <string name="empty_state_favourites_desc">Import Favourites or add them by marking points on the map.</string>
+    <string name="empty_state_markers_groups_desc">Add a favourites folder or a track to visit all its places.</string>
+    <string name="empty_state_favourites">No favourites yet</string>
+    <string name="empty_state_favourites_desc">Favourites are places you save and keep. Tap a place on the map, then Save.</string>
     <string name="import_gpx_file_description">can be imported as Favourites points, or as track file.</string>
     <string name="import_as_favorites">Import as Favourites</string>
     <string name="search_favorites">Search favourites</string>
@@ -424,7 +424,7 @@
     <string name="help_article_navigation_setup_gpx_navigation_name">Navigate by track</string>
     <string name="favorite_search_empty_state_description">Adjust your search or filters to see if that helps</string>
     <string name="help_article_navigation_setup_markers_navigation_name">Navigate by markers</string>
-    <string name="favorites_empty_folder_description">This folder doesn\'t have any points yet.</string>
+    <string name="favorites_empty_folder_description">This folder has no favourites yet.</string>
     <string name="help_article_navigation_setup_route_details_name">Route Details</string>
     <string name="astro_rendering">Rendering</string>
     <string name="help_article_navigation_setup_route_navigation_name">Route Preparation</string>

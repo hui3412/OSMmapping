@@ -181,7 +181,7 @@ public class NavigationNotification extends OsmandNotification {
 				if (ri != null && !Algorithms.isEmpty(ri.getDescriptionRoutePart(app))) {
 					notificationText.append(ri.getDescriptionRoutePart(app));
 					if (nextNextTurnDistance > 0) {
-						notificationText.append(" ").append(OsmAndFormatter.getFormattedDistance(nextNextTurnDistance, app,
+						notificationText.append(" • ").append(OsmAndFormatter.getFormattedDistance(nextNextTurnDistance, app,
 								OsmAndFormatterParams.USE_LOWER_BOUNDS));
 					}
 					notificationText.append("\n");

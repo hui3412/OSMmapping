@@ -68,6 +68,9 @@ public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 	public static final int TYPE_ORGANIZED_TRACKS = 12;
 	public static final int TYPE_FREE_BACKUP_CARD = 13;
 
+	/** Shown directly on the page background, not in a card */
+	static final int[] PLAIN_TYPES = {TYPE_SORT_TRACKS, TYPE_FOLDER_STATS, TYPE_FREE_BACKUP_CARD};
+
 	private final OsmandApplication app;
 	private final FragmentActivity activity;
 	private final UpdateLocationViewCache locationViewCache;
@@ -173,6 +176,7 @@ public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 				return new VisibleTracksViewHolder(view, trackGroupsListener, nightMode, selectionMode);
 			case TYPE_SORT_TRACKS:
 				view = inflater.inflate(R.layout.sort_type_view, parent, false);
+				view.findViewById(R.id.divider).setVisibility(View.GONE);
 				return new SortTracksViewHolder(view, sortListener, nightMode);
 			case TYPE_RECORDING_TRACK:
 				view = inflater.inflate(R.layout.current_gpx_item, parent, false);
@@ -191,6 +195,7 @@ public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 				return new EmptyFolderLoadingTracksViewHolder(view);
 			case TYPE_FOLDER_STATS:
 				view = inflater.inflate(R.layout.folder_stats_item, parent, false);
+				view.findViewById(R.id.long_divider).setVisibility(View.GONE);
 				return new FolderStatsViewHolder(app, view);
 			case TYPE_EMPTY_TRACKS:
 				view = inflater.inflate(R.layout.track_folder_empty_state, parent, false);

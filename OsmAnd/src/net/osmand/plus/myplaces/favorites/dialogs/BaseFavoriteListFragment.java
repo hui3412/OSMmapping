@@ -29,6 +29,7 @@ import net.osmand.plus.activities.OsmandActionBarActivity;
 import net.osmand.plus.base.BaseFullScreenFragment;
 import net.osmand.plus.importfiles.ImportHelper;
 import net.osmand.plus.mapcontextmenu.other.ShareMenu.NativeShareDialogBuilder;
+import net.osmand.plus.myplaces.ListCards;
 import net.osmand.plus.myplaces.MyPlacesActivity;
 import net.osmand.plus.myplaces.favorites.FavoriteGroup;
 import net.osmand.plus.myplaces.favorites.FavouritesHelper;
@@ -112,6 +113,8 @@ public abstract class BaseFavoriteListFragment extends BaseFullScreenFragment
 
 		recyclerView = view.findViewById(R.id.recycler_view);
 		recyclerView.setLayoutManager(new LinearLayoutManager(app));
+		recyclerView.addItemDecoration(new ListCards.Decoration(recyclerView.getContext(), nightMode,
+				FavoriteFoldersAdapter.PLAIN_TYPES));
 		recyclerView.setAdapter(adapter);
 	}
 

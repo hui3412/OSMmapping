@@ -92,6 +92,7 @@ public class DownloadActivity extends AbstractDownloadActivity implements Downlo
 
 	private BannerAndDownloadFreeVersion visibleBanner;
 	private ViewPager viewPager;
+	private PagerSlidingTabStrip tabStrip;
 	private AccessibilityAssistant accessibilityAssistant;
 	private String filter;
 	private String filterCat;
@@ -127,15 +128,15 @@ public class DownloadActivity extends AbstractDownloadActivity implements Downlo
 		BannerAndDownloadFreeVersion.updateDescriptionTextWithSize(app, downloadProgressLayout);
 
 		viewPager = findViewById(R.id.pager);
-		PagerSlidingTabStrip pagerSlidingTabs = findViewById(R.id.sliding_tabs);
+		tabStrip = findViewById(R.id.sliding_tabs);
 
-		tabs.add(new TabItem(R.string.downloads, getString(R.string.downloads), DownloadResourceGroupFragment.class));
-		tabs.add(new TabItem(R.string.download_tab_local, getString(R.string.download_tab_local), LocalCategoriesFragment.class));
-		tabs.add(new TabItem(R.string.download_tab_updates, getString(R.string.download_tab_updates), UpdatesIndexFragment.class));
+		tabs.add(new TabItem(R.string.downloads, getString(R.string.maps_tab_get), DownloadResourceGroupFragment.class));
+		tabs.add(new TabItem(R.string.download_tab_local, getString(R.string.maps_tab_installed), LocalCategoriesFragment.class));
+		tabs.add(new TabItem(R.string.download_tab_updates, getUpdatesTabTitle(), UpdatesIndexFragment.class));
 
 		viewPager.setAdapter(new OsmandFragmentPagerAdapter(getSupportFragmentManager(), tabs));
-		pagerSlidingTabs.setViewPager(viewPager);
-		pagerSlidingTabs.setOnPageChangeListener(new ViewPager.OnPageChangeListener() {
+		tabStrip.setViewPager(viewPager);
+		tabStrip.setOnPageChangeListener(new ViewPager.OnPageChangeListener() {
 
 			@Override
 			public void onPageSelected(int position) {
@@ -182,6 +183,20 @@ public class DownloadActivity extends AbstractDownloadActivity implements Downlo
 		InsetTargetsCollection collection = super.getInsetTargets();
 		collection.add(InsetTarget.createHorizontalLandscape(R.id.sliding_tabs_container, R.id.downloadProgressLayout).build());
 		return collection;
+	}
+
+	@NonNull
+	private String getUpdatesTabTitle() {
+		int count = downloadThread.getIndexes().getOutdatedItems().groupedActivated().size();
+		return count > 0 ? getString(R.string.maps_tab_updates_count, count) : getString(R.string.download_tab_updates);
+	}
+
+	private void updateUpdatesTab() {
+		String title = getUpdatesTabTitle();
+		if (!title.contentEquals(tabs.get(UPDATES_TAB_NUMBER).mTitle)) {
+			tabs.set(UPDATES_TAB_NUMBER, new TabItem(R.string.download_tab_updates, title, UpdatesIndexFragment.class));
+			tabStrip.notifyDataSetChanged(false);
+		}
 	}
 
 	public void updateToolbar() {
@@ -281,6 +296,7 @@ public class DownloadActivity extends AbstractDownloadActivity implements Downlo
 	@UiThread
 	public void downloadHasFinished() {
 		visibleBanner.updateBannerInProgress();
+		updateUpdatesTab();
 		if (downloadItem != null && downloadItem != app.getRegions().getWorldRegion()
 				&& !WorldRegion.WORLD_BASEMAP.equals(downloadItem.getRegionDownloadNameLC())) {
 

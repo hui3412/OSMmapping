@@ -45,7 +45,7 @@
 							android:ellipsize="end"
 							android:gravity="center_vertical"
 							android:maxLines="1"
-							android:text="@string/map_markers"
+							android:text="@string/shared_string_markers"
 							android:textColor="?attr/app_bar_primary_item_color"
 							android:textSize="@dimen/dialog_header_text_size"
 							app:typefaceWeight="medium"/>
