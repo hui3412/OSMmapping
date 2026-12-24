@@ -178,6 +178,7 @@ public class AppInitializer implements IProgress {
 		RouteIconOrder.applyDefaults(app);
 		ApplicationMode.onApplicationStart(app);
 		appVersionUpgrade.upgradeVersion(startPrefs, LAST_APP_VERSION);
+		MapDefaults.apply(app);
 		initSettings = true;
 	}
 

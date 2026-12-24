@@ -47,10 +47,12 @@ How the map itself is drawn has been left alone so far.
   still work. *Library* groups favorites, markers, tracks, notes and edits. *Extras* holds everything added by plugins.
   OsmAnd's own services (cloud, purchases, live updates, help, version) are in Settings only. Offers and "free backup"
   cards are off unless `SHOW_OSMAND_OFFERS` is turned on.
-- **Settings:** the front page is `res/xml/settings_main_screen.xml` with `settings/fragments/MainSettingsFragment.java`.
-  `SettingsCards.kt` turns *every* preference screen into rounded cards using the dividers and categories already in
-  its XML. Rows that open a page use `@layout/preference_page_row`. `SettingsSearch.kt` finds settings by reading the
-  screens' XML: add a new screen to its `screens` list. `TravelSettingsFragment.kt` holds transit, mixed and e-bike options.
+- **Settings:** like the iPhone: every setting has one home, inside Settings. The front page is a short list of big topics
+  (`res/xml/settings_main_screen.xml`); each opens a page (`settings_modes`, `settings_map`, `settings_backup`,
+  `settings_osmand`, or an existing screen). All these pages are `MainSettingsFragment` and its small subclasses. Never add
+  settings to the menu sheet or a second place. Pages for one travel mode show its icon at the top right, which switches mode.
+  `SettingsCards.kt` turns *every* preference screen into rounded cards. Rows that open a page use
+  `@layout/preference_page_row`. `SettingsSearch.kt` reads the screens' XML: add a new screen to its `screens` list.
 - **Detailed options:** the owner wants very fine control, but not in view at first. Put detailed rows right after the
   setting they belong to, under a row with a `details_…` key and `@layout/preference_details_row`
   (`settings/fragments/SettingsDetails.kt`). It opens in place. Examples: the time of each warning and each beep's

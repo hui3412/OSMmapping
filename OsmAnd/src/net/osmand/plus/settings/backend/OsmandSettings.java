@@ -1405,6 +1405,10 @@ public class OsmandSettings {
 	public final CommonPreference<Boolean> GET_OFF_REMINDER = new BooleanPreference(this, "get_off_reminder", true).makeGlobal().makeShared();
 	/** One of GetOffReminder.CHOICES: stops, minutes or metres before the stop. */
 	public final CommonPreference<String> GET_OFF_EARLY = new StringPreference(this, "get_off_early", "stops_1").makeGlobal().makeShared();
+	/** See MapDefaults. */
+	public final CommonPreference<Boolean> REC_BUTTON_MOVED = new BooleanPreference(this, "rec_button_moved", false).makeGlobal();
+	/** The first, gentle warning: "off" or stops before, one of GetOffReminder.FIRST_CHOICES. */
+	public final CommonPreference<String> GET_OFF_FIRST = new StringPreference(this, "get_off_first", "stops_3").makeGlobal().makeShared();
 	public final CommonPreference<Boolean> GET_OFF_SOUND = new BooleanPreference(this, "get_off_sound", false).makeGlobal().makeShared();
 
 	public final CommonPreference<Float> DEFAULT_SPEED = new FloatPreference(this, "default_speed", 10f).makeProfile().cache();

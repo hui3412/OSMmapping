@@ -12,7 +12,8 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.media.AudioAttributes
-import android.media.RingtoneManager
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -174,24 +175,25 @@ class GetOffService : Service(), LocationListener {
 	}
 
 	private fun alert(alert: GetOffRules.Alert) {
-		vibrate()
-		val sound = app.settings.GET_OFF_SOUND.get()
-		val channel = if (sound) "get_off_sound" else "get_off_silent"
-		val tone = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+		val times = if (alert.stopsAhead > 0) 1 else 3
+		vibrate(times)
+		if (app.settings.GET_OFF_SOUND.get()) beep(times)
 		if (Build.VERSION.SDK_INT >= 26) {
-			// The phone vibrates by itself, with a pattern that stands out from other notifications
-			notifications.createNotificationChannel(NotificationChannel(channel, getString(R.string.get_off_reminder) +
-				if (sound) " · " + getString(R.string.get_off_sound) else "", NotificationManager.IMPORTANCE_HIGH).apply {
+			// Vibration and beeps are made here, so that one and three can be told apart
+			notifications.createNotificationChannel(NotificationChannel(ALERTS, getString(R.string.get_off_reminder),
+				NotificationManager.IMPORTANCE_HIGH).apply {
 				enableVibration(false)
 				lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-				if (sound) setSound(tone, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build())
-				else setSound(null, null)
+				setSound(null, null)
 			})
 		}
-		val builder = NotificationCompat.Builder(this, channel)
+		val goal = title(alert.stop, alert.change)
+		val soon = getString(if (app.settings.GET_OFF_EARLY.get() == "stops_1") R.string.get_off_next else R.string.get_off_soon)
+		val builder = NotificationCompat.Builder(this, ALERTS)
 			.setSmallIcon(R.drawable.ic_action_bus_dark)
-			.setContentTitle(title(alert.stop, alert.change))
-			.setContentText(getString(R.string.get_off_soon))
+			.setContentTitle(if (alert.stopsAhead == 0) goal else resources.getQuantityString(R.plurals.get_off_in_stops,
+				alert.stopsAhead, alert.stopsAhead))
+			.setContentText(if (alert.stopsAhead == 0) soon else goal)
 			.setContentIntent(openMap())
 			.setPriority(NotificationCompat.PRIORITY_MAX)
 			.setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -201,22 +203,33 @@ class GetOffService : Service(), LocationListener {
 		if (Build.VERSION.SDK_INT < 26) {
 			// Older versions only show it on top of the screen when it vibrates or sounds
 			builder.setVibrate(longArrayOf(0))
-			if (sound) builder.setSound(tone)
 		}
 		// Cancelled first, so that a second one also appears on top
 		notifications.cancel(ALERT_ID)
 		notifications.notify(ALERT_ID, builder.build())
 	}
 
+	private fun beep(times: Int) {
+		val tone = try {
+			ToneGenerator(AudioManager.STREAM_NOTIFICATION, 100)
+		} catch (e: RuntimeException) {
+			log.error("Get-off reminder cannot beep", e)
+			return
+		}
+		for (i in 0 until times) handler.postDelayed({ tone.startTone(ToneGenerator.TONE_PROP_BEEP, 250) }, i * 900L)
+		handler.postDelayed({ tone.release() }, times * 900L)
+	}
+
 	@Suppress("DEPRECATION")
-	private fun vibrate() {
+	private fun vibrate(times: Int) {
+		val pattern = if (times == 1) ONE else THREE
 		val vibrator = getSystemService(VIBRATOR_SERVICE) as? Vibrator ?: return
 		// As an alarm, so that it also works with the screen off and in "Do not disturb"
 		val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
 		if (Build.VERSION.SDK_INT >= 26) {
-			vibrator.vibrate(VibrationEffect.createWaveform(PATTERN, -1), attributes)
+			vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1), attributes)
 		} else {
-			vibrator.vibrate(PATTERN, -1, attributes)
+			vibrator.vibrate(pattern, -1, attributes)
 		}
 	}
 
@@ -228,7 +241,8 @@ class GetOffService : Service(), LocationListener {
 		private const val TICK = 5000L
 		private const val MAX_TIME = 8 * 3600_000L
 
-		/** Two long and one short, three times. */
-		private val PATTERN = longArrayOf(0, 700, 200, 700, 200, 250, 700, 700, 200, 700, 200, 250, 700, 700, 200, 700, 200, 250)
+		private const val ALERTS = "get_off_alerts"
+		private val ONE = longArrayOf(0, 600)
+		private val THREE = longArrayOf(0, 600, 300, 600, 300, 600)
 	}
 }

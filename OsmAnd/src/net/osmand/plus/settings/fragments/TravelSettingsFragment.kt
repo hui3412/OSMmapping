@@ -26,6 +26,8 @@ class TravelSettingsFragment : BaseSettingsFragment() {
 
 	private fun updateTransitRows() {
 		requirePreference<Preference>(settings.NEARBY_ROWS.id).summary = settings.NEARBY_ROWS.get().toString()
+		requirePreference<Preference>(settings.GET_OFF_FIRST.id).summary =
+			GetOffReminder.label(requireContext(), settings.GET_OFF_FIRST.get())
 		requirePreference<Preference>(settings.GET_OFF_EARLY.id).summary =
 			GetOffReminder.label(requireContext(), settings.GET_OFF_EARLY.get())
 	}
@@ -42,7 +44,8 @@ class TravelSettingsFragment : BaseSettingsFragment() {
 				settings.NEARBY_ROWS.set(it)
 				if (isAdded) updateTransitRows()
 			}
-			settings.GET_OFF_EARLY.id -> GetOffReminder.chooseEarly(activity, isNightMode) { if (isAdded) updateTransitRows() }
+			settings.GET_OFF_FIRST.id, settings.GET_OFF_EARLY.id -> GetOffReminder.chooseEarly(activity, isNightMode,
+				key == settings.GET_OFF_FIRST.id) { if (isAdded) updateTransitRows() }
 			in keys -> TravelSettings.edit(activity, settings, key) {
 				preference.summary = TravelSettings.summary(settings, key)
 			}

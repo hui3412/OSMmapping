@@ -6,7 +6,6 @@ import android.graphics.drawable.ColorDrawable;
 import android.media.AudioManager;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -30,7 +29,6 @@ import net.osmand.plus.settings.fragments.ApplyQueryType;
 import net.osmand.plus.settings.fragments.BaseSettingsFragment;
 import net.osmand.plus.settings.preferences.ListPreferenceEx;
 import net.osmand.plus.utils.AndroidUtils;
-import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.utils.UiUtilities;
 
@@ -79,14 +77,6 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 	@Override
 	protected void updateToolbar() {
 		super.updateToolbar();
-		View view = getView();
-		ImageView profileIcon = view.findViewById(R.id.profile_icon);
-		profileIcon.setImageDrawable(app.getUIUtilities().getIcon(R.drawable.ic_action_help_online, ColorUtilities.getDefaultIconColorId(isNightMode())));
-		profileIcon.setOnClickListener(v -> {
-			if (getContext() != null) {
-				AndroidUtils.openUrl(getContext(), R.string.docs_troubleshooting_voice_navigation, isNightMode());
-			}
-		});
 		updateToolbarSwitch();
 	}
 
