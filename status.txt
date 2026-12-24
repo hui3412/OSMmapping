@@ -1,0 +1,76 @@
+ M OsmAnd/AndroidManifest-nightlyFree.xml
+ M OsmAnd/AndroidManifest.xml
+A  OsmAnd/assets/exo.bin
+A  OsmAnd/assets/montreal-lexicon.txt
+A  OsmAnd/assets/rem.bin
+A  OsmAnd/assets/stm.bin
+ M OsmAnd/build.gradle
+A  OsmAnd/res/drawable/ic_action_bus_clock.xml
+A  OsmAnd/res/drawable/ic_action_local_ebike.xml
+A  OsmAnd/res/drawable/ic_action_mixed_transport.xml
+A  OsmAnd/res/raw/alert_high.wav
+A  OsmAnd/res/raw/alert_low.wav
+A  OsmAnd/res/raw/alert_stop.wav
+ M OsmAnd/res/values/strings.xml
+ M OsmAnd/res/xml/dialogs_and_notifications_preferences.xml
+ M OsmAnd/res/xml/navigation_settings_new.xml
+ M OsmAnd/res/xml/voice_announces.xml
+ M OsmAnd/src/net/osmand/plus/AppInitializer.java
+ M OsmAnd/src/net/osmand/plus/OsmAndLocationProvider.java
+ M OsmAnd/src/net/osmand/plus/OsmandApplication.java
+AM OsmAnd/src/net/osmand/plus/activities/AdditionalFeatures.kt
+ M OsmAnd/src/net/osmand/plus/activities/MapActivityActions.java
+ M OsmAnd/src/net/osmand/plus/api/AudioFocusHelperImpl.java
+ M OsmAnd/src/net/osmand/plus/download/DownloadResources.java
+ M OsmAnd/src/net/osmand/plus/download/ui/DownloadResourceGroupFragment.java
+ M OsmAnd/src/net/osmand/plus/helpers/WaypointHelper.java
+ M OsmAnd/src/net/osmand/plus/plugins/development/TestVoiceActivity.java
+ M OsmAnd/src/net/osmand/plus/profiles/ConfigureAppModesBottomSheetDialogFragment.java
+A  OsmAnd/src/net/osmand/plus/profiles/RouteIconOrder.kt
+ M OsmAnd/src/net/osmand/plus/routepreparationmenu/MapRouteInfoMenu.java
+ M OsmAnd/src/net/osmand/plus/routepreparationmenu/RouteDetailsFragment.java
+ M OsmAnd/src/net/osmand/plus/routepreparationmenu/RouteOptionsBottomSheet.java
+ M OsmAnd/src/net/osmand/plus/routepreparationmenu/RoutingOptionsHelper.java
+ M OsmAnd/src/net/osmand/plus/routepreparationmenu/cards/PublicTransportCard.java
+A  OsmAnd/src/net/osmand/plus/routing/DrivingStopSigns.kt
+A  OsmAnd/src/net/osmand/plus/routing/DrivingTones.kt
+ M OsmAnd/src/net/osmand/plus/routing/RouteProvider.java
+ M OsmAnd/src/net/osmand/plus/routing/TransportRoutingHelper.java
+ M OsmAnd/src/net/osmand/plus/routing/VoiceRouter.java
+ M OsmAnd/src/net/osmand/plus/routing/data/AnnounceTimeDistances.java
+ M OsmAnd/src/net/osmand/plus/settings/backend/ApplicationMode.java
+ M OsmAnd/src/net/osmand/plus/settings/backend/OsmandSettings.java
+ M OsmAnd/src/net/osmand/plus/settings/backend/menuitems/DrawerMenuItemsSettings.java
+ M OsmAnd/src/net/osmand/plus/settings/fragments/NavigationFragment.java
+ M OsmAnd/src/net/osmand/plus/settings/fragments/voice/VoiceAnnouncesFragment.java
+D  OsmAnd/src/net/osmand/plus/settings/fragments/voice/VoiceLanguageBottomSheetFragment.java
+AM OsmAnd/src/net/osmand/plus/stm/StmPlanner.kt
+AM OsmAnd/src/net/osmand/plus/stm/StmRouter.kt
+A  OsmAnd/src/net/osmand/plus/stm/StmStyle.kt
+AM OsmAnd/src/net/osmand/plus/stm/TravelSettings.kt
+A  OsmAnd/src/net/osmand/plus/stm/WeeklyService.kt
+ M OsmAnd/src/net/osmand/plus/transport/TransportStopRoute.java
+ M OsmAnd/src/net/osmand/plus/views/mapwidgets/widgets/AlarmWidget.java
+ M OsmAnd/src/net/osmand/plus/voice/CommandPlayer.java
+ M OsmAnd/src/net/osmand/plus/voice/JsCommandBuilder.java
+ M OsmAnd/src/net/osmand/plus/voice/JsTtsCommandPlayer.java
+AM OsmAnd/src/net/osmand/plus/voice/KokoroSpeech.kt
+D  OsmAnd/src/net/osmand/plus/voice/LocaleBuilder.java
+AM OsmAnd/src/net/osmand/plus/voice/MontrealSpeech.kt
+D  OsmAnd/src/net/osmand/plus/voice/VoiceProviderDialog.java
+A  tools/stm/pack.py
+A  tools/stm/weekly.py
+A  tools/voice/montreal.py
+!! .gradle/
+!! .kotlin/
+!! OsmAnd-api/build/
+!! OsmAnd-java/build/
+!! OsmAnd-java/regions.ocbf
+!! OsmAnd-java/src/main/resources/
+!! OsmAnd-java/src/test/resources/phrases/
+!! OsmAnd-java/src/test/resources/poi_types.xml
+!! OsmAnd-shared/build/
+!! OsmAnd/build/
+!! OsmAnd/libc++/
+!! OsmAnd/libs/arm64-v8a/
+!! build/
