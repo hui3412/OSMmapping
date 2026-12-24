@@ -901,6 +901,9 @@ public class ChooseRouteFragment extends BaseFullScreenFragment implements Conte
 	@Override
 	public void onNavigationRequested() {
 		callMapActivity(mapActivity -> {
+			if (app.getRoutingHelper().isPublicTransportMode()) {
+				net.osmand.plus.stm.GetOffReminder.startWithNavigation(mapActivity);
+			}
 			dismiss(false);
 			if (app.getRoutingHelper().isPublicTransportMode()) {
 				mapActivity.getMapActions().startNavigation();

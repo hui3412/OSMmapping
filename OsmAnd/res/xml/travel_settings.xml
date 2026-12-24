@@ -29,6 +29,61 @@
 		android:layout="@layout/list_item_divider"
 		android:selectable="false" />
 
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="nearby_departures"
+		android:layout="@layout/preference_switch_row"
+		android:summary="@string/nearby_setting_descr"
+		android:title="@string/nearby_setting"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:key="details_nearby"
+		android:layout="@layout/preference_details_row"
+		android:persistent="false"
+		android:title="@string/details_nearby" />
+
+	<Preference
+		android:key="nearby_rows"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:title="@string/nearby_rows"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:layout="@layout/list_item_divider"
+		android:selectable="false" />
+
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="get_off_reminder"
+		android:layout="@layout/preference_switch_row"
+		android:summary="@string/get_off_reminder_descr"
+		android:title="@string/get_off_reminder"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:key="details_get_off"
+		android:layout="@layout/preference_details_row"
+		android:persistent="false"
+		android:title="@string/details_get_off" />
+
+	<Preference
+		android:key="get_off_early"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:title="@string/get_off_early"
+		app:iconSpaceReserved="false" />
+
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="get_off_sound"
+		android:layout="@layout/preference_switch_row"
+		android:summary="@string/get_off_sound_descr"
+		android:title="@string/get_off_sound"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:layout="@layout/list_item_divider"
+		android:selectable="false" />
+
 	<PreferenceCategory
 		android:key="group_mixed"
 		android:layout="@layout/preference_category_with_descr"

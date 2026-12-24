@@ -1,0 +1,325 @@
+package net.osmand.plus.stm
+
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sqrt
+
+/**
+ * Decides when to say "get off here soon". Has no Android dependencies: positions and the time go in, alerts come out.
+ *
+ * With a position it follows the vehicle along its line. Without one (métro, tunnels) it goes by the timetable, moved
+ * by what is known about the trip so far. All times are in seconds since 1970.
+ */
+class GetOffRules(private val legs: List<Leg>, private val early: Early, private val startedAt: Long) {
+
+	enum class Unit { STOPS, MINUTES, METERS }
+	class Early(val unit: Unit, val amount: Int)
+	class Point(val lat: Double, val lon: Double)
+	class Stop(val name: String, val point: Point)
+
+	/** [satellite] is false for positions from Wi-Fi or phone masts, which can be old or wrong underground. */
+	class Fix(val point: Point, val accuracy: Float, val speed: Float?, val time: Long, val satellite: Boolean = true)
+
+	/** [change] is true when another vehicle follows, false at the last stop. */
+	class Alert(val stop: String, val change: Boolean)
+
+	/**
+	 * One vehicle. [stops] go from boarding to getting off, [times] are the scheduled times there if known,
+	 * [duration] the ride in seconds, [walkBefore] the way to the first stop, [headway] the wait for the next one
+	 * (0 when unknown), [path] the line on the map.
+	 */
+	class Leg(val stops: List<Stop>, val times: LongArray?, val duration: Int, val underground: Boolean,
+		val walkBefore: Int = 0, val headway: Int = 0, path: List<Point> = emptyList()) {
+
+		internal val line: List<Point>
+		internal val along: DoubleArray
+		internal val stopAt: DoubleArray
+		internal val tolerance: Double
+		internal val length get() = along.last()
+
+		init {
+			require(stops.size >= 2)
+			require(times == null || times.size == stops.size)
+			val fits = path.size > 2 && distance(path.first(), stops.first().point) < 300 &&
+				distance(path.last(), stops.last().point) < 300
+			line = if (fits) path else stops.map { it.point }
+			tolerance = if (fits) 100.0 else 300.0
+			along = DoubleArray(line.size)
+			for (i in 1 until line.size) along[i] = along[i - 1] + distance(line[i - 1], line[i])
+			stopAt = DoubleArray(stops.size)
+			if (fits) {
+				for (i in 1 until stops.lastIndex) {
+					val reach = stopAt[i - 1] + 3 * distance(stops[i - 1].point, stops[i].point) + 300
+					stopAt[i] = locate(stops[i].point, stopAt[i - 1], reach, 500.0) ?: stopAt[i - 1]
+				}
+				stopAt[stops.lastIndex] = length
+			} else {
+				for (i in stops.indices) stopAt[i] = along[i]
+			}
+		}
+
+		/** Metres along the line of the closest point between [from] and [to], or null when it is further than [limit]. */
+		internal fun locate(p: Point, from: Double, to: Double, limit: Double): Double? {
+			var best = limit
+			var result: Double? = null
+			for (i in 1 until line.size) {
+				if (along[i] < from || along[i - 1] > to) continue
+				val a = line[i - 1]
+				val x = Y * cos(Math.toRadians(a.lat))
+				val dx = (line[i].lon - a.lon) * x
+				val dy = (line[i].lat - a.lat) * Y
+				val px = (p.lon - a.lon) * x
+				val py = (p.lat - a.lat) * Y
+				val size = dx * dx + dy * dy
+				val part = if (size == 0.0) 0.0 else ((px * dx + py * dy) / size).coerceIn(0.0, 1.0)
+				val off = sqrt((px - part * dx) * (px - part * dx) + (py - part * dy) * (py - part * dy))
+				if (off < best) {
+					best = off
+					result = (along[i - 1] + part * (along[i] - along[i - 1])).coerceIn(from, max(from, to))
+				}
+			}
+			return result
+		}
+
+		/** Seconds after departure at which the vehicle should be [meters] along the line. */
+		internal fun rideTime(meters: Double): Double {
+			if (times == null) return if (length <= 0) duration.toDouble() else duration * (meters / length).coerceIn(0.0, 1.0)
+			for (i in 1 until stopAt.size) {
+				if (meters <= stopAt[i]) {
+					val span = stopAt[i] - stopAt[i - 1]
+					val part = if (span <= 0) 1.0 else ((meters - stopAt[i - 1]) / span).coerceIn(0.0, 1.0)
+					return times[i - 1] - times[0] + part * (times[i] - times[i - 1])
+				}
+			}
+			return (times.last() - times[0]).toDouble()
+		}
+
+		internal val rideSeconds get() = times?.let { (it.last() - it[0]).toDouble() } ?: duration.toDouble()
+	}
+
+	/** What is known about the user on one leg. */
+	private class Track(val leg: Leg) {
+		var riding = false
+		var progress = 0.0
+		var movedAt = 0L
+		var speed = 0.0
+		var matched = false
+		private var seenAt = 0L
+		private var seen = -1.0
+		/** When the user can be at the first stop, going by the last position. No vehicle was boarded before that. */
+		var ready: Double? = null
+		var atStop = false
+
+		fun add(fix: Fix, before: Fix?) {
+			val seconds = if (before == null) 0L else fix.time - before.time
+			speed = fix.speed?.toDouble() ?: if (before != null && seconds in 1..120)
+				distance(before.point, fix.point) / seconds else 0.0
+			val limit = leg.tolerance + min(fix.accuracy, 100f)
+			if (riding) {
+				val place = leg.locate(fix.point, max(0.0, progress - 150), progress + 40.0 * (fix.time - movedAt) + 600, limit)
+				matched = place != null
+				if (place != null && place > progress + 10) {
+					progress = place
+					movedAt = fix.time
+				}
+				return
+			}
+			val place = leg.locate(fix.point, 0.0, leg.length, limit)
+			matched = place != null
+			if (place == null) {
+				seen = -1.0
+			} else {
+				// Moving fast in the right direction, past the first stop
+				val moved = place - seen
+				val took = fix.time - seenAt
+				// There are no satellites underground, so such a position is from the way to the station
+				val possible = if (leg.underground) !fix.satellite else fix.accuracy <= 60
+				if (possible && seen >= 0 && took > 0 && place > min(120.0, leg.length / 3) && moved >= 30 &&
+					max(speed, moved / took) >= VEHICLE_SPEED) {
+					riding = true
+					progress = place
+					movedAt = fix.time
+				}
+				if (seen < 0 || abs(moved) >= 30 || riding) {
+					seen = place
+					seenAt = fix.time
+				}
+			}
+			if (!riding && (fix.satellite || !leg.underground)) {
+				val away = distance(fix.point, leg.stops[0].point)
+				// On foot close to the stop, probably faster before that
+				ready = fix.time + max(0.0, min(away, 400.0) - 50) / 1.5 + max(0.0, away - 400) / 4 +
+					if (leg.underground) 40 else 0
+				atStop = away <= 250
+			}
+		}
+	}
+
+	private var current = 0
+	private var track = Track(legs[0])
+	private var following: Track? = legs.getOrNull(1)?.let { Track(it) }
+	private var last: Fix? = null
+	private var previousArrival: Double? = null
+	private var lastAlertAt: Long? = null
+
+	var finished = false
+		private set
+
+	val stopName get() = legs[min(current, legs.lastIndex)].stops.last().name
+	val changes get() = current < legs.lastIndex
+
+	/** Stops still to go, counting the one to get off at. Null when not known to be on board. */
+	val stopsLeft: Int?
+		get() = if (finished || current > legs.lastIndex || !track.riding) null
+		else track.leg.stopAt.count { it > track.progress + 20 }.coerceAtLeast(1)
+
+	/** True when positions should come often because the stop is near. */
+	fun isClose(now: Long): Boolean {
+		if (finished || current > legs.lastIndex) return false
+		return arrival() - notice(track.leg) - now < 240
+	}
+
+	/** Call for every new position. Returns an alert when it is time. */
+	fun onFix(fix: Fix): Alert? {
+		if (finished || fix.accuracy > MAX_ERROR || last.let { it != null && fix.time < it.time }) return null
+		val before = last
+		if (before != null && before.satellite && !fix.satellite && fix.time - before.time < 20) return null
+		last = fix
+		if (current > legs.lastIndex) {
+			if (distance(fix.point, legs.last().stops.last().point) < 60 && fix.time - (lastAlertAt ?: 0) > 30) finished = true
+			return onTime(fix.time)
+		}
+		track.add(fix, before)
+		val next = following
+		// Already on the next vehicle, for example after getting on an earlier one
+		if (next != null && fix.time > arrival()) {
+			next.add(fix, before)
+			if (next.riding) {
+				advance(fix.time.toDouble())
+				track = next
+			}
+		}
+		return onTime(fix.time)
+	}
+
+	/** Call every few seconds, also without a position. Returns an alert when it is time. */
+	fun onTime(now: Long): Alert? {
+		if (finished) return null
+		if (now > deadline()) {
+			finished = true
+			return null
+		}
+		if (current > legs.lastIndex) {
+			if (now - (lastAlertAt ?: now) > AFTER_LAST) finished = true
+			return null
+		}
+		if (!isNear(now) && !isTimeUp(now)) return null
+		val alert = Alert(stopName, changes)
+		lastAlertAt = now
+		advance(max(now.toDouble(), arrival()))
+		return alert
+	}
+
+	private fun advance(arrived: Double) {
+		previousArrival = arrived
+		current++
+		if (current <= legs.lastIndex) {
+			track = Track(legs[current])
+			following = legs.getOrNull(current + 1)?.let { Track(it) }
+		}
+	}
+
+	/** By position: the vehicle has come close enough to the stop. */
+	private fun isNear(now: Long): Boolean {
+		val fix = last ?: return false
+		if (now - fix.time > 15) return false
+		val leg = track.leg
+		val lead = min(track.speed, 30.0) * 8
+		if (track.riding && track.matched) {
+			val left = leg.length - track.progress - lead
+			return left <= MIN_METERS || when (early.unit) {
+				Unit.MINUTES -> leg.rideSeconds - leg.rideTime(track.progress) <= early.amount * 60
+				else -> left <= noticeMeters(leg)
+			}
+		}
+		// A detour, or a line drawn differently from the street it follows
+		val straight = distance(fix.point, leg.stops.last().point) - lead
+		val board = leg.times?.get(0)
+		return straight <= min(noticeMeters(leg), 500.0) && (track.riding ||
+			track.speed >= VEHICLE_SPEED && board != null && now >= board - 60 && !track.atStop)
+	}
+
+	/** By the timetable, once positions have stopped or no longer move along the line underground. */
+	private fun isTimeUp(now: Long): Boolean {
+		val leg = track.leg
+		val lost = if (leg.underground) now - max(track.movedAt, startedAt) >= 45
+			else now - max(last?.time ?: 0, startedAt) >= 60
+		return lost && now >= arrival() - notice(leg)
+	}
+
+	/** Best guess of when this leg ends. */
+	private fun arrival(): Double {
+		val leg = track.leg
+		if (track.riding) return track.movedAt + leg.rideSeconds - leg.rideTime(track.progress)
+		val before = previousArrival?.let { it + leg.walkBefore * 0.8 }
+		val ready = listOfNotNull(before, track.ready).maxOrNull()
+		val planned = leg.times?.get(0)?.toDouble() ?: return (ready ?: (startedAt + leg.walkBefore).toDouble()) + leg.rideSeconds
+		var shift = 0.0
+		if (ready != null) {
+			val late = ready - planned
+			if (leg.headway > 0) {
+				// The first departure after arriving at the stop. An earlier one only counts if the user is surely there.
+				shift = ceil(late / leg.headway) * leg.headway
+				if (shift < 0 && (leg.headway > 900 || !track.atStop && previousArrival == null)) shift = 0.0
+				shift = max(shift, -1800.0)
+			} else {
+				shift = max(0.0, late)
+			}
+		}
+		return planned + shift + leg.rideSeconds
+	}
+
+	private fun noticeMeters(leg: Leg): Double = when (early.unit) {
+		Unit.METERS -> early.amount.toDouble()
+		Unit.MINUTES -> MIN_METERS
+		Unit.STOPS -> {
+			val from = leg.stopAt[max(0, leg.stopAt.lastIndex - early.amount)]
+			// Stops can be very far apart on trains and express buses
+			(leg.length - from).coerceIn(MIN_METERS, 2500.0 * early.amount)
+		}
+	}
+
+	/** The same as [noticeMeters], in seconds. */
+	private fun notice(leg: Leg): Double {
+		val total = leg.rideSeconds
+		val seconds = when (early.unit) {
+			Unit.MINUTES -> early.amount * 60.0
+			else -> total - leg.rideTime(leg.length - noticeMeters(leg))
+		}.coerceAtLeast(45.0) + if (leg.underground) 30 else 0
+		return min(seconds, max(0.0, total - 20))
+	}
+
+	private fun deadline(): Double {
+		val planned = legs.sumOf { it.rideSeconds + it.walkBefore }
+		val end = legs.last().times?.last()
+		return if (end == null) startedAt + min(planned * 3 + 3600, 6.0 * 3600)
+		else min(max(end.toDouble(), if (current > legs.lastIndex) 0.0 else arrival()), end + 7200.0) + 45 * 60
+	}
+
+	companion object {
+		private const val Y = 111200.0
+		private const val MAX_ERROR = 120f
+		private const val MIN_METERS = 250.0
+		private const val VEHICLE_SPEED = 4.0
+		private const val AFTER_LAST = 180
+
+		private fun distance(a: Point, b: Point): Double {
+			val x = (a.lon - b.lon) * Y * cos(Math.toRadians(a.lat))
+			val y = (a.lat - b.lat) * Y
+			return sqrt(x * x + y * y)
+		}
+	}
+}

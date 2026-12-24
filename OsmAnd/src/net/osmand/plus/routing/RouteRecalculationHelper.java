@@ -15,6 +15,7 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.onlinerouting.engine.OnlineRoutingEngine;
 import net.osmand.plus.routing.GPXRouteParams.GPXRouteParamsBuilder;
+import net.osmand.plus.routing.RouteCalculationParams.RouteCalculationResultListener;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.router.FastRoutingState;
@@ -54,6 +55,7 @@ class RouteRecalculationHelper {
 	private final Map<Future<?>, RouteRecalculationTask> tasksMap = new LinkedHashMap<>();
 	private final SuppressedRecalculationPrompt suppressedRecalculationPrompt = new SuppressedRecalculationPrompt();
 	private RouteRecalculationTask lastTask;
+	private volatile RouteCalculationProgress sideProgress;
 
 	private long lastTimeEvaluatedRoute;
 	private String lastRouteCalcError;
@@ -221,8 +223,50 @@ class RouteRecalculationHelper {
 		return !res.initialCalculation; // announce at final
 	}
 
+	/**
+	 * Calculates a route that has nothing to do with the navigation: it is not in tasksMap, so nobody sees it as
+	 * "being calculated", and its result goes to the listener only. It shares the thread of the real calculations,
+	 * because native routing should not run twice at once, and is cancelled as soon as a real one starts.
+	 * The listener is called on that thread, but not when the calculation was cancelled.
+	 */
+	boolean startSideCalculation(@NonNull RouteCalculationParams params, @NonNull RouteCalculationResultListener listener) {
+		RouteCalculationProgress progress = params.calculationProgress;
+		synchronized (routingHelper) {
+			if (isRouteBeingCalculated()) {
+				return false;
+			}
+			stopSideCalculation();
+			sideProgress = progress;
+			executor.execute(() -> {
+				if (progress.isCancelled) {
+					return;
+				}
+				RouteCalculationResult result;
+				try {
+					result = routingHelper.getProvider().calculateRouteImpl(params);
+				} catch (RuntimeException e) {
+					LOG.error("Side calculation failed", e);
+					result = new RouteCalculationResult(e.getMessage());
+				}
+				if (!progress.isCancelled || progress.memoryLimitExceeded) {
+					listener.onRouteCalculated(result);
+				}
+			});
+		}
+		return true;
+	}
+
+	/** Takes no lock: it is also called with the lock of TransportRoutingHelper held. */
+	void stopSideCalculation() {
+		RouteCalculationProgress progress = sideProgress;
+		if (progress != null) {
+			progress.isCancelled = true;
+		}
+	}
+
 	void startRouteCalculationThread(RouteCalculationParams params, boolean paramsChanged, boolean updateProgress) {
 		synchronized (routingHelper) {
+			stopSideCalculation();
 			getSettings().LAST_ROUTE_APPLICATION_MODE.set(getAppMode());
 			RouteRecalculationTask newTask = new RouteRecalculationTask(this,
 					params, paramsChanged, updateProgress);
@@ -508,11 +552,12 @@ class RouteRecalculationHelper {
 
 		protected void afterExecute(Runnable r, Throwable t) {
 			super.afterExecute(r, t);
+			if (!(r instanceof Future<?>)) {
+				return; // a side calculation
+			}
 			RouteRecalculationTask task = null;
 			synchronized (routingHelper) {
-				if (r instanceof Future<?>) {
-					task = tasksMap.remove(r);
-				}
+				task = tasksMap.remove(r);
 			}
 			if (t == null && task != null) {
 				evalWaitInterval = task.evalWaitInterval;

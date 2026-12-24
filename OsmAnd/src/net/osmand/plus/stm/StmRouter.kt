@@ -22,8 +22,8 @@ internal class StmRouter(
 		}
 	}
 	class Stop(val name: String, val point: Point, var rail: Boolean = false) {
-		val links = mutableListOf<Pair<Int, Int>>()
-		val departures = ArrayList<Ride>()
+		val links = ArrayList<Pair<Int, Int>>(0)
+		val departures = ArrayList<Ride>(0)
 		var access = Int.MAX_VALUE
 		var exit = Int.MAX_VALUE
 	}
@@ -62,7 +62,26 @@ internal class StmRouter(
 		}
 	}
 	lateinit var stops: Array<Stop>
-	private val trips = ArrayList<Trip>()
+	var trips = ArrayList<Trip>()
+		private set
+
+	/** Uses a timetable that is already in memory. Only for the same day, and not when arriving by a set time. */
+	fun share(loaded: StmRouter) {
+		stops = loaded.stops
+		trips = loaded.trips
+	}
+
+	/** Drops what plan() left in the timetable, so that a shared one stays small. */
+	fun clearPlan() {
+		for (stop in stops) {
+			stop.departures.clear()
+			stop.departures.trimToSize()
+			stop.links.clear()
+			stop.links.trimToSize()
+		}
+		for (trip in trips) trip.best = null
+	}
+
 	private fun DataInputStream.text() = String(ByteArray(readInt()).also { readFully(it) }, Charsets.UTF_8)
 	private fun checkCancelled() {
 		if (Thread.currentThread().isInterrupted) throw InterruptedException()

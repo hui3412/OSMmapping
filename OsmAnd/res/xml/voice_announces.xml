@@ -34,6 +34,12 @@
 		android:persistent="false"
 		android:title="@string/beep_volume_low" />
 
+	<Preference
+		android:key="beep_sound_low"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/beep_sound_low" />
+
 	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
 		android:key="beep_high"
 		android:layout="@layout/preference_switch_with_descr"
@@ -46,6 +52,12 @@
 		android:persistent="false"
 		android:title="@string/beep_volume_high" />
 
+	<Preference
+		android:key="beep_sound_high"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/beep_sound_high" />
+
 	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
 		android:key="beep_stop"
 		android:layout="@layout/preference_switch_with_descr"
@@ -57,6 +69,12 @@
 		android:layout="@layout/preference_with_descr"
 		android:persistent="false"
 		android:title="@string/beep_volume_stop" />
+
+	<Preference
+		android:key="beep_sound_stop"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/beep_sound_stop" />
 
 	<Preference
 		android:key="speed_beep_repeat"

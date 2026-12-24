@@ -1,0 +1,276 @@
+import net.osmand.plus.backtrack.*
+import net.osmand.plus.backtrack.ParkingDetector.Travel
+import java.util.Random
+import java.util.TimeZone
+
+/**
+ * Checks the rules for parking, stays, the timeline and the export. Run BacktrackRulesTestKt with the app's compiled
+ * classes and the Kotlin library on the class path. It fails with an exception.
+ */
+private const val LAT = 45.5048
+private const val LON = -73.5772
+private const val T0 = 1_772_380_800_000L // 2026-03-01T16:00:00Z
+private const val MIN = 60_000L
+private const val NEEDED = 10 * MIN
+
+private var failures = 0
+
+private fun check(name: String, ok: Boolean, detail: Any? = "") {
+	println((if (ok) "ok    " else "FAIL  ") + name + if (ok) "" else ": $detail")
+	if (!ok) failures++
+}
+
+/** Moves on a flat map in metres and makes a position every [step]. */
+private class Trip(val step: Long = 30_000, val withSpeed: Boolean = true, val accuracy: Float = 8f, val noise: Double = 3.0,
+	seed: Long = 1) {
+	val fixes = ArrayList<Fix>()
+	var time = T0
+	var x = 0.0
+	var y = 0.0
+	private val random = Random(seed)
+
+	fun go(seconds: Int, speed: Double, direction: Double = 0.0) = apply {
+		repeat((seconds * 1000L / step).toInt()) {
+			time += step
+			x += speed * step / 1000 * Math.cos(direction)
+			y += speed * step / 1000 * Math.sin(direction)
+			fix(speed)
+		}
+	}
+
+	fun stay(seconds: Int) = go(seconds, 0.0)
+
+	fun skip(seconds: Int, dx: Double = 0.0) = apply {
+		time += seconds * 1000L
+		x += dx
+	}
+
+	fun fix(speed: Double = 0.0, accuracy: Float = this.accuracy, dx: Double = 0.0) = apply {
+		fixes.add(Fix(time, lat(y + random.nextGaussian() * noise), lon(x + dx + random.nextGaussian() * noise), accuracy,
+			if (withSpeed) speed.toFloat() else -1f))
+	}
+
+	/** A drive in town: 40 km/h with stops at lights. */
+	fun drive(minutes: Int) = apply {
+		repeat(minutes) { index ->
+			if (index % 3 == 2) go(30, 0.0).go(30, 11.5) else go(60, 11.5)
+		}
+	}
+}
+
+private fun lat(y: Double) = LAT + y / 111_195
+private fun lon(x: Double) = LON + x / (111_195 * Math.cos(Math.toRadians(LAT)))
+
+private fun park(trip: Trip, travel: (Fix) -> Travel = { Travel.UNKNOWN }, restart: Boolean = false): List<ParkedCar> {
+	var detector = ParkingDetector()
+	return trip.fixes.mapNotNull { fix ->
+		if (restart) detector = ParkingDetector().also { it.load(detector.save()); it.car = detector.car }
+		detector.next(fix, travel(fix))
+	}
+}
+
+private fun off(car: ParkedCar?, x: Double) = if (car == null) 1e9 else Geo.distance(car.lat, car.lon, lat(0.0), lon(x))
+
+private fun parking() {
+	for (speeds in listOf(true, false)) for (step in listOf(10_000L, 30_000L, 60_000L)) {
+		val trip = Trip(step, speeds).drive(12)
+		val spot = trip.x
+		trip.stay(60).go(600, 1.3).stay(1800)
+		val found = park(trip)
+		check("park and walk, every ${step / 1000} s, speed $speeds", found.size == 1 && off(found[0], spot) < 30,
+			found.map { off(it, spot) })
+		check("same after restarts", park(trip, restart = true) == found)
+	}
+	var trip = Trip().drive(10)
+	var spot = trip.x
+	trip.go(600, 1.3)
+	check("walks off at once", park(trip).let { it.size == 1 && off(it[0], spot) < 50 }, park(trip).map { off(it, spot) })
+
+	trip = Trip().drive(5).stay(150).drive(5).stay(210).drive(5)
+	check("red lights and short jams", park(trip).isEmpty())
+	trip = Trip().drive(5).go(240, 0.6).go(30, 4.0).go(240, 0.6).go(30, 4.0).go(200, 0.4).drive(3)
+	check("slow jam with some rolling", park(trip).isEmpty())
+	trip = Trip().drive(5).stay(400).drive(2)
+	spot = trip.x
+	trip.stay(900)
+	check("a long jam is corrected at the end", park(trip).let { it.size == 2 && off(it[1], spot) < 30 }, park(trip).size)
+
+	trip = Trip().drive(15).stay(3000)
+	check("transit route active", park(trip, { Travel.NOT_CAR }).isEmpty())
+	trip = Trip().drive(10)
+	val parkedAt = trip.time
+	trip.stay(60).go(1200, 1.3)
+	check("transit chosen after parking still saves", park(trip, { if (it.time > parkedAt) Travel.NOT_CAR else Travel.UNKNOWN }).size == 1)
+	check("e-bike at 30 km/h", park(Trip().go(1200, 8.3).stay(1200)).isEmpty())
+	check("bike with one fast hill", park(Trip().go(600, 5.8).go(30, 11.0).go(600, 5.8).stay(1200)).isEmpty())
+	check("walking", park(Trip().go(3000, 1.4).stay(1200)).isEmpty())
+	check("running", park(Trip().go(1800, 3.3).stay(1200)).isEmpty())
+	check("train at 300 km/h", park(Trip().go(1800, 83.0).stay(1200)).isEmpty())
+	check("slow drive in car mode", park(Trip().go(300, 7.0).stay(600), { Travel.CAR }).size == 1)
+
+	// Underground garage: nothing until walking out 25 minutes later, 200 m away
+	trip = Trip().drive(8)
+	spot = trip.x
+	trip.skip(1500, 200.0).go(300, 1.3)
+	check("garage without GPS", park(trip).let { it.size == 1 && off(it[0], spot) < 30 }, park(trip).map { off(it, spot) })
+	// Car left at a metro station, then 6 km under ground
+	trip = Trip().drive(8)
+	spot = trip.x
+	trip.stay(30).go(60, 1.3).skip(900, 6000.0).go(600, 1.3)
+	check("park and ride", park(trip).let { it.size == 1 && off(it[0], spot) < 30 }, park(trip).map { off(it, spot) })
+	trip = Trip().drive(4).skip(300, 3500.0).drive(4)
+	check("long tunnel", park(trip).isEmpty())
+	check("bad network positions while still", park(Trip().stay(300).also { t ->
+		repeat(60) { t.time += 30_000; t.fix(accuracy = 140f, dx = if (it % 2 == 0) 900.0 else -900.0) }
+	}.stay(900)).isEmpty())
+
+	val detector = ParkingDetector()
+	trip = Trip().drive(8)
+	trip.fixes.forEach { detector.next(it, Travel.UNKNOWN) }
+	check("not yet", detector.idle(trip.time + 3 * MIN) == null)
+	check("found when looking, without a new position", detector.idle(trip.time + 9 * MIN) != null)
+	trip.fixes.forEach { detector.next(Fix(it.time + 86_400_000, it.lat, it.lon, it.accuracy, it.speed), Travel.UNKNOWN) }
+	detector.interrupted(trip.time + 86_400_000 + 60 * MIN)
+	check("app ended while driving", detector.idle(trip.time + 86_400_000 + 61 * MIN) == null)
+
+	// Moving the car a little: too short for a normal drive, but it starts at the car
+	val short = ParkingDetector()
+	trip = Trip().drive(8).stay(600)
+	trip.fixes.forEach { short.next(it, Travel.UNKNOWN) }
+	val moved = Trip(seed = 5)
+	moved.time = trip.time
+	moved.x = trip.x
+	moved.go(90, 8.0)
+	val end = moved.x
+	moved.stay(600)
+	val again = moved.fixes.mapNotNull { short.next(it, Travel.UNKNOWN) }
+	check("moving the car around the block", again.size == 1 && off(again[0], end) < 30, again)
+}
+
+private fun stays(trip: Trip, needed: Long = NEEDED, restart: Boolean = false, change: (StayDetector, Fix) -> Unit = { _, _ -> }):
+	List<Stay> {
+	var detector = StayDetector()
+	// As the database does: a stay with the same arrival replaces the older one
+	val saved = java.util.TreeMap<Long, Stay>()
+	for (fix in trip.fixes) {
+		if (restart) detector = StayDetector().also { it.load(detector.save()) }
+		change(detector, fix)
+		for (stay in detector.next(fix, needed)) saved[stay.arrival] = stay
+	}
+	for (stay in detector.finish(needed)) saved[stay.arrival] = stay
+	return saved.values.toList()
+}
+
+private fun near(value: Long, expected: Long, slack: Long = MIN) = Math.abs(value - expected) <= slack
+
+private fun visits() {
+	val trip = Trip().go(600, 1.3)
+	val arrival = trip.time
+	trip.stay(3600)
+	val departure = trip.time
+	trip.go(1200, 1.3).stay(1200)
+	val found = stays(trip)
+	check("two stays", found.size == 2, found)
+	check("times", near(found[0].arrival, arrival, 2 * MIN) && near(found[0].departure, departure, 2 * MIN),
+		"${(found[0].arrival - arrival) / 1000} ${(found[0].departure - departure) / 1000}")
+	check("same after restarts", stays(trip, restart = true) == found)
+	check("needs enough time", stays(Trip().go(600, 1.3).stay(300).go(600, 1.3)).isEmpty())
+	check("adjustable time", stays(Trip().go(600, 1.3).stay(300).go(600, 1.3), 3 * MIN).size == 1)
+	check("moving all the time", stays(Trip().go(3600, 1.3)).isEmpty() && stays(Trip().drive(60)).isEmpty())
+
+	val jumps = Trip().stay(900).fix(dx = 700.0)
+	jumps.stay(900).fix(accuracy = 900f, dx = 5000.0).stay(900)
+	check("one wrong position does not end it", stays(jumps).size == 1, stays(jumps).size)
+	val twice = Trip().stay(900)
+	repeat(2) { twice.time += 30_000; twice.fix(dx = 400.0) }
+	twice.stay(1800)
+	check("two wrong positions: joined again", stays(twice).size == 1, stays(twice))
+
+	// Three hours inside a building without any position, then out 150 m from the entrance
+	val inside = Trip().go(300, 1.3)
+	val door = inside.time
+	inside.skip(3 * 3600, 150.0).go(600, 1.3)
+	val building = stays(inside)
+	check("no position indoors", building.size == 1 && near(building[0].arrival, door, 2 * MIN) &&
+		near(building[0].departure, door + 180 * MIN, 4 * MIN), building)
+	check("metro ride is not a stay", stays(Trip().go(300, 1.3).skip(1500, 9000.0).go(300, 1.3)).isEmpty())
+	val ended = Trip().go(300, 1.3)
+	val stop = ended.time
+	ended.skip(3 * 3600, 4000.0).go(600, 1.3)
+	check("recording was off", stays(ended) { detector, fix -> if (fix.time > stop && fix.time < stop + 200 * MIN) detector.interrupted() }
+		.isEmpty())
+	val night = Trip().stay(1200).skip(10 * 3600).stay(600)
+	check("phone off at night, same place", stays(night).size == 1)
+	val clock = Trip().stay(1200)
+	clock.time -= 3_600_000
+	clock.stay(1200)
+	check("clock set back", stays(clock).all { it.duration >= 0 })
+}
+
+private fun timeline() {
+	val trip = Trip().stay(1200).go(1200, 1.3).stay(1200).drive(10).stay(1200)
+	val stays = stays(trip)
+	val dots = ArrayList<BacktrackDot>()
+	for (fix in trip.fixes) if (dots.isEmpty() || Geo.distance(dots.last().lat, dots.last().lon, fix.lat, fix.lon) >= 50)
+		dots.add(BacktrackDot(fix.time, fix.lat, fix.lon))
+	val items = Timeline.build(stays, dots)
+	check("stay, move, stay, move, stay", items.map { it::class.java.simpleName } == listOf("Visit", "Move", "Visit", "Move", "Visit"),
+		items.map { it::class.java.simpleName })
+	check("distance", Math.abs(Timeline.distance(items) - trip.x) < 200, "${Timeline.distance(items)} ${trip.x}")
+	check("in order", items.zipWithNext().all { (a, b) -> a.end <= b.start && a.start <= a.end })
+	check("empty day", Timeline.build(emptyList(), emptyList()).isEmpty())
+	val gap = Timeline.build(emptyList(), listOf(BacktrackDot(T0, lat(0.0), lon(0.0)), BacktrackDot(T0 + MIN, lat(0.0), lon(300.0)),
+		BacktrackDot(T0 + 90 * MIN, lat(0.0), lon(5000.0)), BacktrackDot(T0 + 91 * MIN, lat(0.0), lon(5300.0))))
+	check("nothing recorded in between", gap.map { it::class.java.simpleName } == listOf("Move", "Gap", "Move"))
+
+	val library = (0 until 12).map { Stay(T0 + it * 86_400_000L, T0 + it * 86_400_000L + 60 * MIN, lat(it * 3.0), lon(-it * 2.0), false,
+		if (it == 5) "McGill library" else null) }
+	val home = (0 until 3).map { Stay(T0 + it * 86_400_000L + 1, T0 + it * 86_400_000L + 2, lat(400.0), lon(0.0), false) }
+	val places = Timeline.places((library + home).sortedBy { it.arrival })
+	check("merged places", places.map { it.visits } == listOf(12, 3) && places[0].name == "McGill library", places.map { it.visits })
+	val random = Random(3)
+	val many = (0 until 50_000).map { Stay(it.toLong(), it + 1L, lat(random.nextInt(40) * 1000.0 + random.nextGaussian() * 10),
+		lon(random.nextInt(40) * 1000.0 + random.nextGaussian() * 10), false) }
+	val began = System.nanoTime()
+	val merged = Timeline.places(many)
+	check("many places", merged.size == 1600 && merged.sumOf { it.visits } == 50_000, merged.size)
+	println("      50000 stays in ${(System.nanoTime() - began) / 1_000_000} ms")
+}
+
+private class Data(val dots: Int, val stays: List<Stay>, val cars: List<ParkedCar>) : BacktrackSource {
+	override fun stays() = stays
+	override fun cars() = cars
+	override fun dotCount() = dots.toLong()
+	override fun dotsAfter(time: Long): List<BacktrackDot> {
+		val first = if (time == Long.MIN_VALUE) 0 else ((time - T0) / 30_000 + 1).toInt()
+		return (first until minOf(dots, first + 5000)).map { BacktrackDot(T0 + it * 30_000L, 45.5, -73.6) }
+	}
+}
+
+private fun export() {
+	val zone = TimeZone.getTimeZone("America/Toronto")
+	val stay = Stay(T0, T0 + 65 * MIN, 45.50481234, -73.5772, true, "Café \"Olimpico\"\n\\")
+	val text = StringBuilder()
+	// Seven days, over the change to summer time on 8 March 2026
+	val done = BacktrackJson(text, zone).write(Data(2 * 60 * 24 * 9, listOf(stay), listOf(ParkedCar(T0, 45.5, -73.6, true))), T0) { true }
+	check("finished", done)
+	check("local time with offset", "\"arrival\": \"2026-03-01T11:00:00-05:00\"" in text, text.take(900))
+	check("name is escaped", "\"Café \\\"Olimpico\\\"\\u000a\\\\\"" in text, text.take(900))
+	check("both offsets on the day the clocks change",
+		"\"2026-03-08\", \"utc_offset\": \"-05:00\"" in text && "\"2026-03-08\", \"utc_offset\": \"-04:00\"" in text)
+	check("all dots", Regex("\\[\"\\d\\d:").findAll(text).count() == 2 * 60 * 24 * 9)
+	check("brackets match", text.count { it == '[' } == text.count { it == ']' } && text.count { it == '{' } == text.count { it == '}' })
+	java.io.File(System.getProperty("java.io.tmpdir"), "backtrack-test.json").writeText(text.toString())
+	val empty = StringBuilder()
+	check("empty history", BacktrackJson(empty, zone).write(Data(0, emptyList(), emptyList()), T0) { true } && "\"dots_by_day\": [\n]" in empty)
+	check("can be stopped", !BacktrackJson(StringBuilder(), zone).write(Data(100_000, emptyList(), emptyList()), T0) { it < 50 })
+}
+
+fun main() {
+	parking()
+	visits()
+	timeline()
+	export()
+	if (failures > 0) throw AssertionError("$failures failed")
+	println("All passed")
+}

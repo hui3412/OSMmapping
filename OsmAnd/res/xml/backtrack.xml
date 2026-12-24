@@ -4,6 +4,76 @@
 	android:title="@string/backtrack">
 
 	<PreferenceCategory
+		android:key="backtrack_car_group"
+		android:layout="@layout/preference_category_with_descr"
+		android:title="@string/backtrack_car"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:key="backtrack_car"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:title="@string/backtrack_car" />
+
+	<Preference
+		android:key="backtrack_car_walk"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:title="@string/backtrack_car_walk" />
+
+	<Preference
+		android:key="backtrack_car_save"
+		android:layout="@layout/backtrack_plain_row"
+		android:persistent="false"
+		android:summary="@string/backtrack_car_save_descr"
+		android:title="@string/backtrack_car_save" />
+
+	<Preference
+		android:key="backtrack_car_clear"
+		android:layout="@layout/backtrack_plain_row"
+		android:persistent="false"
+		android:title="@string/backtrack_car_clear" />
+
+	<Preference
+		android:key="details_backtrack_car"
+		android:layout="@layout/preference_details_row"
+		android:persistent="false"
+		android:title="@string/backtrack_car_details" />
+
+	<SwitchPreferenceCompat
+		android:key="backtrack_parking"
+		android:layout="@layout/preference_switch_row"
+		android:summary="@string/backtrack_parking_descr"
+		android:title="@string/backtrack_parking" />
+
+	<PreferenceCategory
+		android:key="backtrack_history"
+		android:layout="@layout/preference_category_with_descr"
+		android:title="@string/backtrack_history"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:key="backtrack_timeline"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:summary="@string/backtrack_timeline_descr"
+		android:title="@string/backtrack_timeline" />
+
+	<Preference
+		android:key="backtrack_places"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:summary="@string/backtrack_places_descr"
+		android:title="@string/backtrack_places" />
+
+	<Preference
+		android:key="backtrack_export"
+		android:layout="@layout/backtrack_plain_row"
+		android:persistent="false"
+		android:summary="@string/backtrack_export_descr"
+		android:title="@string/backtrack_export" />
+
+	<PreferenceCategory
 		android:key="backtrack_detailed"
 		android:layout="@layout/preference_category_with_descr"
 		android:summary="@string/backtrack_detailed_descr"
@@ -37,13 +107,13 @@
 		android:title="@string/backtrack_general"
 		app:iconSpaceReserved="false" />
 
-	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+	<SwitchPreferenceCompat
 		android:key="backtrack_on"
 		android:layout="@layout/preference_switch_row"
 		android:summary="@string/backtrack_on_descr"
 		android:title="@string/backtrack_on" />
 
-	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+	<SwitchPreferenceCompat
 		android:key="backtrack_show"
 		android:layout="@layout/preference_switch_row"
 		android:summary="@string/backtrack_show_descr"
@@ -66,6 +136,12 @@
 		android:layout="@layout/preference_with_descr"
 		android:persistent="false"
 		android:title="@string/backtrack_interval" />
+
+	<Preference
+		android:key="backtrack_stay_min"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/backtrack_stay_min" />
 
 	<Preference
 		android:key="backtrack_show_days"

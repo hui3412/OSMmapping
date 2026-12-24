@@ -156,12 +156,29 @@
 			android:paddingTop="@dimen/content_padding_small"
 			android:paddingBottom="@dimen/content_padding">
 
-			<net.osmand.plus.widgets.dialogbutton.DialogButton
-				android:id="@+id/details_button"
+			<LinearLayout
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				app:dialogButtonType="stroked"
-				app:dialogButtonTitle="@string/shared_string_details"/>
+				android:orientation="horizontal">
+
+				<net.osmand.plus.widgets.dialogbutton.DialogButton
+					android:id="@+id/details_button"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_weight="1"
+					app:dialogButtonType="stroked"
+					app:dialogButtonTitle="@string/shared_string_details"/>
+
+				<net.osmand.plus.widgets.dialogbutton.DialogButton
+					android:id="@+id/copy_trip_button"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_marginStart="@dimen/content_padding_small"
+					android:layout_weight="1"
+					app:dialogButtonType="stroked"
+					app:dialogButtonTitle="@string/trip_info_copy"/>
+
+			</LinearLayout>
 
 		</FrameLayout>
 

@@ -43,6 +43,7 @@ import net.osmand.plus.settings.fragments.SettingsScreenType
 import net.osmand.plus.stm.StmPlanner
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.ColorUtilities
+import net.osmand.plus.utils.OsmAndFormatter
 import net.osmand.plus.widgets.ctxmenu.ContextMenuAdapter
 import net.osmand.plus.widgets.ctxmenu.ContextMenuUtils
 import net.osmand.plus.widgets.ctxmenu.callback.OnDataChangeUiAdapter
@@ -61,6 +62,9 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 	private lateinit var content: LinearLayout
 	private lateinit var backToMain: OnBackPressedCallback
 	private var page = Page.MAIN
+	private val travelTimes by lazy { PlaceTravelTimes(app, ::showTravelTime) }
+	private val placeTiles = HashMap<SpecialPointType, Pair<View, TextView>>()
+	private var opened = false
 
 	private enum class Page { MAIN, LIBRARY, EXTRAS }
 
@@ -88,6 +92,37 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			}
 		}
 		return dialog
+	}
+
+	override fun onStart() {
+		super.onStart()
+		opened = true
+		travelTimes.start()
+	}
+
+	override fun onStop() {
+		opened = false
+		travelTimes.cancel()
+		super.onStop()
+	}
+
+	// Closing takes a moment, and what was tapped may need the phone's full attention
+	override fun dismiss() {
+		travelTimes.cancel()
+		super.dismiss()
+	}
+
+	override fun dismissAllowingStateLoss() {
+		travelTimes.cancel()
+		super.dismissAllowingStateLoss()
+	}
+
+	private fun showTravelTime(type: SpecialPointType, seconds: Int) {
+		val (tile, label) = placeTiles[type] ?: return
+		val time = OsmAndFormatter.getFormattedDuration(seconds.toLong(), app)
+		label.text = time
+		val name = getString(if (type == SpecialPointType.HOME) R.string.home_button else R.string.work_button)
+		tile.contentDescription = getString(R.string.ltr_or_rtl_combine_via_comma, name, time)
 	}
 
 	private fun render(scroll: NestedScrollView) {
@@ -153,7 +188,9 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 
 	private fun addPlaces(activity: MapActivity) {
 		val row = LinearLayout(requireContext()).apply { setPadding(dp(8), 0, dp(8), 0) }
-		fun place(title: Int, icon: Int, tile: Int, click: () -> Unit, longClick: (() -> Unit)? = null) {
+		placeTiles.clear()
+		fun place(title: Int, icon: Int, tile: Int, click: () -> Unit, longClick: (() -> Unit)? = null,
+			type: SpecialPointType? = null) {
 			row.addView(LinearLayout(requireContext()).apply {
 				orientation = LinearLayout.VERTICAL
 				gravity = Gravity.CENTER_HORIZONTAL
@@ -171,6 +208,18 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 					ellipsize = android.text.TextUtils.TruncateAt.END
 					setPadding(0, dp(6), 0, 0)
 				})
+				val seconds = type?.let { travelTimes.seconds(it) }
+				if (type != null && seconds != null) {
+					// The line is there from the start, so nothing moves when the time comes in
+					val time = text("", 12f, ColorUtilities.getSecondaryTextColor(context, night)).apply {
+						gravity = Gravity.CENTER
+						maxLines = 1
+						importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+					}
+					addView(time)
+					placeTiles[type] = this to time
+					if (seconds > 0) showTravelTime(type, seconds)
+				}
 				setOnClickListener { dismiss(); click() }
 				if (longClick != null) setOnLongClickListener { dismiss(); longClick(); true }
 			}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -186,7 +235,7 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 					app.osmandMap.mapActions.enterRoutePlanningMode(null, null)
 					OsmAndLocationProvider.requestFineLocationPermissionIfNeeded(activity)
 				}
-			}, longClick = { AddPointBottomSheetDialog.showInstance(activity, pointType) })
+			}, longClick = { AddPointBottomSheetDialog.showInstance(activity, pointType) }, type = type)
 		special(SpecialPointType.HOME, PointType.HOME, R.string.home_button, R.drawable.ic_action_home_dark)
 		special(SpecialPointType.WORK, PointType.WORK, R.string.work_button, R.drawable.ic_action_work)
 		place(R.string.shared_string_favorites, R.drawable.ic_action_favorite, R.color.settings_tile_orange, {
@@ -197,6 +246,7 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 		place(R.string.map_menu_transit, R.drawable.ic_action_bus_dark, R.color.settings_tile_indigo, { StmPlanner.show(activity) })
 		content.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
 			ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
+		if (opened) travelTimes.start()
 	}
 
 	private fun addProfiles(activity: MapActivity, scroll: NestedScrollView) {

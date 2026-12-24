@@ -12,6 +12,7 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.shared.grid.ButtonPositionSize;
+import net.osmand.util.Algorithms;
 
 public class ConfigureMapButtonState extends MapButtonState {
 
@@ -55,10 +56,12 @@ public class ConfigureMapButtonState extends MapButtonState {
 		return visibilityPref;
 	}
 
+	/** The icon of the active profile. An icon chosen by the user still wins. */
 	@NonNull
 	@Override
 	public String getDefaultIconName(@Nullable Boolean nightMode) {
-		return "ic_action_layers";
+		String iconName = settings.getApplicationMode().getIconName();
+		return Algorithms.isEmpty(iconName) ? "ic_action_layers" : iconName;
 	}
 
 	@Override

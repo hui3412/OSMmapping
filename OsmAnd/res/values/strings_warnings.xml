@@ -7,7 +7,7 @@
 	<string name="details_units">More units</string>
 	<string name="details_controls">More controls and sensors</string>
 	<string name="details_privacy">More privacy and network options</string>
-	<string name="beeps_details">Each beep and its volume</string>
+	<string name="beeps_details">Each beep, its volume and sound</string>
 	<string name="beep_volume_low">Low beep volume</string>
 	<string name="beep_volume_high">High beep volume</string>
 	<string name="beep_volume_stop">Stop sign beep volume</string>

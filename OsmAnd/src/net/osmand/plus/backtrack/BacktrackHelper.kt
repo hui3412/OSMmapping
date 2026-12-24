@@ -3,69 +3,199 @@ package net.osmand.plus.backtrack
 import android.content.Intent
 import android.location.Location
 import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Process
+import android.os.SystemClock
+import android.text.format.DateUtils
 import net.osmand.PlatformUtil
-import net.osmand.plus.OsmAndLocationProvider
+import net.osmand.data.QuadRect
 import net.osmand.plus.OsmandApplication
+import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.shared.gpx.GpxFile
 import net.osmand.shared.gpx.primitives.Track
 import net.osmand.shared.gpx.primitives.TrkSegment
 import net.osmand.shared.gpx.primitives.WptPt
 import net.osmand.util.MapUtils
-import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
-/** The general backtrack: keeps the dots, and starts or stops the service that records them. */
+/** What the map shows now: a selection of dots in an area a bit larger than the screen. */
+class ShownDots(val area: QuadRect, val zoom: Int, val version: Int, val dots: List<BacktrackDot>, val stays: List<Stay>)
+
+/** One day shown on the map instead of the usual dots. */
+class ShownDay(val from: Long, val to: Long)
+
+/**
+ * The general backtrack: takes the positions, keeps dots, stays and the parked car, and starts or stops the service that
+ * records them. Everything that reads or writes the history runs on one thread of its own.
+ */
 class BacktrackHelper private constructor(private val app: OsmandApplication) {
 
 	private val settings = app.settings
-	private val store = BacktrackStore(app)
-	private val worker = Executors.newSingleThreadExecutor()
+	val store = BacktrackStore(app)
+	val names = BacktrackNames(app, this)
 
-	/** Dots to show, oldest first. Replaced as a whole, so it can be read from any thread. */
+	private val thread = HandlerThread("Backtrack", Process.THREAD_PRIORITY_BACKGROUND).apply { start() }
+	val looper get() = thread.looper!!
+	private val worker = Handler(looper)
+
+	// Only used on the worker thread
+	private val stays = StayDetector()
+	private val parking = ParkingDetector()
+	private var lastDot: BacktrackDot? = null
+	private var lastFix: Fix? = null
+	private var lastSaved = 0L
+	private var lastCleaned = 0L
+
+	/** Where the car is now, if known. */
 	@Volatile
-	var dots: List<BacktrackDot> = emptyList()
+	var car: ParkedCar? = null
 		private set
 
+	/** The day chosen in the timeline, or null for the usual dots. */
 	@Volatile
-	private var last: BacktrackDot? = null
+	var day: ShownDay? = null
+		private set
+
+	/** Called on the main thread when [day] changes. */
+	var onDayChanged: (() -> Unit)? = null
+
+	@Volatile
+	private var shown: ShownDots? = null
+	private val version = AtomicInteger()
+	private val loading = AtomicBoolean()
 
 	init {
-		reload()
-	}
-
-	fun reload() {
-		worker.execute {
-			val keep = settings.BACKTRACK_KEEP_DAYS.get()
-			val now = System.currentTimeMillis()
-			if (keep > 0) store.deleteBefore(now - keep * DAY)
-			val all = store.since(0)
-			last = all.lastOrNull()
-			val show = settings.BACKTRACK_SHOW_DAYS.get()
-			dots = if (show > 0) all.filter { it.time >= now - show * DAY } else all
-			app.osmandMap.refreshMap()
+		background {
+			store.state(STAYS)?.let { stays.load(it) }
+			store.state(PARKING)?.let { parking.load(it) }
+			lastDot = store.lastDot()
+			car = store.car()
+			parking.car = car
+			clean()
+			changed()
 		}
 	}
 
-	fun onLocation(location: Location) {
-		if (location.hasAccuracy() && location.accuracy > MAX_ERROR) return
-		worker.execute {
-			val dot = BacktrackDot(System.currentTimeMillis(), location.latitude, location.longitude)
-			val previous = last
-			val apart = previous?.let { MapUtils.getDistance(it.lat, it.lon, dot.lat, dot.lon) } ?: Double.MAX_VALUE
-			// An imprecise fix must not look like a move
-			val needed = maxOf(settings.BACKTRACK_DISTANCE.get().toDouble(), location.accuracy.toDouble())
-			if (apart >= needed) {
-				store.add(dot)
-				last = dot
-				dots = dots + dot
-				app.osmandMap.refreshMap()
-			}
+	/** Runs on the thread of the history. An error there, e.g. a full disk, must not end the app. */
+	fun background(action: () -> Unit) {
+		worker.post { guarded(action) }
+	}
+
+	private fun guarded(action: () -> Unit) {
+		try {
+			action()
+		} catch (e: Exception) {
+			log.error("Backtrack", e)
 		}
+	}
+
+	private fun changed() {
+		version.incrementAndGet()
+		app.osmandMap?.refreshMap()
+	}
+
+	/** Call after a setting changed. */
+	fun reload() = background {
+		clean()
+		changed()
+	}
+
+	private fun clean() {
+		lastCleaned = System.currentTimeMillis()
+		val days = settings.BACKTRACK_KEEP_DAYS.get()
+		if (days > 0) store.deleteBefore(lastCleaned - days * DateUtils.DAY_IN_MILLIS)
+	}
+
+	// Recording
+
+	/** The service calls this on the thread of the history. Returns whether the phone rests in one place. */
+	fun onLocation(location: Location): Boolean {
+		guarded { onFix(location) }
+		val fix = lastFix ?: return false
+		return stays.restingSince.let { it > 0 && fix.time - it > STILL_AFTER }
+	}
+
+	private fun onFix(location: Location) {
+		// The time of the position by our own clock: a delayed one is older, and some phones have a wrong GPS time
+		val age = (SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos) / 1_000_000
+		if (age < -5000 || age > MAX_AGE) return
+		val error = if (location.hasAccuracy()) location.accuracy else 50f
+		val fix = Fix(System.currentTimeMillis() - age, location.latitude, location.longitude, error,
+			if (location.hasSpeed()) location.speed else -1f)
+		lastFix?.let {
+			// GPS, network and other apps can report the same moment. Keep the better one.
+			val passed = fix.time - it.time
+			if (passed in -60_000L..0L || passed in 1L..MIN_GAP && fix.accuracy > it.accuracy * 0.7f) return
+		}
+		lastFix = fix
+		if (error <= MAX_ERROR) addDot(fix)
+		val done = stays.next(fix, stayTime())
+		val parked = if (settings.BACKTRACK_PARKING.get()) parking.next(fix, travel()) else null
+		if (parked != null) park(parked)
+		// Writing every position would keep the disk busy
+		if (done.any { !it.open } || parked != null || Math.abs(fix.time - lastSaved) >= SAVE_EVERY) save(done, fix.time)
+		if (Math.abs(fix.time - lastCleaned) > DateUtils.DAY_IN_MILLIS) clean()
+	}
+
+	private fun addDot(fix: Fix) {
+		val previous = lastDot
+		val apart = previous?.let { fix.distanceTo(it.lat, it.lon) } ?: Double.MAX_VALUE
+		// An imprecise position must not look like a move
+		if (apart < maxOf(settings.BACKTRACK_DISTANCE.get().toDouble(), fix.accuracy.toDouble())) return
+		val dot = BacktrackDot(fix.time, fix.lat, fix.lon)
+		store.add(dot)
+		lastDot = dot
+		changed()
+	}
+
+	private fun stayTime() = settings.BACKTRACK_STAY_MIN.get() * DateUtils.MINUTE_IN_MILLIS
+
+	private fun save(done: List<Stay>, time: Long) {
+		lastSaved = time
+		done.forEach { store.save(it) }
+		store.saveState(mapOf(STAYS to stays.save(), PARKING to parking.save()))
+	}
+
+	private fun travel(): ParkingDetector.Travel {
+		val routing = app.routingHelper
+		if (routing != null && (routing.isFollowingMode || routing.isRouteCalculated) && isNotCar(routing.appMode)) {
+			return ParkingDetector.Travel.NOT_CAR
+		}
+		val mode = settings.applicationMode
+		return when {
+			isNotCar(mode) -> ParkingDetector.Travel.NOT_CAR
+			// Chosen by the app because of the speed, so it proves nothing
+			settings.AUTO_DRIVING_ACTIVE.get() -> ParkingDetector.Travel.UNKNOWN
+			mode.isDerivedRoutingFrom(ApplicationMode.CAR) -> ParkingDetector.Travel.CAR
+			else -> ParkingDetector.Travel.UNKNOWN
+		}
+	}
+
+	private fun isNotCar(mode: ApplicationMode) = notCars.any { mode == it || mode.isDerivedRoutingFrom(it) }
+
+	/** The service started, maybe long after Android ended the app. */
+	fun onServiceStarted() = background {
+		stays.interrupted()
+		parking.interrupted(System.currentTimeMillis())
+	}
+
+	fun onServiceStopped() = background {
+		// Turned off: the stay ends here. Otherwise it goes on when the service is back.
+		val done = if (settings.BACKTRACK_ON.get()) emptyList() else {
+			parking.idle(System.currentTimeMillis())?.let { park(it) }
+			parking.reset()
+			stays.finish(stayTime())
+		}
+		save(done, System.currentTimeMillis())
 	}
 
 	/** Call when the app comes to the front: Android only lets location recording start from there. */
 	fun startIfNeeded() {
+		lookForCar(null)
 		if (!settings.BACKTRACK_ON.get() || BacktrackService.running) return
-		if (!OsmAndLocationProvider.isLocationPermissionAvailable(app)) return
+		if (!canRecord(app)) return
 		try {
 			val intent = Intent(app, BacktrackService::class.java)
 			if (Build.VERSION.SDK_INT >= 26) app.startForegroundService(intent) else app.startService(intent)
@@ -74,28 +204,134 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		}
 	}
 
-	fun restart() {
-		app.stopService(Intent(app, BacktrackService::class.java))
-		app.runInUIThread({ startIfNeeded() }, 500)
-	}
-
 	fun stop() {
 		app.stopService(Intent(app, BacktrackService::class.java))
 	}
 
-	fun clear() {
-		worker.execute {
-			store.clear()
-			last = null
-			dots = emptyList()
-			app.osmandMap.refreshMap()
+	fun clear(done: () -> Unit) = background {
+		stays.load(StayDetector().save())
+		parking.load(ParkingDetector().save())
+		parking.car = null
+		car = null
+		lastDot = null
+		lastFix = null
+		BacktrackExport.deleteFiles(app)
+		store.clear()
+		app.runInUIThread {
+			showDay(null)
+			done()
 		}
+		changed()
+	}
+
+	// Parked car
+
+	/** Indoors there may be no new position after a drive, so also decide when the user looks. */
+	fun lookForCar(done: (() -> Unit)?) {
+		// When recording has been off, the end of the drive may be missing
+		val recording = BacktrackService.running && settings.BACKTRACK_PARKING.get()
+		background {
+			if (recording) parking.idle(System.currentTimeMillis())?.let { park(it) }
+			if (done != null) app.runInUIThread(done)
+		}
+	}
+
+	private fun park(spot: ParkedCar) {
+		store.park(spot)
+		parking.car = spot
+		car = spot
+		app.osmandMap?.refreshMap()
+	}
+
+	fun parkHere(lat: Double, lon: Double, done: () -> Unit) = background {
+		park(ParkedCar(System.currentTimeMillis(), lat, lon, true))
+		// The drive that just ended must not save it a second time
+		parking.reset()
+		app.runInUIThread(done)
+	}
+
+	fun unpark(done: () -> Unit) = background {
+		store.unpark()
+		parking.reset()
+		parking.car = null
+		car = null
+		app.osmandMap?.refreshMap()
+		app.runInUIThread(done)
+	}
+
+	// Showing
+
+	fun showDay(value: ShownDay?) {
+		day = value
+		version.incrementAndGet()
+		onDayChanged?.invoke()
+		app.osmandMap?.refreshMap()
+	}
+
+	/** The dots for this part of the map. Returns what is there already, and refreshes the map when there is more. */
+	fun shown(bounds: QuadRect, zoom: Int): ShownDots? {
+		val view = limited(bounds.left, bounds.top, bounds.right, bounds.bottom)
+		val now = shown
+		val fits = now != null && now.zoom == zoom && now.version == version.get() && now.area.left <= view.left &&
+			now.area.right >= view.right && now.area.top >= view.top && now.area.bottom <= view.bottom
+		if (!fits && loading.compareAndSet(false, true)) {
+			worker.post {
+				guarded {
+					shown = load(view, zoom)
+					app.osmandMap?.refreshMap()
+				}
+				loading.set(false)
+			}
+		}
+		return now
+	}
+
+	private fun limited(left: Double, top: Double, right: Double, bottom: Double) =
+		QuadRect(maxOf(left, -179.99), minOf(top, 85.0), minOf(right, 179.99), maxOf(bottom, -85.0))
+
+	private fun load(view: QuadRect, zoom: Int): ShownDots {
+		val version = version.get()
+		val day = day
+		val across = (view.right - view.left) / 2
+		val up = (view.top - view.bottom) / 2
+		val area = limited(view.left - across, view.top + up, view.right + across, view.bottom - up)
+		val dots = if (day != null) store.dots(day.from, day.to).asReversed() else {
+			val days = settings.BACKTRACK_SHOW_DAYS.get()
+			val since = if (days > 0) System.currentTimeMillis() - days * DateUtils.DAY_IN_MILLIS else 0L
+			store.dotsIn(area.left, area.top, area.right, area.bottom, zoom, since)
+		}
+		return ShownDots(area, zoom, version, thin(dots, area, zoom), if (day != null) store.stays(day.from, day.to) else emptyList())
+	}
+
+	/** Leaves out dots that would cover a newer one. */
+	private fun thin(dots: List<BacktrackDot>, area: QuadRect, zoom: Int): List<BacktrackDot> {
+		val shift = (31 - zoom - BacktrackStore.DETAIL).coerceAtLeast(0)
+		val taken = HashSet<Long>()
+		val result = ArrayList<BacktrackDot>()
+		for (dot in dots) {
+			if (dot.lat > area.top || dot.lat < area.bottom || dot.lon < area.left || dot.lon > area.right) continue
+			val x = (MapUtils.get31TileNumberX(dot.lon) shr shift).toLong()
+			val y = (MapUtils.get31TileNumberY(dot.lat) shr shift).toLong()
+			if (taken.add((x shl 32) or y)) result.add(dot)
+			if (result.size >= MAX_DOTS) break
+		}
+		return result
 	}
 
 	companion object {
 		private val log = PlatformUtil.getLog(BacktrackHelper::class.java)
-		private const val DAY = 86_400_000L
+		private const val STAYS = "stays"
+		private const val PARKING = "parking"
 		private const val MAX_ERROR = 150f
+		private const val MAX_AGE = 10 * DateUtils.MINUTE_IN_MILLIS
+		private const val MIN_GAP = 5000L
+		private const val SAVE_EVERY = DateUtils.MINUTE_IN_MILLIS
+		/** Longer than it takes to decide that the car was parked. */
+		private const val STILL_AFTER = 7 * DateUtils.MINUTE_IN_MILLIS
+		private const val MAX_DOTS = 4000
+
+		private val notCars = listOf(ApplicationMode.PUBLIC_TRANSPORT, ApplicationMode.BICYCLE, ApplicationMode.EBIKE,
+			ApplicationMode.TRAIN, ApplicationMode.BOAT, ApplicationMode.AIRCRAFT)
 
 		@Volatile
 		private var instance: BacktrackHelper? = null
@@ -103,6 +339,9 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		@JvmStatic
 		fun get(app: OsmandApplication): BacktrackHelper =
 			instance ?: synchronized(this) { instance ?: BacktrackHelper(app).also { instance = it } }
+
+		/** Approximate location is off by kilometres, so it is no use here. */
+		fun canRecord(app: OsmandApplication) = net.osmand.plus.OsmAndLocationProvider.hasFineLocationPermission(app)
 
 		/** The recorded trip from its end to its start, as one line to follow back. Null when there is nothing to follow. */
 		@JvmStatic

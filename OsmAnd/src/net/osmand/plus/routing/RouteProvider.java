@@ -466,7 +466,9 @@ public class RouteProvider {
 				} catch(RuntimeException e) {
 					params.ctx.runInUIThread(() -> {
 						log.error("Runtime error: " + e.getMessage(), e);
-						params.ctx.showToastMessage(R.string.complex_route_calculation_failed, e.getMessage());
+						if (!params.silent) {
+							params.ctx.showToastMessage(R.string.complex_route_calculation_failed, e.getMessage());
+						}
 					});
 				}
 			}
