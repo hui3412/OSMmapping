@@ -1,0 +1,69 @@
+diff --git a/routing/routing.xml b/routing/routing.xml
+index 306a24f3..92a99ff8 100644
+--- a/routing/routing.xml
++++ b/routing/routing.xml
+@@ -2263,6 +2263,51 @@
+ 			should be 
+ 			<select value="0.05" t="access" v="private"/>
+ 			<select value="0.05" t="access" v="destination"/> -->
++			<!-- Local e-bike choices change routing cost only. Keep pedestrian access restrictions. -->
++			<if param="local_ebike">
++				<select value="0.05" t="highway" v="steps"/>
++				<select value="0.02" t="tunnel" v="yes" param="avoid_tunnels"/>
++				<select value="0.1" t="surface" v="unpaved" param="avoid_unpaved"/>
++				<if t="bicycle" v="no">
++					<select value="0.125" param="local_low"/>
++					<select value="0.666667" param="local_medium"/>
++					<select value="0.97" param="local_high"/>
++				</if>
++				<if t="bicycle" v="dismount">
++					<select value="0.125" param="local_low"/>
++					<select value="0.666667" param="local_medium"/>
++					<select value="0.97" param="local_high"/>
++				</if>
++				<select value="1.025" t="highway" v="cycleway"/>
++				<select value="1.025" t="bicycle" v="designated"/>
++				<select value="1.025" t="cycleway" v="lane"/>
++				<select value="1.025" t="cycleway" v="track"/>
++				<select value="1" t="bicycle" v="yes"/>
++				<if t="highway" v="footway">
++					<select value="0.125" param="local_low"/>
++					<select value="0.666667" param="local_medium"/>
++					<select value="0.97" param="local_high"/>
++				</if>
++				<if t="highway" v="pedestrian">
++					<select value="0.125" param="local_low"/>
++					<select value="0.666667" param="local_medium"/>
++					<select value="0.97" param="local_high"/>
++				</if>
++				<if t="highway" v="path">
++					<select value="0.125" param="local_low"/>
++					<select value="0.666667" param="local_medium"/>
++					<select value="0.97" param="local_high"/>
++				</if>
++				<if t="footway" v="sidewalk">
++					<select value="0.125" param="local_low"/>
++					<select value="0.666667" param="local_medium"/>
++					<select value="0.97" param="local_high"/>
++				</if>
++				<select value="1" t="highway" v="residential"/>
++				<select value="1" t="highway" v="living_street"/>
++				<select value="1" t="highway" v="service"/>
++				<select value="1" t="highway" v="unclassified"/>
++			</if>
+ 			<select value="1.1" t="foot" v="designated"/>
+ 			<select value="1.2" t="sidewalk" v="yes"/>
+ 			<select value="0.9" t="sidewalk" v="no"/>
+diff --git a/voice/en/en_tts.js b/voice/en/en_tts.js
+index 630458b8..e67017a9 100644
+--- a/voice/en/en_tts.js
++++ b/voice/en/en_tts.js
+@@ -371,7 +371,7 @@ function assemble_street_name(streetName) {
+ 	} else if (streetName["toRef"] == "") {
+ 		return streetName["toStreetName"] + " " + dictionary["toward"] + " " + streetName["toDest"];
+ 	} else if (streetName["toRef"] != "") {
+-		return streetName["toRef"] + " " + dictionary["toward"] + " " + streetName["toDest"];
++		return streetName["toRef"] + " " + streetName["toStreetName"] + " " + dictionary["toward"] + " " + streetName["toDest"];
+ 	}
+ 	return "";
+ }
