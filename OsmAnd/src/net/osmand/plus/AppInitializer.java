@@ -494,11 +494,21 @@ public class AppInitializer implements IProgress {
 	}
 
 
+	private boolean initializingVoice;
+	private final List<Runnable> voiceReadyCallbacks = new ArrayList<>();
+
 	public synchronized void initVoiceDataInDifferentThread(@NonNull Context context,
 	                                                        @NonNull ApplicationMode applicationMode,
 	                                                        @NonNull String voiceProvider,
 	                                                        @Nullable Runnable onFinishInitialization,
 	                                                        boolean showProgress) {
+		if (onFinishInitialization != null) {
+			voiceReadyCallbacks.add(onFinishInitialization);
+		}
+		if (initializingVoice) {
+			return;
+		}
+		initializingVoice = true;
 		String progressTitle = app.getString(R.string.loading_data);
 		String progressMessage = app.getString(R.string.voice_data_initializing);
 		ProgressDialog progressDialog = showProgress && context instanceof Activity
@@ -516,12 +526,20 @@ public class AppInitializer implements IProgress {
 				app.showToastMessage(e.getError());
 				LOG.error("Failed to create CommandPlayer", e);
 			} finally {
-				if (progressDialog != null) {
-					progressDialog.dismiss();
+				List<Runnable> callbacks;
+				synchronized (AppInitializer.this) {
+					initializingVoice = false;
+					callbacks = new ArrayList<>(voiceReadyCallbacks);
+					voiceReadyCallbacks.clear();
 				}
-				if (onFinishInitialization != null) {
-					((OsmandApplication) context.getApplicationContext()).runInUIThread(onFinishInitialization);
-				}
+				app.runInUIThread(() -> {
+					if (progressDialog != null) {
+						progressDialog.dismiss();
+					}
+					for (Runnable callback : callbacks) {
+						callback.run();
+					}
+				});
 			}
 		}).start();
 	}

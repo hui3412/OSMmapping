@@ -68,6 +68,21 @@ public class TransportRoutingHelper {
 	private final ExecutorService executor = new RouteRecalculationExecutor();
 	private final Map<Future<?>, RouteRecalculationTask> tasksMap = new LinkedHashMap<>();
 	private RouteRecalculationTask lastTask;
+	private volatile boolean refreshingSchedule;
+
+	public boolean isRefreshingSchedule() {
+		return refreshingSchedule;
+	}
+
+	// Recalculate in place only when the endpoints and transit profile are unchanged.
+	public synchronized boolean refreshScheduledRoutes(ApplicationMode mode) {
+		if ((mode != ApplicationMode.MIXED && mode != ApplicationMode.TIMETABLE)
+				|| mode != applicationMode || startLocation == null || endLocation == null) return false;
+		stopCalculation();
+		refreshingSchedule = true;
+		recalculateRouteInBackground(startLocation, endLocation);
+		return true;
+	}
 
 	private List<TransportRouteResult> routes;
 	private Map<Pair<TransportRouteResultSegment, TransportRouteResultSegment>, RouteCalculationResult> walkingRouteSegments;
@@ -133,6 +148,11 @@ public class TransportRoutingHelper {
 	}
 
 	public int getWalkingTime(@NonNull List<TransportRouteResultSegment> segments) {
+		if (!segments.isEmpty() && segments.get(0) instanceof net.osmand.plus.stm.ScheduledLeg) {
+			int total = ((net.osmand.plus.stm.ScheduledLeg) segments.get(segments.size()-1)).getFinalWalk();
+			for (TransportRouteResultSegment s : segments) total += (int) s.walkTime;
+			return total;
+		}
 		int res = 0;
 		Map<Pair<TransportRouteResultSegment, TransportRouteResultSegment>, RouteCalculationResult> walkingRouteSegments = this.walkingRouteSegments;
 		if (walkingRouteSegments != null) {
@@ -209,6 +229,7 @@ public class TransportRoutingHelper {
 		params.start = start;
 		params.end = end;
 		params.mode = applicationMode;
+		params.refresh = refreshingSchedule;
 		params.type = RouteService.OSMAND;
 		params.ctx = app;
 		params.calculationProgress = new RouteCalculationProgress();
@@ -260,13 +281,14 @@ public class TransportRoutingHelper {
 		if (progressRoute != null) {
 			progressRoute.start();
 		}
-		setCurrentRoute(-1);
+		if (!params.refresh) setCurrentRoute(-1);
 	}
 
 	private void updateProgress(TransportRouteCalculationParams params) {
 		TransportRouteCalculationProgressCallback progressRoute = this.progressRoute;
 		if (progressRoute != null) {
 			app.runInUIThread(() -> {
+				if (lastTask == null || lastTask.params != params) return;
 				RouteCalculationProgress calculationProgress = params.calculationProgress;
 				if (isRouteBeingCalculated()) {
 					float pr = calculationProgress.getLinearProgress();
@@ -275,7 +297,7 @@ public class TransportRoutingHelper {
 						updateProgress(params);
 					}
 				} else {
-					if (routes != null && routes.size() > 0) {
+					if (!params.refresh && routes != null && routes.size() > 0) {
 						setCurrentRoute(0);
 					}
 					progressRoute.finish();
@@ -299,7 +321,8 @@ public class TransportRoutingHelper {
 		synchronized (this) {
 			for (Map.Entry<Future<?>, RouteRecalculationTask> taskFuture : tasksMap.entrySet()) {
 				taskFuture.getValue().stopCalculation();
-				taskFuture.getKey().cancel(false);
+				ApplicationMode mode = taskFuture.getValue().params.mode;
+				taskFuture.getKey().cancel(mode == ApplicationMode.MIXED || mode == ApplicationMode.TIMETABLE);
 			}
 		}
 	}
@@ -350,6 +373,7 @@ public class TransportRoutingHelper {
 				}
 			}
 		});
+		refreshingSchedule = false;
 		this.endLocation = newFinalLocation;
 		stopCalculation();
 	}
@@ -412,6 +436,7 @@ public class TransportRoutingHelper {
 
 		public OsmandApplication ctx;
 		public ApplicationMode mode;
+		boolean refresh;
 		public RouteService type;
 		public Map<String, String> params = new TreeMap<>();
 		public RouteCalculationProgress calculationProgress;
@@ -467,7 +492,7 @@ public class TransportRoutingHelper {
 		private List<WalkingRouteSegment> walkingSegmentsFromCacheOnly = new ArrayList<>();
 		private final Map<Pair<TransportRouteResultSegment, TransportRouteResultSegment>, RouteCalculationResult> walkingRouteSegments = new HashMap<>();
 		private final Map<Pair<Location, LatLon>, RouteCalculationResult> walkingRouteSegmentsCache = new HashMap<>();
-		private boolean walkingSegmentsCalculated;
+		private volatile boolean walkingSegmentsCalculated;
 		// the walking segment being calculated now, on the RoutingHelper executor
 		private RouteCalculationProgress walkingRouteProgress;
 		private final NativeLibrary lib;
@@ -534,6 +559,9 @@ public class TransportRoutingHelper {
 			GeneralRouter prouter = config.getRouter(params.mode.getRoutingProfile());
 			TransportRoutingConfiguration cfg = new TransportRoutingConfiguration(prouter, params.params);
 
+			if (params.mode == ApplicationMode.TIMETABLE || params.mode == ApplicationMode.MIXED) {
+				return net.osmand.plus.stm.StmPlanner.routes(params.ctx, cfg, params.start, params.end, params.mode == ApplicationMode.MIXED);
+			}
 			TransportRoutingContext ctx = new TransportRoutingContext(cfg, library, files);
 			ctx.calculationProgress = params.calculationProgress;
 			if (ctx.library != null && !settings.PT_SAFE_MODE.get() && !DISABLE_NATIVE) {
@@ -577,6 +605,13 @@ public class TransportRoutingHelper {
 				}
 				cachedRoute = retrieveFromCache(walkingRouteSegment);
 			} while (cachedRoute != null);
+
+			// Route endpoint previews with the mode selected for this itinerary.
+			if (walkingRouteSegment.s1 == null && walkingRouteSegment.s2 instanceof net.osmand.plus.stm.ScheduledLeg first) {
+				walkingMode = first.getEntryMode().routingMode();
+			} else if (walkingRouteSegment.s2 == null && walkingRouteSegment.s1 instanceof net.osmand.plus.stm.ScheduledLeg last) {
+				walkingMode = last.getExitMode().routingMode();
+			}
 
 			float currentDistanceFromBegin =
 					this.params.calculationProgress.distanceFromBegin +
@@ -740,7 +775,29 @@ public class TransportRoutingHelper {
 				res = null;
 				error = app.getString(R.string.public_transport_route_out_of_memory);
 			}
+			if (params.refresh) {
+				List<TransportRouteResult> replacement = res;
+				if (replacement == null) {
+					routeCalcErrorShort = app.getString(R.string.error_calculating_route);
+					routeCalcError = error == null ? routeCalcErrorShort : routeCalcErrorShort + ": " + error;
+				}
+				app.runInUIThread(() -> {
+					synchronized (transportRoutingHelper) {
+						if (transportRoutingHelper.lastTask != this || (params.calculationProgress.isCancelled
+								&& !params.calculationProgress.memoryLimitExceeded)) return;
+						transportRoutingHelper.refreshingSchedule = false;
+						transportRoutingHelper.currentRoute = replacement == null || replacement.isEmpty() ? -1 : 0;
+						transportRoutingHelper.walkingRouteSegments = walkingRouteSegments;
+						transportRoutingHelper.routes = replacement;
+					}
+					if (replacement == null) app.showToastMessage(routeCalcError);
+					transportRoutingHelper.setNewRoute(replacement == null ? java.util.Collections.emptyList() : replacement);
+					app.getNotificationHelper().refreshNotification(NAVIGATION);
+				});
+				return;
+			}
 			synchronized (transportRoutingHelper) {
+				if (transportRoutingHelper.lastTask != this) return;
 				transportRoutingHelper.routes = res;
 				transportRoutingHelper.walkingRouteSegments = walkingRouteSegments;
 				if (res != null) {

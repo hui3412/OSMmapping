@@ -29,6 +29,7 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.poi.PoiUIFilter;
 import net.osmand.plus.routing.AlarmInfo;
 import net.osmand.plus.routing.AlarmInfoType;
+import net.osmand.plus.routing.DrivingStopSigns;
 import net.osmand.plus.routing.RouteCalculationResult;
 import net.osmand.plus.routing.RouteDirectionInfo;
 import net.osmand.plus.routing.RoutingHelper;
@@ -83,6 +84,7 @@ public class WaypointHelper {
 	private final ConcurrentHashMap<AlarmInfoType, Long> lastAnnouncedAlarmsTime = new ConcurrentHashMap<>();
 	private TIntArrayList pointsProgress = new TIntArrayList();
 	private RouteCalculationResult route;
+	private final DrivingStopSigns drivingStopSigns = new DrivingStopSigns();
 
 	private ApplicationMode appMode;
 
@@ -120,8 +122,58 @@ public class WaypointHelper {
 	}
 
 	public void locationChanged(Location location) {
-		app.getAppCustomization();
 		announceVisibleLocations();
+		announceDrivingAlerts(location);
+	}
+
+	private void announceDrivingAlerts(@Nullable Location location) {
+		RoutingHelper routingHelper = app.getRoutingHelper();
+		VoiceRouter voiceRouter = routingHelper.getVoiceRouter();
+		ApplicationMode mode = settings.getApplicationMode();
+		boolean following = routingHelper.isFollowingMode();
+		if (!mode.supportsDrivingAlerts() || (following && (routingHelper.getAppMode() == null
+				|| !routingHelper.getAppMode().supportsDrivingAlerts()))) {
+			voiceRouter.resetSpeedAlarm();
+			return;
+		}
+		boolean freeDriving = settings.MAP_ACTIVITY_ENABLED && !following;
+		boolean speakSpeed = settings.SPEAK_SPEED_LIMIT.get();
+		boolean speakStop = freeDriving && settings.SPEAK_TRAFFIC_WARNINGS.get();
+		if (location == null || !location.hasSpeed() || voiceRouter.isMute()
+				|| !(following || freeDriving) || !(speakSpeed || speakStop)) {
+			voiceRouter.resetSpeedAlarm();
+			return;
+		}
+		RouteDataObject road = following ? null : app.getLocationProvider().getLastKnownRouteSegment(location);
+		float maxSpeed = 0;
+		RouteCalculationResult currentRoute = route;
+		if (following && currentRoute != null) {
+			maxSpeed = currentRoute.getCurrentMaxSpeed(getSelectedRouteTypeProfile());
+		} else if (road != null) {
+			int routeProfile = mode.getRouteTypeProfile();
+			maxSpeed = road.getMaximumSpeed(road.bearingVsRouteDirection(location), routeProfile);
+		}
+		boolean tones = settings.DRIVING_TONES.get();
+		if (!tones && voiceRouter.getPlayer() == null && (maxSpeed > 0 || road != null)) {
+			app.initVoiceCommandPlayer(app, mode, null, false, false, false, false);
+			return;
+		}
+		if (speakStop && road != null) {
+			AlarmInfo sign = drivingStopSigns.nextAlarm(road, location);
+			if (sign != null) {
+				voiceRouter.announceAlarm(sign, location.getSpeed());
+			}
+		}
+		float delta = settings.SPEED_LIMIT_EXCEED_KMH.get() / 3.6f;
+		AlarmInfo speedAlarm = speakSpeed ? createSpeedAlarm(settings.SPEED_SYSTEM.get(), maxSpeed, location, delta) : null;
+		if (tones && speakSpeed && maxSpeed > 0 && maxSpeed != RouteDataObject.NONE_MAX_SPEED
+				&& location.getSpeed() > maxSpeed) {
+			voiceRouter.announceSpeedTone(speedAlarm != null);
+		} else if (speedAlarm == null) {
+			voiceRouter.resetSpeedAlarm();
+		} else {
+			voiceRouter.announceSpeedAlarm(speedAlarm.getIntValue(), location.getSpeed());
+		}
 	}
 
 	public int getRouteDistance(@NonNull LocationPointWrapper point) {
@@ -249,9 +301,6 @@ public class WaypointHelper {
 		float mxspeed = route.getCurrentMaxSpeed(appMode.getRouteTypeProfile());
 		float delta = settings.SPEED_LIMIT_EXCEED_KMH.get() / 3.6f;
 		AlarmInfo speedAlarm = createSpeedAlarm(sc, mxspeed, lastProjection, delta);
-		if (speedAlarm != null) {
-			getVoiceRouter().announceSpeedAlarm(speedAlarm.getIntValue(), lastProjection.getSpeed());
-		}
 		AlarmInfo mostImportant = speedAlarm;
 		int mostPriority = speedAlarm != null ? speedAlarm.updateDistanceAndGetPriority(0, 0) : Integer.MAX_VALUE;
 		float speed = lastProjection != null && lastProjection.hasSpeed() ? lastProjection.getSpeed() : 0;
@@ -360,7 +409,6 @@ public class WaypointHelper {
 		float delta = settings.SPEED_LIMIT_EXCEED_KMH.get() / 3.6f;
 		AlarmInfo speedAlarm = createSpeedAlarm(sc, maxSpeed, loc, delta);
 		if (speedAlarm != null) {
-			getVoiceRouter().announceSpeedAlarm(speedAlarm.getIntValue(), loc.getSpeed());
 			return speedAlarm;
 		}
 		for (int i = 0; i < ro.getPointsLength(); i++) {
@@ -385,7 +433,7 @@ public class WaypointHelper {
 	private static AlarmInfo createSpeedAlarm(@NonNull SpeedConstants constants, float mxspeed, Location loc, float delta) {
 		AlarmInfo speedAlarm = null;
 		if (mxspeed != 0 && loc != null && loc.hasSpeed() && mxspeed != RouteDataObject.NONE_MAX_SPEED) {
-			if (loc.getSpeed() > mxspeed + delta) {
+			if (loc.getSpeed() > 0 && (delta == 0 ? loc.getSpeed() > mxspeed : loc.getSpeed() >= mxspeed + delta)) {
 				int speed;
 				if (constants.getImperial()) {
 					speed = Math.round(mxspeed * 3.6f / 1.6f);
@@ -766,7 +814,8 @@ public class WaypointHelper {
 
 	private void addPointWrapper(AlarmInfo alarmInfo, List<LocationPointWrapper> array, boolean announce) {
 		LocationPointWrapper pointWrapper = new LocationPointWrapper(ALARMS, alarmInfo, 0, alarmInfo.getLocationIndex());
-		pointWrapper.setAnnounce(announce);
+		pointWrapper.setAnnounce(announce && (alarmInfo.getType() == AlarmInfoType.STOP
+				|| alarmInfo.getType() == AlarmInfoType.SPEED_LIMIT));
 		array.add(pointWrapper);
 	}
 

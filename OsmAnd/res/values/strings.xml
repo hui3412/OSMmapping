@@ -11,6 +11,42 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="local_ebike">E-biking</string>
+	<string name="local_ebike_info">Pedestrian routes at e-bike speed. Dismount where riding is prohibited.</string>
+	<string name="local_walk_speed">STM walking speed</string>
+	<string name="local_transfer_buffer">STM transfer buffer</string>
+	<string name="local_route_limit">STM route limit</string>
+	<string name="local_shortcuts">E-bike pedestrian shortcuts</string>
+	<string name="local_ebike_speed">E-bike speed</string>
+	<string name="mixed_transport">Mixed transport</string>
+	<string name="mixed_departure">Mixed transport · Departure</string>
+	<string name="mixed_vehicle_buffer">Vehicle transfer buffer</string>
+	<string name="mixed_arrival">Mixed transport · Arrival</string>
+	<string name="mixed_info">Use a bike, e-bike or car before or after transit. Walk between connections.</string>
+	<string name="timetable_profile">Public transport with timetables</string>
+	<string name="timetable_description">Montréal · STM buses, métro, REM and exo trains</string>
+	<string name="additional_features">Additional features</string>
+	<string name="extra_profile">Edit settings for this profile</string>
+	<string name="extra_audio">Offline Kokoro voice</string>
+	<string name="extra_enable_audio">Enable navigation audio</string>
+	<string name="extra_directions">Speak turn-by-turn directions</string>
+	<string name="extra_streets">Speak street names</string>
+	<string name="extra_driving">Driving alerts</string>
+	<string name="extra_driving_info">With the map open, driving, truck and motorcycle profiles can warn you about mapped signs and speed limits without a route.</string>
+	<string name="extra_stops">Stop signs</string>
+	<string name="extra_speed">Speed limit warnings</string>
+	<string name="extra_kmh">%1$s km/h</string>
+	<string name="extra_less">Decrease tolerance</string>
+	<string name="extra_more">Increase tolerance</string>
+	<string name="extra_tone_info">Above the limit, a soft beep repeats every two seconds. At the tolerance threshold, a louder beep takes over. In voice mode, warnings start at the threshold.</string>
+	<string name="extra_preview">Preview sounds</string>
+	<string name="extra_low">Soft speed beep</string>
+	<string name="extra_high">Strong speed beep</string>
+	<string name="extra_pair">Stop sign pair</string>
+	<string name="driving_tones">Use beeps for speed and stop sign warnings</string>
+	<string name="kokoro_voice_announces_info">Navigation uses the built-in offline Kokoro voice.</string>
+	<string name="kokoro_speed_warning_kmh">You are over the speed limit. The limit is %1$d kilometers per hour.</string>
+	<string name="kokoro_speed_warning_mph">You are over the speed limit. The limit is %1$d miles per hour.</string>
 	<string name="copy_poi">Copy POI</string>
 	<string name="paste_poi">Paste POI</string>
 	<string name="poi_copied_paste_hint">POI copied. Long-press another place on the map and choose \"Paste POI\".</string>

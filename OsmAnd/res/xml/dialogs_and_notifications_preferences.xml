@@ -24,7 +24,7 @@
 
 	<SwitchPreferenceCompat
 		android:icon="@drawable/ic_action_import"
-		android:key="show_download_map_dialog"
+		android:key="local_suggest_download_map"
 		android:layout="@layout/preference_switch_with_descr"
 		android:persistent="true"
 		android:summaryOff="@string/shared_string_off"

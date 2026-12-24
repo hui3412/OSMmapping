@@ -22,9 +22,10 @@ import android.media.AudioManager;
 // [x] Treat LOSS_TRANSIENT_CAN_DUCK like LOSS, ducked speech probably hard to understand.
 
 public class AudioFocusHelperImpl implements AudioManager.OnAudioFocusChangeListener, AudioFocusHelper {
-	public static boolean playbackAuthorized;
+	public static volatile boolean playbackAuthorized;
 	private static final Log log = PlatformUtil.getLog(AudioFocusHelperImpl.class);
 	RoutingHelper routingHelper;
+	private AudioFocusRequest focusRequest;
 
 	@Override
 	public boolean requestAudFocus(Context context) {
@@ -44,22 +45,12 @@ public class AudioFocusHelperImpl implements AudioManager.OnAudioFocusChangeList
 					.setUsage(application.getSettings().AUDIO_USAGE[application.getSettings().AUDIO_MANAGER_STREAM.getModeValue(routingAppMode)].get())
 					.setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
 					.build();
-			AudioFocusRequest mAudioFocusRequest = new AudioFocusRequest.Builder(focusGain)
+			focusRequest = new AudioFocusRequest.Builder(focusGain)
 					.setAudioAttributes(mAudioAttributes)
 					.setAcceptsDelayedFocusGain(false)
 					.setOnAudioFocusChangeListener(this)
 					.build();
-			Object focusLock = new Object();
-			int res = mAudioManager.requestAudioFocus(mAudioFocusRequest);
-			synchronized(focusLock) {
-				if (res == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-					playbackAuthorized = true;
-				} else if (res == AudioManager.AUDIOFOCUS_REQUEST_FAILED) {
-					playbackAuthorized = false;
-				} else if (res == AudioManager.AUDIOFOCUS_REQUEST_DELAYED) {
-					playbackAuthorized = false;
-				}
-			}
+			playbackAuthorized = mAudioManager.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
 		}
 		return playbackAuthorized;
 	}
@@ -68,24 +59,13 @@ public class AudioFocusHelperImpl implements AudioManager.OnAudioFocusChangeList
 	@Override
 	public boolean abandonAudFocus(Context context) {
 		AudioManager mAudioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-		OsmandApplication application = (OsmandApplication) context.getApplicationContext();
-		ApplicationMode routingAppMode = application.getRoutingHelper().getAppMode();
 		playbackAuthorized = false;
 		if (android.os.Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
 			return AudioManager.AUDIOFOCUS_REQUEST_GRANTED == mAudioManager.abandonAudioFocus(this);
-		} else {
-			AudioAttributes mAudioAttributes = new AudioAttributes.Builder()
-					.setUsage(application.getSettings().AUDIO_USAGE[application.getSettings().AUDIO_MANAGER_STREAM.getModeValue(routingAppMode)].get())
-					.setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-					.build();
-			AudioFocusRequest mAudioFocusRequest = new AudioFocusRequest.Builder(application.getSettings().INTERRUPT_MUSIC.getModeValue(routingAppMode)
-					? AudioManager.AUDIOFOCUS_GAIN_TRANSIENT : AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-					.setAudioAttributes(mAudioAttributes)
-					.setAcceptsDelayedFocusGain(false)
-					.setOnAudioFocusChangeListener(this)
-					.build();
-			return AudioManager.AUDIOFOCUS_REQUEST_GRANTED == mAudioManager.abandonAudioFocusRequest(mAudioFocusRequest);
 		}
+		AudioFocusRequest request = focusRequest;
+		focusRequest = null;
+		return request != null && mAudioManager.abandonAudioFocusRequest(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
 	}
 
 	@Override

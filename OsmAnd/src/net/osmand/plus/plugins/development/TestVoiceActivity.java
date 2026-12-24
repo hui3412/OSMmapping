@@ -20,7 +20,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.graphics.ColorUtils;
 
 import net.osmand.plus.OsmandApplication;
@@ -39,7 +38,6 @@ import net.osmand.plus.voice.JsTtsCommandPlayer;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 
 
 /**
@@ -89,7 +87,7 @@ public class TestVoiceActivity extends OsmandActionBarActivity {
 		getSupportActionBar().setTitle(R.string.test_voice_prompts);
 		getSupportActionBar().setElevation(0);
 
-		selectVoice(ll);
+		loadKokoro(ll);
 	}
 
 	@Override
@@ -100,40 +98,15 @@ public class TestVoiceActivity extends OsmandActionBarActivity {
 		return collection;
 	}
 
-	private void selectVoice(LinearLayout ll) {
-		String[] entries;
-		String[] entrieValues;
-		Set<String> voiceFiles = app.getRoutingOptionsHelper().getVoiceFiles(this);
-		entries = new String[voiceFiles.size() ];
-		entrieValues = new String[voiceFiles.size() ];
-		int k = 0;
-		int selected = 0;
-		for (String s : voiceFiles) {
-			entries[k] = s;
-			entrieValues[k] = s;
-			if(s.equals(settings.VOICE_PROVIDER.get())) {
-				selected = k;
+	private void loadKokoro(LinearLayout layout) {
+		app.initVoiceCommandPlayer(this, settings.APPLICATION_MODE.get(), () -> {
+			CommandPlayer player = app.getRoutingHelper().getVoiceRouter().getPlayer();
+			if (player != null && !isDestroyed()) {
+				osmandVoice = player.getCurrentVoice();
+				osmandVoiceLang = player.getLanguage();
+				addButtons(layout, player);
 			}
-			k++;
-		}
-		AlertDialog.Builder bld = new AlertDialog.Builder(this);
-		bld.setSingleChoiceItems(entrieValues, selected, (dialog, which) -> {
-			getSupportActionBar().setTitle(app.getString(R.string.test_voice_prompts) + " (" + entrieValues[which] + ")");
-			settings.VOICE_PROVIDER.set(entrieValues[which]);
-			app.initVoiceCommandPlayer(TestVoiceActivity.this,
-					settings.APPLICATION_MODE.get(), () -> {
-						CommandPlayer commandPlayer = app.getRoutingHelper().getVoiceRouter().getPlayer();
-						if (commandPlayer == null) {
-							app.showShortToastMessage("Voice player not initialized");
-						} else {
-							osmandVoice = entrieValues[which];
-							osmandVoiceLang = commandPlayer.getLanguage();
-							addButtons(ll, commandPlayer);
-						}
-					}, true, true, true, false);
-			dialog.dismiss();
-		});
-		bld.show();
+		}, false, true, false, false);
 	}
 
 	private String getVoiceSystemInfo() {

@@ -20,6 +20,9 @@ import androidx.core.content.ContextCompat;
 import net.osmand.data.LatLon;
 import net.osmand.data.TransportRoute;
 import net.osmand.plus.R;
+import net.osmand.plus.stm.ScheduledResult;
+import net.osmand.plus.stm.ScheduledLeg;
+import net.osmand.plus.stm.StmPlanner;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.routing.RouteCalculationResult;
 import net.osmand.plus.routing.TransportRoutingHelper;
@@ -45,10 +48,90 @@ public class PublicTransportCard extends MapBaseCard {
 
 	private final LatLon startLocation;
 	private final LatLon endLocation;
-	private final TransportRouteResult routeResult;
+	private TransportRouteResult routeResult;
 	private PublicTransportCardListener transportCardListener;
 
-	private final int routeId;
+	private int routeId;
+	private List<Integer> departures;
+	private List<TransportRouteResult> options;
+	private android.widget.HorizontalScrollView times;
+
+	public static List<List<Integer>> groupedDepartures(List<TransportRouteResult> routes) {
+		List<List<Integer>> groups = new java.util.ArrayList<>();
+		java.util.Map<String, List<List<Integer>>> paths = new java.util.HashMap<>();
+		for (int i = 0; i < routes.size(); ++i) {
+			List<Integer> group = null;
+			if (routes.get(i) instanceof ScheduledResult r && r.getDaily()) {
+				StringBuilder path = new StringBuilder();
+				for (TransportRouteResultSegment leg : r.getSegments()) {
+					path.append(leg.route.getOperator()).append('/').append(leg.route.getRef())
+							.append('/').append(leg.route.getName()).append('/').append(leg.getStart().getId())
+							.append('/').append(leg.getEnd().getId()).append(';');
+				}
+				List<List<Integer>> matches = paths.computeIfAbsent(path.toString(), k -> new java.util.ArrayList<>());
+				int minutes = (r.getFinish() - r.getLeave()) / 60;
+				for (List<Integer> ids : matches) {
+					boolean fits = true;
+					for (int id : ids) {
+						ScheduledResult other = (ScheduledResult) routes.get(id);
+						if (Math.abs(minutes - (other.getFinish() - other.getLeave()) / 60) > 2) {
+							fits = false;
+							break;
+						}
+					}
+					if (fits) { group = ids; break; }
+				}
+				if (group == null) {
+					group = new java.util.ArrayList<>();
+					matches.add(group);
+					groups.add(group);
+				}
+			} else {
+				group = new java.util.ArrayList<>();
+				groups.add(group);
+			}
+			group.add(i);
+		}
+		return groups;
+	}
+
+	public void setDepartures(List<TransportRouteResult> routes, List<Integer> ids) {
+		if (ids.size() < 2) return;
+		options = routes;
+		departures = new java.util.ArrayList<>(ids);
+		departures.sort(java.util.Comparator.comparingInt(id -> ((ScheduledResult) routes.get(id)).getLeave()));
+	}
+
+	private void updateDepartureTimes() {
+		if (departures == null) return;
+		LinearLayout info = view.findViewById(R.id.route_info);
+		if (times == null || times.getParent() != info) {
+			times = new android.widget.HorizontalScrollView(info.getContext());
+			LinearLayout row = new LinearLayout(info.getContext());
+			times.addView(row);
+			info.addView(times);
+			for (int id : departures) {
+				ScheduledResult trip = (ScheduledResult) options.get(id);
+				android.widget.Button button = new android.widget.Button(info.getContext(), null, android.R.attr.borderlessButtonStyle);
+				button.setText(StmPlanner.clock(trip.getLeave()));
+				button.setContentDescription(trip.summary());
+				button.setOnClickListener(v -> {
+					routeId = id;
+					routeResult = trip;
+					updateContent();
+				});
+				row.addView(button);
+			}
+		}
+		LinearLayout row = (LinearLayout) times.getChildAt(0);
+		for (int i = 0; i < departures.size(); ++i) {
+			TextView button = (TextView) row.getChildAt(i);
+			boolean active = departures.get(i) == routeId;
+			button.setSelected(active);
+			button.setTextColor(active ? getActiveColor() : ((TextView) view.findViewById(R.id.from_line)).getCurrentTextColor());
+			button.setTypeface(null, active ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+		}
+	}
 	private String showButtonCustomTitle;
 	private boolean routeInfoVisible = true;
 	private boolean routeButtonsVisible = true;
@@ -134,11 +217,23 @@ public class PublicTransportCard extends MapBaseCard {
 
 		fromLine.setText(getFirstLineDescrSpan());
 		wayLine.setText(getSecondLineDescrSpan(segments));
-		if (hasInterval(segments)) {
+		if (routeResult instanceof ScheduledResult) {
+			ScheduledResult result = (ScheduledResult) routeResult;
+			fromLine.setText(result.summary());
+			ScheduledLeg first = (ScheduledLeg) segments.get(0);
+			ScheduledLeg last = (ScheduledLeg) segments.get(segments.size() - 1);
+			intervalLine.setText(result.getDay() + " · " + result.sourceLabel() + " · Access times estimated");
+			if (first.getEntryMode() != net.osmand.plus.stm.AccessMode.WALK || last.getExitMode() != net.osmand.plus.stm.AccessMode.WALK) {
+				wayLine.setText(first.getEntryMode().getLabel() + " " + StmPlanner.duration((int) first.walkTime)
+						+ " → Transit → " + last.getExitMode().getLabel() + " " + StmPlanner.duration(last.getFinalWalk()));
+			}
+			intervalLine.setVisibility(View.VISIBLE);
+		} else if (hasInterval(segments)) {
 			intervalLine.setText(getIntervalDescr(segments));
 			intervalLine.setVisibility(View.VISIBLE);
 		}
 
+		updateDepartureTimes();
 		updateButtons();
 
 		view.findViewById(R.id.bottom_shadow).setVisibility(showBottomShadow ? View.VISIBLE : View.GONE);
@@ -284,6 +379,36 @@ public class PublicTransportCard extends MapBaseCard {
 		int itemsSpacing = AndroidUtils.dpToPx(app, 6);
 		FlowLayout routesBadges = view.findViewById(R.id.routes_badges);
 		routesBadges.removeAllViews();
+		if (routeResult instanceof ScheduledResult) {
+			TransportRouteResultSegment previous = null;
+			for (TransportRouteResultSegment segment : segments) {
+				ScheduledLeg leg = (ScheduledLeg) segment;
+				if (leg.walkTime > 0) {
+					LatLon start = previous == null ? startLocation : previous.getEnd().getLocation();
+					appendBadge(routesBadges, createAccessBadge(leg.getEntryMode(), leg.walkTime, start, leg.getStart().getLocation(), badgesRowClickable), itemsSpacing);
+				}
+				if (leg.getWaiting() > 0) {
+					View wait = createWalkRouteBadge(leg.getWaiting(), null, null, false);
+					((ImageView) wait.findViewById(R.id.transport_stop_route_icon)).setImageDrawable(getActiveIcon(R.drawable.ic_action_time));
+					wait.setContentDescription("Wait " + StmPlanner.duration(leg.getWaiting()));
+					appendBadge(routesBadges, wait, itemsSpacing);
+				}
+				appendBadge(routesBadges, createRouteBadge(leg, badgesRowClickable), itemsSpacing);
+				previous = segment;
+			}
+			if (previous instanceof ScheduledLeg && ((ScheduledLeg) previous).getExitBuffer() > 0) {
+				int buffer = ((ScheduledLeg) previous).getExitBuffer();
+				View badge = createWalkRouteBadge(buffer, null, null, false);
+				((ImageView) badge.findViewById(R.id.transport_stop_route_icon)).setImageDrawable(getActiveIcon(R.drawable.ic_action_time));
+				badge.setContentDescription("Transfer buffer " + StmPlanner.duration(buffer));
+				appendBadge(routesBadges, badge, itemsSpacing);
+			}
+			if (previous != null && routeResult.getFinishWalkDist() > 0) {
+				appendBadge(routesBadges, createAccessBadge(((ScheduledLeg) previous).getExitMode(), ((ScheduledLeg) previous).getFinalWalk(),
+						previous.getEnd().getLocation(), endLocation, badgesRowClickable), itemsSpacing);
+			}
+			return;
+		}
 
 		TransportRoutingHelper transportRoutingHelper = app.getTransportRoutingHelper();
 		Iterator<TransportRouteResultSegment> iterator = segments.iterator();
@@ -343,12 +468,22 @@ public class PublicTransportCard extends MapBaseCard {
 		}
 	}
 
+	private void appendBadge(FlowLayout row, View badge, int spacing) {
+		if (row.getChildCount() > 0) {
+			row.addView(createArrow(), new FlowLayout.LayoutParams(spacing, spacing));
+		}
+		row.addView(badge, new FlowLayout.LayoutParams(spacing, spacing));
+	}
+
 	private View createRouteBadge(@NonNull TransportRouteResultSegment segment, boolean badgesRowClickable) {
 		LinearLayout bageView = (LinearLayout) themedInflater.inflate(R.layout.transport_stop_route_item_with_icon, null, false);
 		TransportRoute transportRoute = segment.route;
 		TransportStopRoute transportStopRoute = TransportStopRoute.getTransportStopRoute(transportRoute, segment.getStart());
 
 		String routeRef = segment.route.getAdjustedRouteRef(true);
+		if (segment instanceof ScheduledLeg) {
+			routeRef = ("subway".equals(segment.route.getType()) ? "Métro " : "") + segment.route.getRef();
+		}
 		int bgColor = transportStopRoute.getColor(app, nightMode);
 
 		TextView transportStopRouteTextView = bageView.findViewById(R.id.transport_stop_route_text);
@@ -360,6 +495,7 @@ public class PublicTransportCard extends MapBaseCard {
 		GradientDrawable gradientDrawableBg = (GradientDrawable) bageView.getBackground();
 		gradientDrawableBg.setColor(bgColor);
 		transportStopRouteTextView.setTextColor(ColorUtilities.getContrastColor(app, bgColor, true));
+		net.osmand.plus.stm.StmStyle.badge(transportRoute, gradientDrawableBg, transportStopRouteImageView, transportStopRouteTextView);
 
 		if (transportCardListener != null && !badgesRowClickable) {
 			bageView.findViewById(R.id.button).setOnClickListener(new View.OnClickListener() {
@@ -385,6 +521,13 @@ public class PublicTransportCard extends MapBaseCard {
 			});
 		}
 		return v;
+	}
+
+	private View createAccessBadge(net.osmand.plus.stm.AccessMode mode, double time, LatLon start, LatLon end, boolean clickable) {
+		View badge = createWalkRouteBadge(time, start, end, clickable);
+		((ImageView) badge.findViewById(R.id.transport_stop_route_icon)).setImageDrawable(getActiveIcon(mode.getIcon()));
+		badge.setContentDescription(mode.getLabel() + " " + StmPlanner.duration((int) time));
+		return badge;
 	}
 
 	private View createWalkRouteBadge(double walkTime, @Nullable LatLon start, @Nullable LatLon end, boolean badgesRowClickable) {

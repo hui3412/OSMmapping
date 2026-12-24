@@ -21,9 +21,7 @@ import net.osmand.StateChangedListener;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.dialogs.SpeedCamerasBottomSheet;
-import net.osmand.plus.helpers.FileNameTranslationHelper;
 import net.osmand.plus.settings.backend.ApplicationMode;
-import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.bottomsheets.AnnouncementTimeBottomSheet;
 import net.osmand.plus.settings.bottomsheets.SpeedLimitBottomSheet;
 import net.osmand.shared.settings.enums.SpeedConstants;
@@ -111,7 +109,6 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 	protected void setupPreferences() {
 		Preference voiceAnnouncesInfo = findPreference("voice_announces_info");
 		voiceAnnouncesInfo.setIcon(getContentIcon(R.drawable.ic_action_info_dark));
-		setupVoiceProviderPref();
 
 		setupKeepInformingPref();
 		setupArrivalAnnouncementPref();
@@ -121,10 +118,19 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 
 		enableDisablePreferences(!settings.VOICE_MUTE.getModeValue(getSelectedAppMode()));
 		setupSpeedTolerance();
-		setupSpeakCamerasPref();
-		setupSpeedCamerasAlert();
+		for (String key : new String[]{"speak_cameras", "speed_cameras_uninstalled", "speak_pedestrian", "speak_tunnels"}) {
+			Preference pref = findPreference(key);
+			if (pref != null) pref.setVisible(false);
+		}
 		setupSpeedLimitExceedPref();
 		setupTurnByTurnDirections();
+		if (!getSelectedAppMode().supportsDrivingAlerts()) {
+			for (String key : new String[]{"driving_tones", "speak_traffic_warnings", "speed_limit_header",
+					"speak_speed_limit", "speed_limit_exceed", "speed_limit_divider"}) {
+				Preference pref = findPreference(key);
+				if (pref != null) pref.setVisible(false);
+			}
+		}
 	}
 
 	private void setupTurnByTurnDirections() {
@@ -143,16 +149,6 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 		String value = OsmAndFormatter.getFormattedSpeed(selectedValue / 3.6f, app, mode.isSpeedToleranceBigRange(), speedFormat);
 		preference.setSummary(value);
 		preference.setVisible(settings.SPEAK_SPEED_LIMIT.getModeValue(getSelectedAppMode()));
-	}
-
-	private void setupVoiceProviderPref() {
-		Preference languageSetting = findPreference(settings.VOICE_PROVIDER.getId());
-		languageSetting.setIcon(getContentIcon(R.drawable.ic_action_map_language));
-		String voiceIndexBasename = settings.VOICE_PROVIDER.getModeValue(getSelectedAppMode());
-		String summary = voiceIndexBasename == null || voiceIndexBasename.equals(OsmandSettings.VOICE_PROVIDER_NOT_USE)
-				? getString(R.string.shared_string_not_selected)
-				: FileNameTranslationHelper.getVoiceName(getContext(), voiceIndexBasename);
-		languageSetting.setSummary(summary);
 	}
 
 	private void setupSpeedLimitExceedPref() {
@@ -281,8 +277,6 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 			if (fragmentManager != null) {
 				AnnouncementTimeBottomSheet.showInstance(fragmentManager, preference.getKey(), this, getSelectedAppMode(), false);
 			}
-		} else if (settings.VOICE_PROVIDER.getId().equals(prefId)) {
-			VoiceLanguageBottomSheetFragment.showInstance(requireActivity().getSupportFragmentManager(), this, getSelectedAppMode(), false);
 		} else {
 			super.onDisplayPreferenceDialog(preference);
 		}
@@ -290,17 +284,7 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 
 	@Override
 	public void onPreferenceChanged(@NonNull String prefId) {
-		if (prefId.equals(settings.SPEED_CAMERAS_UNINSTALLED.getId())) {
-			setupSpeakCamerasPref();
-			setupSpeedCamerasAlert();
-		} else if (prefId.equals(settings.VOICE_PROVIDER.getId())) {
-			setupVoiceProviderPref();
-		}
-	}
-
-	private void setupSpeakCamerasPref() {
-		SwitchPreferenceCompat showCameras = findPreference(settings.SPEAK_SPEED_CAMERA.getId());
-		showCameras.setVisible(!settings.SPEED_CAMERAS_UNINSTALLED.get());
+		// No camera announcement settings in this profile editor.
 	}
 
 	@Override

@@ -76,6 +76,11 @@ public class JsCommandBuilder extends CommandBuilder{
 
 	@Override
 	public CommandBuilder speedAlarm(int maxSpeed, float speed) {
+		if (commandPlayer instanceof JsTtsCommandPlayer kokoroPlayer) {
+			super.addCommand(C_SPEAD_ALARM, maxSpeed, speed);
+			listStruct.add(kokoroPlayer.speedAlarmText(maxSpeed));
+			return this;
+		}
 		return addCommand(C_SPEAD_ALARM, maxSpeed, speed);
 	}
 

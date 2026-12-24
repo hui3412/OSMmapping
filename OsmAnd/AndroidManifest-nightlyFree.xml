@@ -9,10 +9,5 @@
             android:name="net.osmand.plus.activities.MapActivity"
             android:theme="@style/FirstSplashScreenNightlyFree"
             tools:replace="android:theme"/>
-
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="net.osmand.dev.fileprovider"
-            tools:replace="android:authorities"/>
     </application>
 </manifest> 

@@ -221,11 +221,7 @@ public class DownloadResources extends DownloadResourceGroup {
 		otherMapsGroup.addGroup(otherMapsScreen);
 
 		DownloadResourceGroup otherGroup = new DownloadResourceGroup(this, DownloadResourceGroupType.OTHER_GROUP);
-		DownloadResourceGroup voiceScreenTTS = new DownloadResourceGroup(otherGroup, DownloadResourceGroupType.VOICE_TTS);
-		DownloadResourceGroup voiceScreenRec = new DownloadResourceGroup(otherGroup, DownloadResourceGroupType.VOICE_REC);
 		DownloadResourceGroup fontScreen = new DownloadResourceGroup(otherGroup, DownloadResourceGroupType.FONTS);
-		DownloadResourceGroup voiceTTS = new DownloadResourceGroup(otherGroup, DownloadResourceGroupType.VOICE_HEADER_TTS);
-		DownloadResourceGroup voiceRec = new DownloadResourceGroup(otherGroup, DownloadResourceGroupType.VOICE_HEADER_REC);
 		DownloadResourceGroup fonts = new DownloadResourceGroup(otherGroup, DownloadResourceGroupType.FONTS_HEADER);
 
 		DownloadResourceGroup worldMaps = new DownloadResourceGroup(this, DownloadResourceGroupType.WORLD_MAPS);
@@ -250,11 +246,6 @@ public class DownloadResources extends DownloadResourceGroup {
 			}
 			DownloadActivityType type = item.getType();
 			if (type == DownloadActivityType.VOICE_FILE) {
-				if (DownloadActivityType.isVoiceTTS(item)) {
-					voiceTTS.addItem(item);
-				} else if (DownloadActivityType.isVoiceRec(item)) {
-					voiceRec.addItem(item);
-				}
 				continue;
 			}
 			if (type == DownloadActivityType.FONT_FILE) {
@@ -398,13 +389,9 @@ public class DownloadResources extends DownloadResourceGroup {
 			addGroup(otherMapsGroup);
 		}
 
-		voiceScreenTTS.addGroup(voiceTTS);
-		voiceScreenRec.addGroup(voiceRec);
 		if (fonts.getIndividualResources() != null) {
 			fontScreen.addGroup(fonts);
 		}
-		otherGroup.addGroup(voiceScreenTTS);
-		otherGroup.addGroup(voiceScreenRec);
 
 
 		if (fonts.getIndividualResources() != null) {

@@ -80,6 +80,8 @@ public class TransportStopRoute {
 	}
 
 	public int getColor(OsmandApplication ctx, boolean nightMode) {
+		int lineColor = net.osmand.plus.stm.StmStyle.color(route);
+		if (lineColor != 0) return lineColor;
 		if (cachedColor == 0 || cachedNight != nightMode) {
 			cachedColor = ctx.getColor(R.color.transport_route_line);
 			cachedNight = nightMode;

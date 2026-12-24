@@ -1019,7 +1019,7 @@ public class OsmandSettings {
 
 	public final CommonPreference<Integer> NUMBER_OF_STARTS_FIRST_XMAS_SHOWN = new IntPreference(this, "number_of_starts_first_xmas_shown", 0).makeGlobal();
 
-	public final OsmandPreference<String> AVAILABLE_APP_MODES = new StringPreference(this, "available_application_modes", "car,bicycle,pedestrian,public_transport,") {
+	public final OsmandPreference<String> AVAILABLE_APP_MODES = new StringPreference(this, "available_application_modes", "car,bicycle,pedestrian,local_ebike,public_transport,montreal_timetable,montreal_mixed,") {
 
 		@Override
 		public void readFromJson(JSONObject json, ApplicationMode appMode) throws JSONException {
@@ -1324,12 +1324,21 @@ public class OsmandSettings {
 	public final OsmandPreference<Float> SPEED_LIMIT_EXCEED_KMH =
 			new FloatPreference(this, "speed_limit_exceed", 5f).makeProfile();
 
+	public final CommonPreference<Integer> MIXED_START = new IntPreference(this, "mixed_start_mode", 2).makeGlobal();
+	public final CommonPreference<Integer> MIXED_END = new IntPreference(this, "mixed_end_mode", 0).makeGlobal();
+	public final CommonPreference<Integer> STM_WALK_TENTHS = new IntPreference(this, "local_walk_tenths", 47).makeGlobal();
+	public final CommonPreference<Integer> MIXED_VEHICLE_BUFFER_MIN = new IntPreference(this, "mixed_vehicle_buffer_minutes", 2).makeGlobal();
+	public final CommonPreference<Integer> STM_BUFFER_MIN = new IntPreference(this, "local_buffer_minutes", 2).makeGlobal();
+	public final CommonPreference<Integer> EBIKE_SHORTCUTS = new IntPreference(this, "local_ebike_shortcuts", 0).makeGlobal();
+	public final CommonPreference<Integer> STM_LIMIT = new IntPreference(this, "local_route_limit", 20).makeGlobal();
+
 	public final CommonPreference<Float> DEFAULT_SPEED = new FloatPreference(this, "default_speed", 10f).makeProfile().cache();
 
 	{
 		DEFAULT_SPEED.setModeDefaultValue(ApplicationMode.DEFAULT, 1.5f);
 		DEFAULT_SPEED.setModeDefaultValue(ApplicationMode.CAR, 12.5f);
 		DEFAULT_SPEED.setModeDefaultValue(ApplicationMode.BICYCLE, 2.77f);
+		DEFAULT_SPEED.setModeDefaultValue(ApplicationMode.EBIKE, 25f / 3.6f);
 		DEFAULT_SPEED.setModeDefaultValue(ApplicationMode.PEDESTRIAN, 1.11f);
 		DEFAULT_SPEED.setModeDefaultValue(ApplicationMode.BOAT, 1.38f);
 		DEFAULT_SPEED.setModeDefaultValue(ApplicationMode.AIRCRAFT, 200f);
@@ -1345,6 +1354,10 @@ public class OsmandSettings {
 
 	public final CommonPreference<Boolean> ETA_USE_AVERAGE_SPEED = new BooleanPreference(this,
 			"eta_use_average_speed", false).makeProfile().cache();
+
+	{
+		ETA_USE_AVERAGE_SPEED.setModeDefaultValue(ApplicationMode.EBIKE, true);
+	}
 
 	public final CommonPreference<Long> ETA_AVERAGE_SPEED_INTERVAL = new LongPreference(this,
 			"eta_average_speed_interval", 15 * 60 * 1000L).makeProfile().cache();
@@ -1364,7 +1377,10 @@ public class OsmandSettings {
 		ICON_RES_NAME.setModeDefaultValue(ApplicationMode.DEFAULT, "ic_world_globe_dark");
 		ICON_RES_NAME.setModeDefaultValue(ApplicationMode.CAR, "ic_action_car_dark");
 		ICON_RES_NAME.setModeDefaultValue(ApplicationMode.BICYCLE, "ic_action_bicycle_dark");
+		ICON_RES_NAME.setModeDefaultValue(ApplicationMode.EBIKE, "ic_action_local_ebike");
 		ICON_RES_NAME.setModeDefaultValue(ApplicationMode.PEDESTRIAN, "ic_action_pedestrian_dark");
+		ICON_RES_NAME.setModeDefaultValue(ApplicationMode.MIXED, "ic_action_mixed_transport");
+		ICON_RES_NAME.setModeDefaultValue(ApplicationMode.TIMETABLE, "ic_action_bus_clock");
 		ICON_RES_NAME.setModeDefaultValue(ApplicationMode.PUBLIC_TRANSPORT, "ic_action_bus_dark");
 		ICON_RES_NAME.setModeDefaultValue(ApplicationMode.MOPED, "ic_action_motor_scooter");
 		ICON_RES_NAME.setModeDefaultValue(ApplicationMode.BOAT, "ic_action_sail_boat_dark");
@@ -1397,7 +1413,10 @@ public class OsmandSettings {
 	{
 		ROUTING_PROFILE.setModeDefaultValue(ApplicationMode.CAR, "car");
 		ROUTING_PROFILE.setModeDefaultValue(ApplicationMode.BICYCLE, "bicycle");
+		ROUTING_PROFILE.setModeDefaultValue(ApplicationMode.EBIKE, "pedestrian");
 		ROUTING_PROFILE.setModeDefaultValue(ApplicationMode.PEDESTRIAN, "pedestrian");
+		ROUTING_PROFILE.setModeDefaultValue(ApplicationMode.MIXED, PUBLIC_TRANSPORT_KEY);
+		ROUTING_PROFILE.setModeDefaultValue(ApplicationMode.TIMETABLE, PUBLIC_TRANSPORT_KEY);
 		ROUTING_PROFILE.setModeDefaultValue(ApplicationMode.PUBLIC_TRANSPORT, PUBLIC_TRANSPORT_KEY);
 		ROUTING_PROFILE.setModeDefaultValue(ApplicationMode.BOAT, "boat");
 		ROUTING_PROFILE.setModeDefaultValue(ApplicationMode.AIRCRAFT, "STRAIGHT_LINE_MODE");
@@ -1455,10 +1474,13 @@ public class OsmandSettings {
 		APP_MODE_ORDER.setModeDefaultValue(ApplicationMode.DEFAULT, 0);
 		APP_MODE_ORDER.setModeDefaultValue(ApplicationMode.CAR, 1);
 		APP_MODE_ORDER.setModeDefaultValue(ApplicationMode.BICYCLE, 2);
+		APP_MODE_ORDER.setModeDefaultValue(ApplicationMode.EBIKE, 14);
 		APP_MODE_ORDER.setModeDefaultValue(ApplicationMode.PEDESTRIAN, 3);
 		APP_MODE_ORDER.setModeDefaultValue(ApplicationMode.TRUCK, 4);
 		APP_MODE_ORDER.setModeDefaultValue(ApplicationMode.MOTORCYCLE, 5);
 		APP_MODE_ORDER.setModeDefaultValue(ApplicationMode.MOPED, 6);
+		APP_MODE_ORDER.setModeDefaultValue(ApplicationMode.MIXED, 15);
+		APP_MODE_ORDER.setModeDefaultValue(ApplicationMode.TIMETABLE, 13);
 		APP_MODE_ORDER.setModeDefaultValue(ApplicationMode.PUBLIC_TRANSPORT, 7);
 		APP_MODE_ORDER.setModeDefaultValue(ApplicationMode.TRAIN, 8);
 		APP_MODE_ORDER.setModeDefaultValue(ApplicationMode.BOAT, 9);
@@ -1508,7 +1530,7 @@ public class OsmandSettings {
 	}
 
 	public final OsmandPreference<Boolean> DO_NOT_SHOW_STARTUP_MESSAGES = new BooleanPreference(this, "do_not_show_startup_messages", false).makeGlobal().makeShared().cache();
-	public final OsmandPreference<Boolean> SHOW_SUGGEST_MAP_DIALOG = new BooleanPreference(this, "show_download_map_dialog", true).makeGlobal().makeShared().cache();
+	public final OsmandPreference<Boolean> SHOW_SUGGEST_MAP_DIALOG = new BooleanPreference(this, "local_suggest_download_map", false).makeGlobal().makeShared().cache();
 	public final OsmandPreference<Boolean> DO_NOT_USE_ANIMATIONS = new BooleanPreference(this, "do_not_use_animations", false).makeProfile().cache();
 
 	public final OsmandPreference<Boolean> SEND_ANONYMOUS_MAP_DOWNLOADS_DATA = new BooleanPreference(this, "send_anonymous_map_downloads_data", false).makeGlobal().makeShared().cache();
@@ -1803,7 +1825,8 @@ public class OsmandSettings {
 		SPEAK_PEDESTRIAN.setModeDefaultValue(ApplicationMode.CAR, true);
 	}
 
-	public final OsmandPreference<Boolean> SPEAK_SPEED_LIMIT = new BooleanPreference(this, "speak_speed_limit", false).makeProfile().cache();
+	public final OsmandPreference<Boolean> DRIVING_TONES = new BooleanPreference(this, "driving_tones", false).makeProfile().cache();
+	public final OsmandPreference<Boolean> SPEAK_SPEED_LIMIT = new BooleanPreference(this, "speak_speed_limit", true).makeProfile().cache();
 	public final OsmandPreference<Boolean> SPEAK_SPEED_CAMERA = new BooleanPreference(this, "speak_cameras", false).makeProfile().cache();
 	public final OsmandPreference<Boolean> SPEAK_TUNNELS = new BooleanPreference(this, "speak_tunnels", false).makeProfile().cache();
 	public final OsmandPreference<Boolean> SPEAK_EXIT_NUMBER_NAMES = new BooleanPreference(this, "exit_number_names", true).makeProfile().cache();

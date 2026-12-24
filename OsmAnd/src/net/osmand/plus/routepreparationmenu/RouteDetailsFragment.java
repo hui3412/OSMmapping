@@ -39,6 +39,9 @@ import net.osmand.data.TransportStop;
 import net.osmand.plus.GeocodingLookupService;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.stm.ScheduledLeg;
+import net.osmand.plus.stm.AccessMode;
+import net.osmand.plus.stm.StmPlanner;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.ContextMenuFragment;
 import net.osmand.plus.charts.GPXDataSetType;
@@ -444,9 +447,11 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		Drawable icon = getContentIcon(drawableResId);
 
 		Typeface typeface = FontCache.getMediumFont();
-		String timeText = OsmAndFormatter.getFormattedDurationShortMinutes(startTime[0]);
+		if (segment instanceof ScheduledLeg) startTime[0] += ((ScheduledLeg) segment).getWaiting();
+		String timeText = segment instanceof ScheduledLeg ? StmPlanner.clock(((ScheduledLeg) segment).getBoard())
+				: OsmAndFormatter.getFormattedDurationShortMinutes(startTime[0]);
 
-		SpannableString secondaryText = new SpannableString(getString(R.string.sit_on_the_stop));
+		SpannableString secondaryText = new SpannableString(segment instanceof ScheduledLeg ? ((ScheduledLeg) segment).boardingText() : getString(R.string.sit_on_the_stop));
 		secondaryText.setSpan(new ForegroundColorSpan(getMainFontColor()), 0, secondaryText.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
 
 		SpannableString title = new SpannableString(startStop.getName(getPreferredMapLang(), isTransliterateNames()));
@@ -524,7 +529,8 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		}
 		// fix later for schedule
 		startTime[0] += (int) segment.getTravelTime();
-		String textTime = OsmAndFormatter.getFormattedDurationShortMinutes(startTime[0]);
+		String textTime = segment instanceof ScheduledLeg ? StmPlanner.clock(((ScheduledLeg) segment).getArrival())
+				: OsmAndFormatter.getFormattedDurationShortMinutes(startTime[0]);
 
 		secondaryText = new SpannableString(getString(R.string.exit_at));
 		secondaryText.setSpan(new CustomTypefaceSpan(typeface), 0, secondaryText.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -550,7 +556,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 
 			if (walkDist > 0) {
 				int walkTime = (int) getWalkTime(segment, nextSegment, walkDist, walkSpeed);
-				if (walkTime < 60) {
+				if (!(segment instanceof ScheduledLeg) && walkTime < 60) {
 					walkTime = 60;
 				}
 				spannable = new SpannableStringBuilder("~");
@@ -637,7 +643,8 @@ public class RouteDetailsFragment extends ContextMenuFragment
 			name = getString(R.string.shared_string_my_location);
 		}
 		Spannable startTitle = new SpannableString(name);
-		String text = OsmAndFormatter.getFormattedDurationShortMinutes(startTime[0]);
+		String text = segment instanceof ScheduledLeg ? StmPlanner.clock(((ScheduledLeg) segment).getLeave())
+				: OsmAndFormatter.getFormattedDurationShortMinutes(startTime[0]);
 
 		int drawableId = start == null ? R.drawable.ic_action_location_color : R.drawable.list_startpoint;
 		Drawable icon = app.getUIUtilities().getIcon(drawableId);
@@ -653,11 +660,13 @@ public class RouteDetailsFragment extends ContextMenuFragment
 
 		double walkDist = (long) getWalkDistance(null, segment, segment.walkDist);
 		int walkTime = (int) getWalkTime(null, segment, walkDist, walkSpeed);
-		if (walkTime < 60) {
+		if (!(segment instanceof ScheduledLeg) && walkTime < 60) {
 			walkTime = 60;
 		}
 		startTime[0] += walkTime;
-		SpannableStringBuilder title = new SpannableStringBuilder(Algorithms.capitalizeFirstLetter(getString(R.string.shared_string_walk)));
+		AccessMode entryMode = segment instanceof ScheduledLeg ? ((ScheduledLeg) segment).getEntryMode() : AccessMode.WALK;
+		SpannableStringBuilder title = new SpannableStringBuilder(entryMode == AccessMode.WALK
+				? Algorithms.capitalizeFirstLetter(getString(R.string.shared_string_walk)) : entryMode.getLabel());
 		title.setSpan(new ForegroundColorSpan(getSecondaryColor()), 0, title.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
 		int startIndex = title.length();
 		title.append(" ").append(OsmAndFormatter.getFormattedDuration(walkTime, app));
@@ -666,7 +675,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		title.append(", ").append(OsmAndFormatter.getFormattedDistance((float) walkDist, app, OsmAndFormatterParams.USE_LOWER_BOUNDS));
 		title.setSpan(new ForegroundColorSpan(getSecondaryColor()), startIndex, title.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
 
-		buildWalkRow(infoContainer, title, imagesContainer, new OnClickListener() {
+		buildAccessRow(entryMode, infoContainer, title, imagesContainer, new OnClickListener() {
 			@Override
 			public void onClick(View v) {
 				showWalkingRouteOnMap(null, segment);
@@ -744,10 +753,12 @@ public class RouteDetailsFragment extends ContextMenuFragment
 
 		double walkDist = (long) getWalkDistance(segment, null, segment.walkDist);
 		int walkTime = (int) getWalkTime(segment, null, walkDist, walkSpeed);
-		if (walkTime < 60) {
+		if (!(segment instanceof ScheduledLeg) && walkTime < 60) {
 			walkTime = 60;
 		}
-		SpannableStringBuilder spannable = new SpannableStringBuilder(getString(R.string.shared_string_walk)).append(" ");
+		AccessMode exitMode = segment instanceof ScheduledLeg ? ((ScheduledLeg) segment).getExitMode() : AccessMode.WALK;
+		SpannableStringBuilder spannable = new SpannableStringBuilder(exitMode == AccessMode.WALK
+				? getString(R.string.shared_string_walk) : exitMode.getLabel()).append(" ");
 		spannable.setSpan(new ForegroundColorSpan(getSecondaryColor()), 0, spannable.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
 		int startIndex = spannable.length();
 		spannable.append("~").append(OsmAndFormatter.getFormattedDuration(walkTime, app));
@@ -756,11 +767,15 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		spannable.append(", ").append(OsmAndFormatter.getFormattedDistance((float) walkDist, app, OsmAndFormatterParams.USE_LOWER_BOUNDS));
 		spannable.setSpan(new ForegroundColorSpan(getSecondaryColor()), startIndex, spannable.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
 
-		buildWalkRow(infoContainer, spannable, imagesContainer, v -> showWalkingRouteOnMap(segment, null));
+		if (segment instanceof ScheduledLeg && ((ScheduledLeg) segment).getExitBuffer() > 0) {
+			spannable.append(" · Transfer buffer ").append(StmPlanner.duration(((ScheduledLeg) segment).getExitBuffer()));
+		}
+		buildAccessRow(exitMode, infoContainer, spannable, imagesContainer, v -> showWalkingRouteOnMap(segment, null));
 		buildRowDivider(infoContainer, true);
 		addWalkRouteIcon(imagesContainer);
 
-		String timeStr = OsmAndFormatter.getFormattedDurationShortMinutes(startTime[0] + walkTime);
+		String timeStr = segment instanceof ScheduledLeg ? StmPlanner.clock(((ScheduledLeg) segment).getFinish())
+				: OsmAndFormatter.getFormattedDurationShortMinutes(startTime[0] + walkTime);
 		String name = getRoutePointDescription(destination.getLatLon(), destination.getOnlyName());
 		SpannableString title = new SpannableString(name);
 		title.setSpan(new CustomTypefaceSpan(typeface), 0, title.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -1054,6 +1069,10 @@ public class RouteDetailsFragment extends ContextMenuFragment
 	}
 
 	public void buildWalkRow(@NonNull View view, Spannable title, LinearLayout imagesContainer, OnClickListener onClickListener) {
+		buildAccessRow(AccessMode.WALK, view, title, imagesContainer, onClickListener);
+	}
+
+	private void buildAccessRow(AccessMode mode, @NonNull View view, Spannable title, LinearLayout imagesContainer, OnClickListener onClickListener) {
 		FrameLayout baseItemView = new FrameLayout(view.getContext());
 		FrameLayout.LayoutParams baseViewLayoutParams = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
 		baseItemView.setLayoutParams(baseViewLayoutParams);
@@ -1071,7 +1090,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		});
 		baseView.addView(ll);
 
-		Drawable icon = getPaintedIcon(R.drawable.ic_action_pedestrian_dark, getActiveColor());
+		Drawable icon = getPaintedIcon(mode.getIcon(), getActiveColor());
 		ImageView iconView = new ImageView(view.getContext());
 		iconView.setImageDrawable(AndroidUtils.getDrawableForDirection(view.getContext(), icon));
 		FrameLayout.LayoutParams imageViewLayoutParams = new FrameLayout.LayoutParams(dpToPx(24), dpToPx(24));
@@ -1356,6 +1375,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 			GradientDrawable gradientDrawableBg = (GradientDrawable) convertView.getBackground();
 			gradientDrawableBg.setColor(bgColor);
 			transportStopRouteTextView.setTextColor(ColorUtilities.getContrastColor(mapActivity, bgColor, true));
+			net.osmand.plus.stm.StmStyle.badge(transportStopRoute.route, gradientDrawableBg, transportStopRouteImageView, transportStopRouteTextView);
 		}
 
 		return convertView;
@@ -1377,6 +1397,10 @@ public class RouteDetailsFragment extends ContextMenuFragment
 
 	private double getWalkTime(@Nullable TransportRouteResultSegment segment,
 							   @Nullable TransportRouteResultSegment nextSegment, double walkDistPT, double walkSpeedPT) {
+		if (nextSegment instanceof ScheduledLeg || segment instanceof ScheduledLeg) {
+			double seconds = nextSegment == null ? ((ScheduledLeg) segment).getFinalWalk() : nextSegment.walkTime;
+			return seconds;
+		}
 		RouteCalculationResult walkingRouteSegment = app.getTransportRoutingHelper().getWalkingRouteSegment(segment, nextSegment);
 		if (walkingRouteSegment != null) {
 			return walkingRouteSegment.getRoutingTime();
@@ -1386,6 +1410,10 @@ public class RouteDetailsFragment extends ContextMenuFragment
 
 	private double getWalkDistance(@Nullable TransportRouteResultSegment segment,
 								   @Nullable TransportRouteResultSegment nextSegment, double walkDistPT) {
+		if (nextSegment instanceof ScheduledLeg || segment instanceof ScheduledLeg) {
+			double seconds = nextSegment == null ? ((ScheduledLeg) segment).getFinalWalk() : nextSegment.walkTime;
+			return nextSegment != null ? nextSegment.walkDist : seconds * ((ScheduledLeg) segment).getExitSpeed();
+		}
 		RouteCalculationResult walkingRouteSegment = app.getTransportRoutingHelper().getWalkingRouteSegment(segment, nextSegment);
 		if (walkingRouteSegment != null) {
 			return walkingRouteSegment.getWholeDistance();

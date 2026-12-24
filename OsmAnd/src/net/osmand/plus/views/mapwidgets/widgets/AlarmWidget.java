@@ -29,7 +29,6 @@ import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.helpers.WaypointHelper;
 import net.osmand.plus.routing.AlarmInfo;
 import net.osmand.plus.routing.RoutingHelper;
-import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.enums.DrivingRegion;
 import net.osmand.plus.utils.FontCache;
@@ -108,9 +107,9 @@ public class AlarmWidget {
 		boolean showRoutingAlarms = settings.SHOW_ROUTING_ALARMS.get();
 		boolean trafficWarnings = settings.SHOW_TRAFFIC_WARNINGS.get();
 		boolean showCameras = settings.SHOW_CAMERAS.get();
-		boolean browseMap = settings.APPLICATION_MODE.get() == ApplicationMode.DEFAULT;
-		boolean shouldProcess = routingHelper.isFollowingMode()
-				|| trackingUtilities.isMapLinkedToLocation() && !browseMap;
+		boolean shouldProcess = settings.getApplicationMode().supportsDrivingAlerts()
+				&& (routingHelper.isFollowingMode() ? routingHelper.getAppMode() != null
+				&& routingHelper.getAppMode().supportsDrivingAlerts() : trackingUtilities.isMapLinkedToLocation());
 		boolean visible = false;
 
 		AlarmInfo alarm = null;

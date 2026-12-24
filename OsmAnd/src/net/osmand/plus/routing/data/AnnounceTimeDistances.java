@@ -209,6 +209,10 @@ public class AnnounceTimeDistances {
 		return ARRIVAL_DISTANCE;
 	}
 
+	public int predictedTurnInDistance(float speed) {
+		return (int) (Math.max(1f, speed / DEFAULT_SPEED) * TURN_IN_DISTANCE);
+	}
+
 	public int calcDistanceWithoutDelay(float speed, int dist) {
 		return (int) (dist - voicePromptDelayTimeSec * speed);
 	}

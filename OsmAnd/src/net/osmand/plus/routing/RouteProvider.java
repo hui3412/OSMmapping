@@ -410,6 +410,11 @@ public class RouteProvider {
 				paramsR.put(key, vl);
 			}
 		}
+		if (params.mode == ApplicationMode.EBIKE) {
+			int level = settings.EBIKE_SHORTCUTS.get();
+			paramsR.put("local_ebike", "true");
+			paramsR.put(level == 2 ? "local_high" : level == 1 ? "local_medium" : "local_low", "true");
+		}
 		Float defaultSpeed = params.mode.getDefaultSpeed();
 		if (defaultSpeed > 0) {
 			paramsR.put(GeneralRouter.DEFAULT_SPEED, String.valueOf(defaultSpeed));
@@ -418,7 +423,7 @@ public class RouteProvider {
 		if (minSpeed > 0) {
 			paramsR.put(GeneralRouter.MIN_SPEED, String.valueOf(minSpeed));
 		}
-		Float maxSpeed = params.mode.getMaxSpeed();
+		Float maxSpeed = params.mode == ApplicationMode.EBIKE ? 35f / 3.6f : params.mode.getMaxSpeed();
 		if (maxSpeed > 0) {
 			paramsR.put(GeneralRouter.MAX_SPEED, String.valueOf(maxSpeed));
 		}

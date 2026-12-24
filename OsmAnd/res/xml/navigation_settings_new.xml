@@ -6,10 +6,59 @@
 
 	<Preference
 		android:key="navigation_type"
+		app:isPreferenceVisible="false"
 		android:layout="@layout/preference_with_descr"
 		android:summary="@string/rendering_value_car_name"
 		android:title="@string/nav_type_hint"
 		tools:icon="@drawable/ic_action_car_dark" />
+
+	<Preference
+		android:key="mixed_departure"
+		android:persistent="false"
+		android:layout="@layout/preference_with_descr"
+		android:title="@string/mixed_departure" />
+
+	<Preference
+		android:key="mixed_arrival"
+		android:persistent="false"
+		android:layout="@layout/preference_with_descr"
+		android:title="@string/mixed_arrival" />
+
+	<Preference
+		android:key="mixed_vehicle_buffer"
+		android:persistent="false"
+		android:layout="@layout/preference_with_descr"
+		android:title="@string/mixed_vehicle_buffer" />
+
+	<Preference
+		android:key="stm_walking"
+		android:persistent="false"
+		android:layout="@layout/preference_with_descr"
+		android:title="@string/local_walk_speed" />
+
+	<Preference
+		android:key="stm_buffer"
+		android:persistent="false"
+		android:layout="@layout/preference_with_descr"
+		android:title="@string/local_transfer_buffer" />
+
+	<Preference
+		android:key="stm_limit"
+		android:persistent="false"
+		android:layout="@layout/preference_with_descr"
+		android:title="@string/local_route_limit" />
+
+	<Preference
+		android:key="ebike_speed"
+		android:persistent="false"
+		android:layout="@layout/preference_with_descr"
+		android:title="@string/local_ebike_speed" />
+
+	<Preference
+		android:key="ebike_shortcuts"
+		android:persistent="false"
+		android:layout="@layout/preference_with_descr"
+		android:title="@string/local_shortcuts" />
 
 	<Preference
 		android:key="route_parameters"

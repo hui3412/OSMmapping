@@ -24,6 +24,8 @@ import org.mozilla.javascript.ScriptableObject;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
+import java.io.IOException;
+import java.io.Reader;
 import java.util.List;
 
 public abstract class CommandPlayer {
@@ -64,17 +66,8 @@ public abstract class CommandPlayer {
 
 		File voicesDir = app.getAppPath(IndexConstants.VOICE_INDEX_DIR);
 		File voiceProviderDir = new File(voicesDir, voiceProvider);
-		if (!voiceProviderDir.exists()) {
-			throw new CommandPlayerException(app.getString(R.string.voice_data_unavailable));
-		}
-
 		VoiceRouter voiceRouter = app.getRoutingHelper().getVoiceRouter();
-		if (JsTtsCommandPlayer.isMyData(voiceProviderDir)) {
-			return new JsTtsCommandPlayer(app, appMode, voiceRouter, voiceProviderDir);
-		} else if (JsMediaCommandPlayer.isMyData(voiceProviderDir)) {
-			return new JsMediaCommandPlayer(app, appMode, voiceRouter, voiceProviderDir);
-		}
-		throw new CommandPlayerException(app.getString(R.string.voice_data_not_supported));
+		return new JsTtsCommandPlayer(app, appMode, voiceRouter, voiceProviderDir);
 	}
 
 	protected CommandPlayer(@NonNull OsmandApplication app,
@@ -105,17 +98,18 @@ public abstract class CommandPlayer {
 		org.mozilla.javascript.Context context = org.mozilla.javascript.Context.enter();
 		context.setOptimizationLevel(-1);
 		ScriptableObject jsScope = context.initSafeStandardObjects();
-		try {
-			String ttsFilePath = getTtsFileFromDir(voiceProviderDir).getAbsolutePath();
-			BufferedReader bufferedReader = new BufferedReader(new FileReader(ttsFilePath));
-			context.evaluateReader(jsScope, bufferedReader, "JS", 1, null);
-			bufferedReader.close();
+		try (BufferedReader reader = new BufferedReader(openVoiceScript())) {
+			context.evaluateReader(jsScope, reader, "JS", 1, null);
 		} catch (Exception e) {
 			log.error(e.getMessage(), e);
 		} finally {
 			org.mozilla.javascript.Context.exit();
 		}
 		return jsScope;
+	}
+
+	protected Reader openVoiceScript() throws IOException {
+		return new FileReader(getTtsFileFromDir(voiceProviderDir));
 	}
 
 	@NonNull

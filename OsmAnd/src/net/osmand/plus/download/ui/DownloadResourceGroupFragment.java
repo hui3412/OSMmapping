@@ -312,10 +312,6 @@ public class DownloadResourceGroupFragment extends BaseFullScreenDialogFragment
 			SearchDialogFragment.showInstance(requireActivity(), filter, false, DownloadActivityType.WIKIPEDIA_FILE);
 		} else if (filter != null) {
 			SearchDialogFragment.showInstance(requireActivity(), filter);
-		} else if (filterCat != null) {
-			if (filterCat.equals(DownloadActivityType.VOICE_FILE.getTag())) {
-				showInstance(requireActivity(), DownloadResourceGroupType.getVoiceTTSId());
-			}
 		} else if (filterGroup != null) {
 			showInstance(requireActivity(), filterGroup);
 		}

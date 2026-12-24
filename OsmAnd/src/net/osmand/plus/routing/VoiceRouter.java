@@ -8,6 +8,7 @@ import static net.osmand.plus.routing.data.AnnounceTimeDistances.STATE_PREPARE_T
 import static net.osmand.plus.routing.data.AnnounceTimeDistances.STATE_TURN_IN;
 import static net.osmand.plus.routing.data.AnnounceTimeDistances.STATE_TURN_NOW;
 
+import android.os.SystemClock;
 import android.content.res.AssetFileDescriptor;
 import android.media.AudioAttributes;
 import android.media.SoundPool;
@@ -52,9 +53,8 @@ public class VoiceRouter {
 	private static final int STATUS_TURN = 4;
 	private static final int STATUS_TOLD = 5;
 
-	private static final int SPEEDING_ANNOUNCEMENTS_INTERVAL_MS = 120_000;
-	private static final int SPEEDING_ANNOUNCEMENT_CANCEL_MS = 30_000;
-	private static final int SPEEDING_ANNOUNCEMENT_WAITING_MS = 5_000;
+	private static final int SPEEDING_ANNOUNCEMENTS_INTERVAL_MS = 30_000;
+	private static final int SPEEDING_ANNOUNCEMENT_WAITING_MS = 2_000;
 
 	public static final String TO_REF = "toRef";
 	public static final String TO_STREET_NAME = "toStreetName";
@@ -63,7 +63,7 @@ public class VoiceRouter {
 	public static final String FROM_STREET_NAME = "fromStreetName";
 	public static final String FROM_DEST = "fromDest";
 
-	protected CommandPlayer player;
+	protected volatile CommandPlayer player;
 
 	protected final OsmandApplication app;
 	protected final RoutingHelper router;
@@ -76,6 +76,7 @@ public class VoiceRouter {
 	private float playGoAheadDist;
 	private long lastAnnouncedSpeedLimit;
 	private long waitAnnouncedSpeedLimit;
+	private int monitoredSpeedLimit;
 	private long lastAnnouncedOffRoute;
 	private long waitAnnouncedOffRoute;
 	private boolean suppressDest;
@@ -87,9 +88,12 @@ public class VoiceRouter {
 
 	private SoundPool soundPool;
 	private int soundClick = -1;
+	private final DrivingTones drivingTones;
 
 	private VoiceCommandPending pendingCommand;
 	private RouteDirectionInfo nextRouteDirection;
+	private boolean preparedIn;
+	private boolean preparedNow;
 	private StateChangedListener<Boolean> stateChangedListener;
 
 	public interface VoiceMessageListener {
@@ -101,6 +105,7 @@ public class VoiceRouter {
 	VoiceRouter(RoutingHelper router) {
 		this.router = router;
 		this.app = router.getApplication();
+		drivingTones = new DrivingTones(app);
 		this.settings = app.getSettings();
 		updateAppMode();
 
@@ -346,57 +351,77 @@ public class VoiceRouter {
 	}
 
 	public void announceAlarm(AlarmInfo info, float speed) {
+		if (!settings.getApplicationMode().supportsDrivingAlerts()
+				|| (router.isFollowingMode() && (router.getAppMode() == null
+				|| !router.getAppMode().supportsDrivingAlerts()))) {
+			return;
+		}
 		AlarmInfoType type = info.getType();
 		if (type == AlarmInfoType.SPEED_LIMIT) {
 			announceSpeedAlarm(info.getIntValue(), speed);
-		} else {
-			OsmandSettings settings = router.getSettings();
-			boolean speakTrafficWarnings = settings.SPEAK_TRAFFIC_WARNINGS.get();
-			boolean speakTunnels = type == AlarmInfoType.TUNNEL && settings.SPEAK_TUNNELS.get();
-			boolean speakPedestrian = type == AlarmInfoType.PEDESTRIAN && settings.SPEAK_PEDESTRIAN.get();
-			boolean speakSpeedCamera = (type == AlarmInfoType.SPEED_CAMERA || type == AlarmInfoType.RED_LIGHT_CAMERA) && settings.SPEAK_SPEED_CAMERA.get();
-			boolean speakPrefType = type == AlarmInfoType.TUNNEL || type == AlarmInfoType.PEDESTRIAN || type == AlarmInfoType.SPEED_CAMERA || type == AlarmInfoType.RED_LIGHT_CAMERA;
-
-			if (speakSpeedCamera || speakPedestrian || speakTunnels || speakTrafficWarnings && !speakPrefType) {
-				CommandBuilder p = getNewCommandPlayerToPlay();
-				if (p != null) {
-					p.attention(String.valueOf(type));
-				}
-				play(p);
-				// See Issue 2377: Announce destination again - after some motorway tolls roads split shortly after the toll
-				if (type == AlarmInfoType.TOLL_BOOTH) {
-					suppressDest = false;
-				}
-			}
+			return;
+		}
+		// Other roadside features remain visual only, including crosswalks.
+		if (type != AlarmInfoType.STOP || isMute() || !settings.SPEAK_TRAFFIC_WARNINGS.get()) {
+			return;
+		}
+		if (settings.DRIVING_TONES.get()) {
+			drivingTones.stopSign();
+			return;
+		}
+		CommandBuilder command = getNewCommandPlayerToPlay();
+		if (command != null) {
+			command.attention(String.valueOf(type));
+			play(command);
 		}
 	}
 
-	public void announceSpeedAlarm(int maxSpeed, float speed) {
-		long now = System.currentTimeMillis();
-		if (waitAnnouncedSpeedLimit == 0) {
-			//  Wait 120 seconds after previous announcement
-			if (now - lastAnnouncedSpeedLimit > SPEEDING_ANNOUNCEMENTS_INTERVAL_MS) {
-				waitAnnouncedSpeedLimit = now;
-			}
-		} else {
-			// If we wait before more than 30 seconds (reset counter)
-			if (now - waitAnnouncedSpeedLimit > SPEEDING_ANNOUNCEMENT_CANCEL_MS) {
-				waitAnnouncedSpeedLimit = 0;
-			} else if (router.getSettings().SPEAK_SPEED_LIMIT.get()) {
-				// Wait 5 seconds before playing announcement
-				if (now - waitAnnouncedSpeedLimit > SPEEDING_ANNOUNCEMENT_WAITING_MS) {
-					CommandBuilder p = getNewCommandPlayerToPlay();
-					if (p != null) {
-						lastAnnouncedSpeedLimit = now;
-						waitAnnouncedSpeedLimit = 0;
-						p.speedAlarm(maxSpeed, speed);
-					}
-					play(p);
-				}
-			}
+	public synchronized void announceSpeedTone(boolean high) {
+		clearVoiceSpeedState();
+		if (!isMute() && settings.SPEAK_SPEED_LIMIT.get() && settings.DRIVING_TONES.get()) {
+			drivingTones.speed(high);
 		}
 	}
-	
+
+	public synchronized void announceSpeedAlarm(int maxSpeed, float speed) {
+		if (settings.DRIVING_TONES.get()) {
+			announceSpeedTone(true);
+			return;
+		}
+		drivingTones.resetSpeed();
+		if (!settings.SPEAK_SPEED_LIMIT.get() || isMute()) {
+			resetSpeedAlarm();
+			return;
+		}
+		long now = SystemClock.elapsedRealtime();
+		if (monitoredSpeedLimit != maxSpeed || waitAnnouncedSpeedLimit == 0) {
+			waitAnnouncedSpeedLimit = now;
+			lastAnnouncedSpeedLimit = 0;
+			monitoredSpeedLimit = maxSpeed;
+			return;
+		}
+		if (now - waitAnnouncedSpeedLimit < SPEEDING_ANNOUNCEMENT_WAITING_MS
+				|| lastAnnouncedSpeedLimit != 0 && now - lastAnnouncedSpeedLimit < SPEEDING_ANNOUNCEMENTS_INTERVAL_MS) {
+			return;
+		}
+		CommandBuilder builder = getNewCommandPlayerToPlay();
+		if (builder != null) {
+			lastAnnouncedSpeedLimit = now;
+			play(builder.speedAlarm(maxSpeed, speed));
+		}
+	}
+
+	public synchronized void resetSpeedAlarm() {
+		drivingTones.resetSpeed();
+		clearVoiceSpeedState();
+	}
+
+	private void clearVoiceSpeedState() {
+		waitAnnouncedSpeedLimit = 0;
+		lastAnnouncedSpeedLimit = 0;
+		monitoredSpeedLimit = 0;
+	}
+
 	private boolean isTargetPoint(NextDirectionInfo info) {
 		boolean in = info != null && info.intermediatePoint;
 		boolean target = info == null || info.directionInfo == null
@@ -431,6 +456,7 @@ public class VoiceRouter {
 		// If routing is changed update status to unknown
 		if (next != nextRouteDirection) {
 			nextRouteDirection = next;
+			preparedIn = preparedNow = false;
 			currentStatus = STATUS_UNKNOWN;
 			suppressDest = false;
 			playedAndArriveAtTarget = false;
@@ -529,6 +555,20 @@ public class VoiceRouter {
 		} else if (repeat || (statusNotPassed(STATUS_PREPARE) && dist < playGoAheadDist)) {
 			playGoAheadDist = 0;
 			playGoAhead(dist, next, getSpeakableStreetName(currentSegment, next, false));
+		}
+		if (!repeat && !isMute() && settings.TURN_BY_TURN_DIRECTIONS.get()
+				&& player instanceof net.osmand.plus.voice.JsTtsCommandPlayer kokoro) {
+			if (statusNotPassed(STATUS_TURN_IN) && !preparedIn) {
+				preparedIn = true;
+				boolean linked = nextNextInfo != null && (atd.isTurnStateActive(speed, nextNextInfo.distanceTo, STATE_TURN_NOW)
+						|| !atd.isTurnStateNotPassed(speed, nextNextInfo.distanceTo, STATE_TURN_IN));
+				buildTurnIn(currentSegment, next, atd.predictedTurnInDistance(speed),
+						linked ? nextNextInfo.directionInfo : null, kokoro);
+			} else if (!statusNotPassed(STATUS_TURN_IN) && statusNotPassed(STATUS_TURN) && !preparedNow) {
+				preparedNow = true;
+				boolean linked = nextNextInfo != null && !atd.isTurnStateNotPassed(0, nextNextInfo.distanceTo, STATE_TURN_IN);
+				buildTurn(currentSegment, next, linked ? nextNextInfo : null, kokoro);
+			}
 		}
 	}
 
@@ -644,7 +684,8 @@ public class VoiceRouter {
 		result.put(TO_REF, getNonNullString(getSpeakablePointName(exitInfo.getRef())));
 		String dest = getSpeakablePointName(cutLongDestination(routeInfo.getDestinationRefAndName()));
 		result.put(TO_DEST, getNonNullString(dest));
-		result.put(TO_STREET_NAME, "");
+		String street = getNonNullString(getSpeakablePointName(routeInfo.getStreetName()));
+		result.put(TO_STREET_NAME, street.equalsIgnoreCase(dest) ? "" : street);
 		return new StreetName(result);
 	}
 
@@ -728,7 +769,11 @@ public class VoiceRouter {
 	}
 
 	private void playMakeTurnIn(RouteSegmentResult currentSegment, RouteDirectionInfo next, int dist, RouteDirectionInfo pronounceNextNext) {
-		CommandBuilder p = getNewCommandPlayerToPlay();
+		buildTurnIn(currentSegment, next, dist, pronounceNextNext, null);
+	}
+
+	private void buildTurnIn(RouteSegmentResult currentSegment, RouteDirectionInfo next, int dist, RouteDirectionInfo pronounceNextNext, net.osmand.plus.voice.JsTtsCommandPlayer preview) {
+		CommandBuilder p = preview == null ? getNewCommandPlayerToPlay() : preview.newCommandBuilder();
 		if (p != null && router.getSettings().TURN_BY_TURN_DIRECTIONS.get()) {
 			String tParam = getTurnType(next.getTurnType());
 			boolean isPlay = true;
@@ -740,14 +785,14 @@ public class VoiceRouter {
 				} else {
 					p.turn(tParam, dist, getSpeakableStreetName(currentSegment, next, true));
 				}
-				suppressDest = true;
+				if (preview == null) suppressDest = true;
 			} else if (next.getTurnType().isRoundAbout()) {
 				p.roundAbout(dist, next.getTurnType().getTurnAngle(), next.getTurnType().getExitOut(), getSpeakableStreetName(currentSegment, next, true));
 				// Other than in prepareTurn, in prepareRoundabout we do not announce destination, so we can repeat it one more time
-				suppressDest = false;
+				if (preview == null) suppressDest = false;
 			} else if (next.getTurnType().getValue() == TurnType.TU || next.getTurnType().getValue() == TurnType.TRU) {
 				p.makeUT(dist, getSpeakableStreetName(currentSegment, next, true));
-				suppressDest = true;
+				if (preview == null) suppressDest = true;
 			} else {
 				isPlay = false;
 			}
@@ -767,7 +812,8 @@ public class VoiceRouter {
 				}
 			}
 			if (isPlay) {
-				play(p);
+				if (preview == null) play(p);
+				else preview.prepare(p);
 			}
 		}
 	}
@@ -803,7 +849,11 @@ public class VoiceRouter {
 	}
 
 	private void playMakeTurn(RouteSegmentResult currentSegment, RouteDirectionInfo next, NextDirectionInfo nextNextInfo) {
-		CommandBuilder p = getNewCommandPlayerToPlay();
+		buildTurn(currentSegment, next, nextNextInfo, null);
+	}
+
+	private void buildTurn(RouteSegmentResult currentSegment, RouteDirectionInfo next, NextDirectionInfo nextNextInfo, net.osmand.plus.voice.JsTtsCommandPlayer preview) {
+		CommandBuilder p = preview == null ? getNewCommandPlayerToPlay() : preview.newCommandBuilder();
 		if (p != null && router.getSettings().TURN_BY_TURN_DIRECTIONS.get()) {
 			String tParam = getTurnType(next.getTurnType());
 			ExitInfo exitInfo = next.getExitInfo();
@@ -853,7 +903,8 @@ public class VoiceRouter {
 				}
 			}
 			if (isplay) {
-				play(p);
+				if (preview == null) play(p);
+				else preview.prepare(p);
 			}
 		}
 	}

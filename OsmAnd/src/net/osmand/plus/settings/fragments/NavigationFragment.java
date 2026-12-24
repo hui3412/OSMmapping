@@ -104,13 +104,22 @@ public class NavigationFragment extends BaseSettingsFragment implements OnSelect
 
 	@Override
 	protected void setupPreferences() {
+		for (String key : new String[]{"mixed_departure", "mixed_arrival", "mixed_vehicle_buffer", "stm_walking", "stm_buffer", "stm_limit", "ebike_speed", "ebike_shortcuts"}) {
+			Preference control = findPreference(key);
+			control.setSummary(net.osmand.plus.stm.TravelSettings.summary(settings, key));
+			control.setVisible(net.osmand.plus.stm.TravelSettings.visibleFor(key, getSelectedAppMode()));
+			control.setIcon(getContentIcon(key.startsWith("mixed_") ? R.drawable.ic_action_mixed_transport : key.startsWith("ebike_") ? R.drawable.ic_action_local_ebike
+					: key.equals("stm_walking") ? R.drawable.ic_action_pedestrian_dark
+					: key.equals("stm_buffer") ? R.drawable.ic_action_time : R.drawable.ic_action_bus_dark));
+		}
 		navigationType = findPreference(NAVIGATION_TYPE);
-		setupNavigationTypePref();
+		navigationType.setVisible(false);
 
 		Preference routeParameters = findPreference("route_parameters");
 		SwitchPreferenceCompat showRoutingAlarms = findPreference(settings.SHOW_ROUTING_ALARMS.getId());
 
 		routeParameters.setIcon(getContentIcon(R.drawable.ic_action_route_distance));
+		showRoutingAlarms.setVisible(getSelectedAppMode().supportsDrivingAlerts());
 		showRoutingAlarms.setIcon(getPersistentPrefIcon(R.drawable.ic_action_alert));
 
 		setupSpeakRoutingAlarmsPref();
@@ -170,6 +179,10 @@ public class NavigationFragment extends BaseSettingsFragment implements OnSelect
 	@Override
 	public boolean onPreferenceClick(Preference preference) {
 		String prefId = preference.getKey();
+		if (prefId != null && net.osmand.plus.stm.TravelSettings.edit(requireContext(), settings, prefId,
+				() -> preference.setSummary(net.osmand.plus.stm.TravelSettings.summary(settings, prefId)))) {
+			return true;
+		}
 		MapActivity activity = getMapActivity();
 		if (activity != null) {
 			ApplicationMode appMode = getSelectedAppMode();
@@ -226,7 +239,7 @@ public class NavigationFragment extends BaseSettingsFragment implements OnSelect
 	private void setupVehicleParametersPref() {
 		Preference vehicleParameters = findPreference(VEHICLE_PARAMETERS);
 		ApplicationMode appMode = getSelectedAppMode();
-		vehicleParameters.setVisible(!PUBLIC_TRANSPORT_KEY.equals(appMode.getRoutingProfile()));
+		vehicleParameters.setVisible(appMode != ApplicationMode.EBIKE && !PUBLIC_TRANSPORT_KEY.equals(appMode.getRoutingProfile()));
 		vehicleParameters.setIcon(getContentIcon(appMode.getIconRes()));
 		if (isSpeedOnly(appMode)) {
 			vehicleParameters.setTitle(R.string.travel_speed);

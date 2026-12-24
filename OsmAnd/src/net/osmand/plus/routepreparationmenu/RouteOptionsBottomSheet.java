@@ -62,12 +62,10 @@ import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.routing.RoutingHelperUtils;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmAndAppCustomization;
-import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.settings.bottomsheets.ElevationDateBottomSheet;
 import net.osmand.plus.settings.fragments.BaseSettingsFragment;
 import net.osmand.plus.settings.fragments.SettingsScreenType;
-import net.osmand.plus.settings.fragments.voice.VoiceLanguageBottomSheetFragment;
 import net.osmand.plus.track.fragments.TrackAltitudeBottomSheet;
 import net.osmand.plus.track.fragments.TrackAltitudeBottomSheet.CalculateAltitudeListener;
 import net.osmand.plus.track.helpers.save.SaveGpxHelper;
@@ -299,14 +297,8 @@ public class RouteOptionsBottomSheet extends MenuBottomSheetDialogFragment imple
 				routingOptionsHelper.addNewRouteMenuParameter(applicationMode, optionsItem);
 				boolean active = !routingHelper.getVoiceRouter().isMuteForMode(applicationMode);
 				routingHelper.getVoiceRouter().setMuteForMode(applicationMode, active);
-				String voiceProvider = app.getSettings().VOICE_PROVIDER.getModeValue(applicationMode);
-				if (voiceProvider == null || OsmandSettings.VOICE_PROVIDER_NOT_USE.equals(voiceProvider)) {
-					VoiceLanguageBottomSheetFragment.showInstance(mapActivity.getSupportFragmentManager(),
-							RouteOptionsBottomSheet.this, applicationMode, usedOnMap);
-				} else {
-					cb.setChecked(!active);
-					icon.setImageDrawable(getContentIcon(!active ? optionsItem.getActiveIconId() : optionsItem.getDisabledIconId()));
-				}
+				cb.setChecked(!active);
+				icon.setImageDrawable(getContentIcon(!active ? optionsItem.getActiveIconId() : optionsItem.getDisabledIconId()));
 				updateMenu();
 			}
 		});

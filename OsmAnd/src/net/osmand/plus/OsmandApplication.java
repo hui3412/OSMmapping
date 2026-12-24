@@ -35,6 +35,7 @@ import androidx.lifecycle.ProcessLifecycleOwner;
 import androidx.multidex.MultiDex;
 import androidx.multidex.MultiDexApplication;
 
+import net.osmand.IndexConstants;
 import net.osmand.PlatformUtil;
 import net.osmand.aidl.OsmandAidlApi;
 import net.osmand.data.LatLon;
@@ -125,7 +126,6 @@ import net.osmand.plus.views.mapwidgets.configure.appearance.PanelAppearanceSett
 import net.osmand.plus.views.mapwidgets.utils.AverageGlideComputer;
 import net.osmand.plus.views.mapwidgets.utils.AverageSpeedComputer;
 import net.osmand.plus.voice.CommandPlayer;
-import net.osmand.plus.voice.VoiceProviderDialog;
 import net.osmand.plus.wikivoyage.data.TravelHelper;
 import net.osmand.router.GeneralRouter;
 import net.osmand.router.RoutingConfiguration;
@@ -186,7 +186,7 @@ public class OsmandApplication extends MultiDexApplication {
 	RoutingHelper routingHelper;
 	TransportRoutingHelper transportRoutingHelper;
 	FavouritesHelper favoritesHelper;
-	CommandPlayer player;
+	volatile CommandPlayer player;
 	GpxSelectionHelper selectedGpxHelper;
 	GpxDisplayHelper gpxDisplayHelper;
 	PaletteRepository paletteRepository;
@@ -832,17 +832,11 @@ public class OsmandApplication extends MultiDexApplication {
 	public void initVoiceCommandPlayer(@NonNull Context context, @NonNull ApplicationMode appMode,
 			@Nullable Runnable onCommandPlayerCreated, boolean warnNoProvider,
 			boolean showProgress, boolean forceInitialization, boolean applyAllModes) {
-		String voiceProvider = settings.VOICE_PROVIDER.getModeValue(appMode);
-		if (OsmandSettings.VOICE_PROVIDER_NOT_USE.equals(voiceProvider)) {
-			settings.VOICE_MUTE.setModeValue(appMode, true);
-		} else if (Algorithms.isEmpty(voiceProvider)) {
-			if (warnNoProvider && context instanceof MapActivity) {
-				VoiceProviderDialog.showVoiceProviderDialog((MapActivity) context, appMode, applyAllModes);
-			}
-		} else {
-			if (player == null || !voiceProvider.equals(player.getCurrentVoice()) || forceInitialization) {
-				appInitializer.initVoiceDataInDifferentThread(context, appMode, voiceProvider, onCommandPlayerCreated, showProgress);
-			}
+		String voiceProvider = "en" + IndexConstants.VOICE_PROVIDER_SUFFIX;
+		if (player == null || forceInitialization) {
+			appInitializer.initVoiceDataInDifferentThread(context, appMode, voiceProvider, onCommandPlayerCreated, showProgress);
+		} else if (onCommandPlayerCreated != null) {
+			runInUIThread(onCommandPlayerCreated);
 		}
 	}
 

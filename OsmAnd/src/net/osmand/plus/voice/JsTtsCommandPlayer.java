@@ -4,10 +4,7 @@ import static net.osmand.IndexConstants.TTSVOICE_INDEX_EXT_JS;
 import static net.osmand.IndexConstants.VOICE_PROVIDER_SUFFIX;
 
 import android.content.Intent;
-import android.media.AudioAttributes;
-import android.os.Build;
-import android.speech.tts.TextToSpeech;
-import android.speech.tts.TextToSpeech.OnUtteranceCompletedListener;
+import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -25,40 +22,23 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 public class JsTtsCommandPlayer extends CommandPlayer {
+	private static final String PEBBLE_ALERT = "PEBBLE_ALERT";
 
 	private static final Log log = PlatformUtil.getLog(JsTtsCommandPlayer.class);
 
-	private static final String PEBBLE_ALERT = "PEBBLE_ALERT";
-
-	private static TextToSpeech mTts;
-
-	private final HashMap<String, String> params = new HashMap<>();
-
-	/**
-	 * Since TTS requests are asynchronous, playCommands() can be called before
-	 * the TTS engine is done. We use this field to keep track of concurrent tts
-	 * activity. Where tts activity is defined as the time between tts.speak()
-	 * and the call back to onUtteranceCompletedListener().  This allows us to
-	 * optimize use of requesting and abandoning audio focus.
-	 */
-	private static int ttsRequests;
-	/**
-	 * Incremented whenever ttsRequests is reset. Utterance ids carry it, so the completion callbacks of
-	 * utterances that were stopped or lost before the reset do not count down the requests made after it.
-	 */
-	private static volatile int utteranceGeneration;
-	private float cSpeechRate = 1;
-	private boolean speechAllowed;
-
-	// Only for debugging
-	private static String ttsVoiceStatus = "-";
-	private static String ttsVoiceUsed = "-";
+	private final KokoroSpeech speech;
+	private int queued;
+	private int generation;
+	private boolean closed;
 
 	protected JsTtsCommandPlayer(@NonNull OsmandApplication app,
 	                             @NonNull ApplicationMode applicationMode,
@@ -66,12 +46,7 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 	                             @NonNull File voiceProviderDir) throws CommandPlayerException {
 		super(app, applicationMode, voiceRouter, voiceProviderDir);
 
-		if (app.accessibilityEnabled()) {
-			cSpeechRate = settings.SPEECH_RATE.get();
-		}
-		initializeEngine();
-		params.put(TextToSpeech.Engine.KEY_PARAM_STREAM, settings.AUDIO_MANAGER_STREAM
-				.getModeValue(app.getRoutingHelper().getAppMode()).toString());
+		speech = new KokoroSpeech(app.getAssets());
 	}
 
 	@NonNull
@@ -81,163 +56,61 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 		return new File(voiceProviderDir, fileName);
 	}
 
-	private void initializeEngine() {
-		internalClear();
-
-		if (mTts == null) {
-			ttsVoiceStatus = "-";
-			ttsVoiceUsed = "-";
-			resetRequests();
-
-			final TextToSpeech[] textToSpeech = new TextToSpeech[1];
-			textToSpeech[0] = new TextToSpeech(app, status -> {
-				if (mTts != textToSpeech[0]) {
-					log.info("Obsolete TTS instance finished initializing. Shutting it down.");
-					if (textToSpeech[0] != null) {
-						textToSpeech[0].shutdown();
-					}
-					return;
-				}
-				if (status != TextToSpeech.SUCCESS) {
-					ttsVoiceStatus = "NO INIT SUCCESS";
-					internalClear();
-					app.showToastMessage(R.string.tts_initialization_error);
-				} else {
-					TextToSpeech tts = mTts;
-					if (tts != null) {
-						Locale locale = new LocaleBuilder(app, tts, language).buildLocale();
-						onSuccessfulTtsInit(locale, cSpeechRate);
-					}
-				}
-			});
-			mTts = textToSpeech[0];
-
-			mTts.setOnUtteranceCompletedListener(new OnUtteranceCompletedListener() {
-				// The call back is on a binder thread.
-				@Override
-				public synchronized void onUtteranceCompleted(String utteranceId) {
-					if (!isCurrentUtterance(utteranceId)) {
-						log.debug("Completion of an utterance from before the reset: " + utteranceId);
-						return;
-					}
-					if (--ttsRequests <= 0) {
-						abandonAudioFocus();
-					}
-					log.debug("ttsRequests=" + ttsRequests);
-					if (ttsRequests < 0) {
-						ttsRequests = 0;
-					}
-				}
-			});
-		}
+	@Override
+	protected Reader openVoiceScript() throws IOException {
+		return new InputStreamReader(app.getAssets().open("voice/en/en_tts.js"), StandardCharsets.UTF_8);
 	}
 
-	private void onSuccessfulTtsInit(@NonNull Locale locale, float speechRate) {
-		speechAllowed = true;
-		TextToSpeech mTts = JsTtsCommandPlayer.mTts;
-		if(mTts != null) {
-			switch (mTts.isLanguageAvailable(locale)) {
-				case TextToSpeech.LANG_NOT_SUPPORTED:
-					ttsVoiceStatus = locale.getDisplayName() + ": LANG_NOT_SUPPORTED";
-					ttsVoiceUsed = getVoiceUsed();
-					break;
-				case TextToSpeech.LANG_MISSING_DATA:
-					ttsVoiceStatus = locale.getDisplayName() + ": LANG_MISSING_DATA";
-					ttsVoiceUsed = getVoiceUsed();
-					break;
-				case TextToSpeech.LANG_AVAILABLE:
-					ttsVoiceStatus = locale.getDisplayName() + ": LANG_AVAILABLE";
-				case TextToSpeech.LANG_COUNTRY_AVAILABLE:
-					ttsVoiceStatus = "-".equals(ttsVoiceStatus)
-							? locale.getDisplayName() + ": LANG_COUNTRY_AVAILABLE"
-							: ttsVoiceStatus;
-				case TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE:
-					try {
-						mTts.setLanguage(locale);
-					} catch (Exception e) {
-						log.error(e);
-						if (mTts.isLanguageAvailable(Locale.getDefault()) > 0) {
-							mTts.setLanguage(Locale.getDefault());
-						} else {
-							app.showToastMessage("TTS language not available");
-						}
-					}
-					if (speechRate != 1) {
-						mTts.setSpeechRate(speechRate);
-					}
-					ttsVoiceStatus = "-".equals(ttsVoiceStatus)
-							? locale.getDisplayName() + ": LANG_COUNTRY_VAR_AVAILABLE"
-							: ttsVoiceStatus;
-					ttsVoiceUsed = getVoiceUsed();
-					break;
-			}
-		}
-	}
-
-	@NonNull
-	private String getVoiceUsed() {
-		try {
-			if (mTts.getVoice() != null) {
-				return mTts.getVoice().toString() + " (API " + Build.VERSION.SDK_INT + ")";
-			}
-		} catch (Exception e) {
-			log.error(e);
-		}
-		return "-";
-	}
-
-	// Called from the calculating route thread.
 	@NonNull
 	@Override
 	public synchronized List<String> playCommands(@NonNull CommandBuilder builder) {
-		List<String> execute = builder.execute(); //list of strings, the speech text, play it
-		StringBuilder bld = new StringBuilder();
-		for (String s : execute) {
-			bld.append(s).append(' ');
+		List<String> commands = builder.execute();
+		String text = TextUtils.join(" ", commands).trim();
+		if (text.isEmpty()) {
+			return commands;
 		}
-		sendAlertToPebble(bld.toString());
-		if (mTts != null && !voiceRouter.isMute() && speechAllowed) {
-			if (ttsRequests > 0 && !mTts.isSpeaking()) {
-				// The engine is idle, but a completion callback never came (e.g. the engine died in the middle of
-				// a prompt): the counter is stuck and the focus is still held, so this prompt would not request it.
-				log.warn("TTS engine is idle with ttsRequests=" + ttsRequests + ", releasing the stale audio focus");
-				resetRequests();
+		sendAlertToPebble(text);
+		if (!closed && !voiceRouter.isMute()) {
+			boolean first = queued == 0;
+			if (first) {
+				requestAudioFocus();
+			}
+			if (AudioFocusHelperImpl.playbackAuthorized) {
+				ApplicationMode mode = app.getRoutingHelper().getAppMode();
+				OsmandPreference<Integer> promptDelay = settings.VOICE_PROMPT_DELAY[streamType];
+				int delay = first && promptDelay != null ? promptDelay.getModeValue(mode) : 0;
+				int usage = settings.AUDIO_USAGE[streamType].get();
+				float speed = app.accessibilityEnabled() ? settings.SPEECH_RATE.get() : 1f;
+				int request = generation;
+				queued++;
+				speech.enqueue(text, speed, usage, delay, () -> onSpeechDone(request));
+			} else if (first) {
 				abandonAudioFocus();
 			}
-			if (ttsRequests++ == 0) {
-				requestAudioFocus();
-				mTts.setAudioAttributes(new AudioAttributes.Builder()
-						.setUsage(settings.AUDIO_USAGE[settings.AUDIO_MANAGER_STREAM.getModeValue(app.getRoutingHelper().getAppMode())].get())
-						.setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-						.build());
-				// Delay first prompt of each batch to allow BT SCO link being established, or when VOICE_PROMPT_DELAY is set >0 for the other stream types
-				if (app != null) {
-					Integer streamModeValue = settings.AUDIO_MANAGER_STREAM.getModeValue(app.getRoutingHelper().getAppMode());
-					OsmandPreference<Integer> pref = settings.VOICE_PROMPT_DELAY[streamModeValue];
-					int vpd = pref == null ? 0 : pref.getModeValue(app.getRoutingHelper().getAppMode());
-					if (vpd > 0) {
-						ttsRequests++;
-						mTts.playSilentUtterance(vpd, TextToSpeech.QUEUE_ADD, newUtteranceId());
-					}
-				}
-			}
-			log.debug("ttsRequests=" + ttsRequests);
-			params.put(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, newUtteranceId());
-			if (AudioFocusHelperImpl.playbackAuthorized) {
-				if (mTts.speak(bld.toString(), TextToSpeech.QUEUE_ADD, params) == TextToSpeech.ERROR) {
-					// Not queued (the engine is unbound or died), so no completion callback will come
-					stop();
-				}
-			} else {
-				stop();
-			}
-			// Audio focus will be released when onUtteranceCompleted() completed is called by the TTS engine.
 		}
-		// #5966: TTS Utterance for debugging
-		if (app != null && settings.DISPLAY_TTS_UTTERANCE.get()) {
-			app.showToastMessage(bld.toString());
+		if (settings.DISPLAY_TTS_UTTERANCE.get()) {
+			app.showToastMessage(text);
 		}
-		return execute;
+		return commands;
+	}
+
+	public synchronized void prepare(@NonNull CommandBuilder builder) {
+		if (closed || voiceRouter.isMute()) return;
+		String text = TextUtils.join(" ", builder.execute()).trim();
+		if (!text.isEmpty()) speech.prepare(text, app.accessibilityEnabled() ? settings.SPEECH_RATE.get() : 1f);
+	}
+
+	private synchronized void onSpeechDone(int request) {
+		if (request == generation && --queued == 0) {
+			abandonAudioFocus();
+		}
+	}
+
+	@NonNull
+	String speedAlarmText(int speedLimit) {
+		int message = settings.SPEED_SYSTEM.get().getImperial()
+				? R.string.kokoro_speed_warning_mph : R.string.kokoro_speed_warning_kmh;
+		return app.getString(message, speedLimit);
 	}
 
 	private void sendAlertToPebble(@NonNull String bld) {
@@ -266,52 +139,23 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 	}
 
 	@Override
-	public void updateAudioStream(int streamType) {
-		super.updateAudioStream(streamType);
-		params.put(TextToSpeech.Engine.KEY_PARAM_STREAM, streamType + "");
-	}
-
-	@Override
-	public void stop() {
-		resetRequests();
-		// Before onInit the engine connection is still being set up under TextToSpeech's internal lock, so
-		// stop() would wait for a slow engine on the main thread (ANR). Nothing can be speaking before onInit.
-		if (mTts != null && speechAllowed) {
-			mTts.stop();
+	public synchronized void stop() {
+		if (closed) {
+			return;
 		}
+		generation++;
+		queued = 0;
+		speech.stop();
 		abandonAudioFocus();
 	}
 
 	@Override
-	public void clear() {
-		super.clear();
-		internalClear();
-	}
-
-	private void internalClear() {
-		resetRequests();
-		speechAllowed = false;
-		if (mTts != null) {
-			mTts.shutdown();
-			mTts = null;
+	public synchronized void clear() {
+		if (!closed) {
+			stop();
+			closed = true;
+			speech.close();
 		}
-		abandonAudioFocus();
-		ttsVoiceStatus = "-";
-		ttsVoiceUsed = "-";
-	}
-
-	private static void resetRequests() {
-		ttsRequests = 0;
-		utteranceGeneration++;
-	}
-
-	@NonNull
-	private static String newUtteranceId() {
-		return utteranceGeneration + "_" + System.currentTimeMillis();
-	}
-
-	private static boolean isCurrentUtterance(@Nullable String utteranceId) {
-		return utteranceId != null && utteranceId.startsWith(utteranceGeneration + "_");
 	}
 
 	@Override
@@ -321,12 +165,12 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 
 	@NonNull
 	public static String getTtsVoiceStatus() {
-		return ttsVoiceStatus;
+		return "Embedded Kokoro";
 	}
 
 	@NonNull
 	public static String getTtsVoiceUsed() {
-		return ttsVoiceUsed;
+		return "Maple (Kokoro v1.1)";
 	}
 
 	public static boolean isMyData(@NonNull File dir) {

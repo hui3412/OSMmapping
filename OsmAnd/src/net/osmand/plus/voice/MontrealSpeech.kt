@@ -1,0 +1,72 @@
+package net.osmand.plus.voice
+
+import java.text.Normalizer
+import java.util.Locale
+
+internal object MontrealSpeech {
+	private val numberPattern = Regex("""(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?""")
+	private val smallNumbers = listOf("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+		"ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen")
+	private val tens = listOf("", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")
+	private val scales = listOf(1_000_000L to "million", 1000L to "thousand", 100L to "hundred")
+	private fun numbers(text: String): String = numberPattern.replace(text) { match ->
+		val parts = match.value.replace(",", "").split('.')
+		val whole = parts[0].toLongOrNull()
+		if (whole == null || whole >= 1_000_000_000 || (parts[0].startsWith("0") && parts[0].length > 1)) {
+			match.value.map { if (it == '.') "point" else if (it == ',') "" else smallNumbers[it.digitToInt()] }.joinToString(" ")
+		} else {
+			val decimal = parts.getOrNull(1)?.map { smallNumbers[it.digitToInt()] }?.joinToString(" ")
+			if (decimal == null) speakNumber(whole) else "${speakNumber(whole)} point $decimal"
+		}
+	}
+
+	private fun speakNumber(number: Long): String {
+		if (number < 20) return smallNumbers[number.toInt()]
+		if (number < 100) {
+			val unit = number % 10
+			val prefix = tens[(number / 10).toInt()]
+			return if (unit == 0L) prefix else "$prefix ${speakNumber(unit)}"
+		}
+		val (scale, name) = scales.first { number >= it.first }
+		val prefix = "${speakNumber(number / scale)} $name"
+		val remainder = number % scale
+		return if (remainder == 0L) prefix else "$prefix ${speakNumber(remainder)}"
+	}
+
+	private val marks = Regex("""\p{M}+""")
+	private val ordinal = Regex("""\b(\d{1,3})(?:eme|ere|er|re|e|st|nd|rd|th)\b""")
+	private val digitSuffix = Regex("""(\d)([a-z])\b""")
+	private val word = Regex("""[a-z]+""")
+	private val names = setOf("jean", "saint", "dame", "est", "jacques", "laurent",
+		"montreal", "quebec", "talon", "notre", "neiges", "champlain")
+	private val replacements = mapOf("rue" to "road", "st" to "saint", "ste" to "sainte",
+		"boul" to "boulevard", "blvd" to "boulevard", "av" to "avenue", "ave" to "avenue",
+		"ch" to "chemin", "aut" to "autoroute", "rte" to "route", "km" to "kilometers")
+	private val irregular = mapOf("one" to "first", "two" to "second", "three" to "third",
+		"five" to "fifth", "eight" to "eighth", "nine" to "ninth", "twelve" to "twelfth")
+
+	private fun ordinalName(number: Long): String {
+		val cardinal = speakNumber(number)
+		val last = cardinal.substringAfterLast(' ')
+		val suffix = irregular[last] ?: if (last.endsWith("y")) last.dropLast(1) + "ieth" else last + "th"
+		return cardinal.dropLast(last.length) + suffix
+	}
+
+	fun normalize(raw: String): String {
+		var text = marks.replace(Normalizer.normalize(raw.lowercase(Locale.ROOT), Normalizer.Form.NFD), "")
+			.replace("œ", "oe").replace("æ", "ae").replace('’', '\'')
+		text = text.replace(Regex("""\bpie[\s-]+ix\b"""), "mtlpie mtlneuf")
+			.replace(Regex("""\b(a|qc)[ -]+(?=\d)""")) { if (it.groupValues[1] == "a") "autoroute " else "route " }
+			.replace(Regex("""\b(st|ste|boul|blvd|av|ave|ch|aut|rte)\.(?=\s|$)"""), "$1")
+			.replace(Regex("""\b([dl])'(?=[a-z])""")) { if (it.groupValues[1] == "d") "de " else "le " }
+			.replace(Regex("""\b(\d+),(\d{1,2})\b"""), "$1.$2")
+			.replace('\'', ' ')
+		text = ordinal.replace(text) { ordinalName(it.groupValues[1].toLong()) }
+		text = digitSuffix.replace(text, "$1 $2")
+		text = text.replace(Regex("""(\d)(?=km\b)"""), "$1 ").replace('-', ' ')
+		return word.replace(numbers(text)) {
+			val token = replacements[it.value] ?: it.value
+			if (token in names) "mtl$token" else token
+		}.replace(Regex("""\s+"""), " ").trim()
+	}
+}

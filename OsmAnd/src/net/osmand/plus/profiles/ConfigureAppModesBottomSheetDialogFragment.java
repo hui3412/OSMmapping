@@ -1,5 +1,7 @@
 package net.osmand.plus.profiles;
 
+import android.os.Bundle;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.FragmentManager;
@@ -24,6 +26,21 @@ public class ConfigureAppModesBottomSheetDialogFragment
 	private List<ApplicationMode> allModes = new ArrayList<>();
 	private final Set<ApplicationMode> selectedModes = new HashSet<>();
 	
+	@Override
+	public void createMenuItems(Bundle savedInstanceState) {
+		super.createMenuItems(savedInstanceState);
+		android.widget.Button order = new android.widget.Button(getThemedContext());
+		order.setText("Show, hide and reorder icons");
+		order.setAllCaps(false);
+		order.setOnClickListener(v -> {
+			if (getActivity() instanceof net.osmand.plus.activities.MapActivity activity) {
+				dismiss();
+				RouteIconOrder.show(activity);
+			}
+		});
+		items.add(1, new net.osmand.plus.base.bottomsheetmenu.BaseBottomSheetItem.Builder().setCustomView(order).create());
+	}
+
 	@Override
 	public void onResume() {
 		super.onResume();

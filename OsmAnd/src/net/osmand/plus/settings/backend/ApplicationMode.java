@@ -67,6 +67,10 @@ public class ApplicationMode {
 			.icon(R.drawable.ic_action_pedestrian_dark)
 			.description(R.string.base_profile_descr_pedestrian).reg();
 
+	public static final ApplicationMode EBIKE = create(PEDESTRIAN, R.string.local_ebike, "local_ebike")
+			.icon(R.drawable.ic_action_local_ebike)
+			.description(R.string.local_ebike_info).reg();
+
 	public static final ApplicationMode TRUCK = create(CAR, R.string.app_mode_truck, "truck")
 			.icon(R.drawable.ic_action_truck_dark)
 			.description(R.string.app_mode_truck).reg();
@@ -81,6 +85,14 @@ public class ApplicationMode {
 	public static final ApplicationMode PUBLIC_TRANSPORT = createBase(R.string.app_mode_public_transport, "public_transport")
 			.icon(R.drawable.ic_action_bus_dark)
 			.description(R.string.base_profile_descr_public_transport).reg();
+
+	public static final ApplicationMode TIMETABLE = create(PUBLIC_TRANSPORT, R.string.timetable_profile, "montreal_timetable")
+			.icon(R.drawable.ic_action_bus_clock)
+			.description(R.string.timetable_description).reg();
+
+	public static final ApplicationMode MIXED = create(PUBLIC_TRANSPORT, R.string.mixed_transport, "montreal_mixed")
+			.icon(R.drawable.ic_action_mixed_transport)
+			.description(R.string.mixed_info).reg();
 
 	public static final ApplicationMode TRAIN = createBase(R.string.app_mode_train, "train")
 			.icon(R.drawable.ic_action_train)
@@ -825,6 +837,10 @@ public class ApplicationMode {
 	@Override
 	public String toString() {
 		return getStringKey();
+	}
+
+	public boolean supportsDrivingAlerts() {
+		return this == CAR || this == TRUCK || this == MOTORCYCLE;
 	}
 
 	public boolean isAppModeDerivedFromCar() {

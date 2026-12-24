@@ -424,6 +424,15 @@ public class MapActivityActions extends MapActions {
 					return true;
 				}));
 
+		adapter.addItem(new ContextMenuItem(AdditionalFeatures.ID)
+				.setTitleId(R.string.additional_features, activity)
+				.setIcon(R.drawable.ic_action_volume_up)
+				.setListener((uiAdapter, view, item, isChecked) -> {
+					activity.closeDrawer();
+					AdditionalFeatures.show(activity);
+					return true;
+				}));
+
 		adapter.addItem(new ContextMenuItem(DRAWER_MAP_MARKERS_ID)
 				.setTitleId(R.string.map_markers, activity)
 				.setIcon(R.drawable.ic_action_flag)

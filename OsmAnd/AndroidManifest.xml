@@ -75,9 +75,6 @@
 		<package android:name="com.android.gpstest.osmdroid" />
 		<package android:name="com.dsi.ant.plugins.antplus" />
 
-		<intent>
-			<action android:name="android.intent.action.TTS_SERVICE" />
-		</intent>
 	</queries>
 
 	<!-- android:theme="@style/OsmandLightDarkActionBarTheme" -->
@@ -104,7 +101,7 @@
 
 		<provider
 			android:name="androidx.core.content.FileProvider"
-			android:authorities="net.osmand.plus.fileprovider"
+			android:authorities="${applicationId}.fileprovider"
 			android:exported="false"
 			android:grantUriPermissions="true" >
 			<meta-data

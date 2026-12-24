@@ -4,6 +4,8 @@ import static net.osmand.aidlapi.OsmAndCustomizationConstants.*;
 
 import androidx.annotation.NonNull;
 
+import net.osmand.plus.activities.AdditionalFeatures;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,6 +16,7 @@ public class DrawerMenuItemsSettings extends ContextMenuItemsSettings {
 	static {
 		originalOrderIds.add(DRAWER_SALE_ID);
 		originalOrderIds.add(DRAWER_DASHBOARD_ID);
+		originalOrderIds.add(AdditionalFeatures.ID);
 		originalOrderIds.add(DRAWER_MAP_MARKERS_ID);
 		originalOrderIds.add(DRAWER_MY_PLACES_ID);
 		originalOrderIds.add(DRAWER_FAVORITES_ID);

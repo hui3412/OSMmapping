@@ -1,0 +1,152 @@
+package net.osmand.plus.voice
+
+import android.content.res.AssetManager
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioTrack
+import android.os.SystemClock
+import com.k2fsa.sherpa.onnx.GenerationConfig
+import com.k2fsa.sherpa.onnx.OfflineTts
+import com.k2fsa.sherpa.onnx.OfflineTtsConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
+import net.osmand.PlatformUtil
+import net.osmand.plus.api.AudioFocusHelperImpl
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+
+internal class KokoroSpeech(private val assets: AssetManager) {
+	private val log = PlatformUtil.getLog(KokoroSpeech::class.java)
+	private val executor = ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, LinkedBlockingQueue())
+	private val generation = AtomicInteger()
+	private var engine: OfflineTts? = null
+
+	// Only the synthesis worker touches ONNX and the cache. Playback is ordered
+	// separately so the next maneuver can be rendered while a prompt is audible.
+	private val playback = ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, LinkedBlockingQueue())
+	private class Clip(val samples: FloatArray, val sampleRate: Int)
+	private val cache = object : android.util.LruCache<Pair<String, Float>, Clip>(8 * 1024 * 1024) {
+		override fun sizeOf(key: Pair<String, Float>, value: Clip) = value.samples.size * 4
+	}
+
+	private fun render(text: String, speed: Float, request: Int): Clip? {
+		if (generation.get() != request) return null
+		val key = MontrealSpeech.normalize(text) to speed
+		cache.get(key)?.let { return it }
+		val tts = engine ?: createEngine().also { engine = it }
+		if (generation.get() != request) return null
+		val audio = tts.generateWithConfig(key.first, GenerationConfig(silenceScale = 0.10f, speed = speed, sid = 0))
+		if (audio.samples.isEmpty() || generation.get() != request) return null
+		return Clip(audio.samples, audio.sampleRate).also { cache.put(key, it) }
+	}
+
+	fun prepare(text: String, speed: Float) {
+		val request = generation.get()
+		executor.execute {
+			try {
+				render(text, speed, request)
+			} catch (error: Exception) {
+				log.warn("Kokoro prediction failed", error)
+			} catch (error: LinkageError) {
+				log.warn("Kokoro prediction unavailable", error)
+			}
+		}
+	}
+
+	fun enqueue(text: String, speed: Float, usage: Int, delayMs: Int, onDone: Runnable) {
+		val request = generation.get()
+		val ready = executor.submit<Clip?> {
+			if (isCurrent(request)) render(text, speed, request) else null
+		}
+		playback.execute {
+			try {
+				val clip = ready.get()
+				if (clip != null && isCurrent(request)) play(clip, usage, delayMs, request)
+			} catch (error: Exception) {
+				log.error("Kokoro navigation speech failed", error)
+			} finally {
+				onDone.run()
+			}
+		}
+	}
+
+	fun stop() {
+		generation.incrementAndGet()
+		// Let pending render futures finish as cancelled by generation, never strand a waiting player.
+		playback.queue.clear()
+		executor.execute { cache.evictAll() }
+	}
+
+	fun close() {
+		stop()
+		executor.execute {
+			engine?.release()
+			engine = null
+		}
+		executor.shutdown()
+		playback.shutdown()
+	}
+
+	private fun isCurrent(request: Int): Boolean =
+		generation.get() == request && AudioFocusHelperImpl.playbackAuthorized
+
+	private fun createEngine(): OfflineTts {
+		val directory = "kokoro-multi-lang-v1_1"
+		val kokoro = OfflineTtsKokoroModelConfig(
+			model = "$directory/model.onnx",
+			voices = "$directory/voices.bin",
+			tokens = "$directory/tokens.txt",
+			lexicon = "$directory/lexicon-us-en.txt,montreal-lexicon.txt",
+			lang = "en-us",
+		)
+		return OfflineTts(assets, OfflineTtsConfig(model = OfflineTtsModelConfig(kokoro = kokoro, numThreads = 2)))
+	}
+
+	private fun play(audio: Clip, usage: Int, delayMs: Int, request: Int) {
+		val samples = audio.samples
+		if (samples.isEmpty() || !isCurrent(request)) return
+
+		val sampleRate = audio.sampleRate
+		val channels = AudioFormat.CHANNEL_OUT_MONO
+		val encoding = AudioFormat.ENCODING_PCM_FLOAT
+		val bufferSize = AudioTrack.getMinBufferSize(sampleRate, channels, encoding)
+		check(bufferSize > 0) { "AudioTrack buffer is unavailable: $bufferSize" }
+		val attributes = AudioAttributes.Builder()
+			.setUsage(usage)
+			.setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+			.build()
+		val format = AudioFormat.Builder()
+			.setSampleRate(sampleRate)
+			.setChannelMask(channels)
+			.setEncoding(encoding)
+			.build()
+		val track = AudioTrack(attributes, format, bufferSize, AudioTrack.MODE_STREAM, AudioManager.AUDIO_SESSION_ID_GENERATE)
+		try {
+			check(track.state == AudioTrack.STATE_INITIALIZED) { "AudioTrack could not initialize" }
+			if (delayMs > 0) SystemClock.sleep(delayMs.toLong())
+			if (!isCurrent(request)) return
+			track.play()
+			var written = 0
+			var deadline = SystemClock.elapsedRealtime() + 3000
+			while (written < samples.size && isCurrent(request) && SystemClock.elapsedRealtime() < deadline) {
+				val count = track.write(samples, written, samples.size - written, AudioTrack.WRITE_NON_BLOCKING)
+				check(count >= 0) { "AudioTrack write failed: $count" }
+				if (count == 0) {
+					SystemClock.sleep(8)
+				} else {
+					written += count
+					deadline = SystemClock.elapsedRealtime() + 3000
+				}
+			}
+			val drainDeadline = SystemClock.elapsedRealtime() + 3000
+			while (isCurrent(request) && track.playbackHeadPosition < written && SystemClock.elapsedRealtime() < drainDeadline) {
+				SystemClock.sleep(10)
+			}
+		} finally {
+			track.release()
+		}
+	}
+}

@@ -98,7 +98,6 @@ import net.osmand.plus.settings.backend.preferences.OsmandPreference;
 import net.osmand.plus.settings.enums.RouteCalculationMethod;
 import net.osmand.plus.settings.enums.HistorySource;
 import net.osmand.plus.settings.fragments.RouteLineAppearanceFragment;
-import net.osmand.plus.settings.fragments.voice.VoiceLanguageBottomSheetFragment;
 import net.osmand.plus.track.SelectTrackTabsFragment;
 import net.osmand.plus.track.SelectTrackTabsFragment.GpxFileSelectionListener;
 import net.osmand.plus.track.fragments.TrackSelectSegmentBottomSheet;
@@ -490,6 +489,29 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 
 	public void build(LinearLayout rootView) {
 		rootView.removeAllViews();
+		MapActivity activity = getMapActivity();
+		ApplicationMode profile = activity == null ? null : activity.getApp().getRoutingHelper().getAppMode();
+		if (profile == ApplicationMode.TIMETABLE || profile == ApplicationMode.MIXED) {
+			android.widget.Button schedule = new android.widget.Button(rootView.getContext());
+			schedule.setAllCaps(false);
+			boolean loading = activity.getApp().getTransportRoutingHelper().isRefreshingSchedule();
+			String title = profile == ApplicationMode.MIXED ? "Mixed transport" : "Montréal transit";
+			schedule.setSingleLine(false);
+			boolean previous = activity.getApp().getTransportRoutingHelper().getRoutes() != null;
+			schedule.setText(title + "\n" + net.osmand.plus.stm.StmPlanner.searchLabel()
+					+ (loading ? (previous ? "\nUpdating · Previous results below" : "\nUpdating") : ""));
+			schedule.setOnClickListener(v -> net.osmand.plus.stm.StmPlanner.show(activity, profile == ApplicationMode.MIXED));
+			LinearLayout row = new LinearLayout(rootView.getContext());
+			row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+			row.addView(schedule, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+			if (loading) {
+				android.widget.ProgressBar spinner = new android.widget.ProgressBar(rootView.getContext(), null, android.R.attr.progressBarStyleSmall);
+				spinner.setContentDescription("Updating transit routes");
+				int size = AndroidUtils.dpToPx(activity, 32);
+				row.addView(spinner, size, size);
+			}
+			rootView.addView(row);
+		}
 		for (BaseCard card : menuCards) {
 			rootView.addView(card.build(rootView.getContext()));
 		}
@@ -561,7 +583,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 				LatLon startLocation = transportRoutingHelper.getStartLocation();
 				LatLon endLocation = transportRoutingHelper.getEndLocation();
 				int approxPedestrianTime = (int) MapUtils.getDistance(startLocation, endLocation);
-				boolean showPedestrianCard = approxPedestrianTime < travelTime + 60 && approxPedestrianTime < MAX_PEDESTRIAN_ROUTE_DURATION;
+				boolean showPedestrianCard = !(route instanceof net.osmand.plus.stm.ScheduledResult) && approxPedestrianTime < travelTime + 60 && approxPedestrianTime < MAX_PEDESTRIAN_ROUTE_DURATION;
 				boolean hasTopCard = false;
 				if (routes.size() > 1 && routeSelected) {
 					int currentRoute = app.getTransportRoutingHelper().getCurrentRoute();
@@ -577,11 +599,14 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 						hasTopCard = true;
 					}
 				}
-				for (int i = 0; i < routes.size(); i++) {
+				List<List<Integer>> groups = PublicTransportCard.groupedDepartures(routes);
+				for (List<Integer> group : groups) {
+					int i = group.get(0);
 					route = routes.get(i);
 					PublicTransportCard card = new PublicTransportCard(mapActivity, startLocation, endLocation, route, i);
+					card.setDepartures(routes, group);
 					card.setShowButtonCustomTitle(mapActivity.getString(R.string.shared_string_show_on_map));
-					card.setShowBottomShadow(i == routes.size() - 1 && !showPedestrianCard);
+					card.setShowBottomShadow(group == groups.get(groups.size() - 1) && !showPedestrianCard);
 					card.setShowTopShadow(i != 0 || hasTopCard);
 					card.setListener(this);
 					menuCards.add(card);
@@ -1278,12 +1303,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		View item = createToolbarOptionView(active, text, parameter.getActiveIconId(), parameter.getDisabledIconId(), v -> {
 			OsmandApplication app = getApp();
 			if (app != null) {
-				if (app.getSettings().isVoiceProviderNotSelected(appMode)) {
-					VoiceLanguageBottomSheetFragment.showInstance(mapActivity.getSupportFragmentManager(),
-							null, appMode, true);
-				} else {
-					app.getRoutingOptionsHelper().switchSound();
-				}
+				app.getRoutingOptionsHelper().switchSound();
 				boolean active1 = !app.getRoutingHelper().getVoiceRouter().isMuteForMode(appMode);
 				String text1 = app.getString(active1 ? R.string.shared_string_on : R.string.shared_string_off);
 

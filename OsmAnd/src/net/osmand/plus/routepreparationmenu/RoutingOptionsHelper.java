@@ -3,9 +3,7 @@ package net.osmand.plus.routepreparationmenu;
 import static net.osmand.plus.settings.fragments.RouteParametersFragment.AVOID_ROUTING_PARAMETER_PREFIX;
 import static net.osmand.router.GeneralRouter.*;
 
-import android.app.Activity;
 import android.content.Context;
-import android.content.Intent;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,18 +14,13 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.AppCompatCheckedTextView;
 
-import net.osmand.CallbackWithObject;
 import net.osmand.Collator;
-import net.osmand.IndexConstants;
 import net.osmand.Location;
 import net.osmand.OsmAndCollator;
 import net.osmand.data.LatLon;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
-import net.osmand.plus.download.DownloadActivity;
-import net.osmand.plus.download.DownloadActivityType;
-import net.osmand.plus.helpers.FileNameTranslationHelper;
 import net.osmand.plus.helpers.TargetPointsHelper;
 import net.osmand.plus.helpers.TargetPoint;
 import net.osmand.plus.routepreparationmenu.data.PermanentAppModeOptions;
@@ -40,15 +33,10 @@ import net.osmand.plus.routing.RoutingHelperUtils;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
-import net.osmand.plus.settings.backend.preferences.OsmandPreference;
 import net.osmand.plus.settings.enums.ThemeUsageContext;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.UiUtilities;
-import net.osmand.plus.voice.JsMediaCommandPlayer;
-import net.osmand.plus.voice.JsTtsCommandPlayer;
-import net.osmand.plus.widgets.alert.AlertDialogData;
-import net.osmand.plus.widgets.alert.CustomAlert;
 import net.osmand.plus.widgets.ctxmenu.ContextMenuAdapter;
 import net.osmand.plus.widgets.ctxmenu.ContextMenuUtils;
 import net.osmand.plus.widgets.ctxmenu.data.ContextMenuItem;
@@ -56,13 +44,11 @@ import net.osmand.router.GeneralRouter;
 import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
 
-import java.io.File;
 import java.util.*;
 
 
 public class RoutingOptionsHelper {
 
-	public static final String MORE_VALUE = "MORE_VALUE";
 	public static final String DRIVING_STYLE = "driving_style";
 
 	private final OsmandApplication app;
@@ -106,101 +92,6 @@ public class RoutingOptionsHelper {
 		ApplicationMode mode = routingHelper.getAppMode();
 		boolean mute = !routingHelper.getVoiceRouter().isMuteForMode(mode);
 		routingHelper.getVoiceRouter().setMuteForMode(mode, mute);
-	}
-
-	public void selectVoiceGuidance(MapActivity mapActivity, CallbackWithObject<String> callback, ApplicationMode applicationMode) {
-		ContextMenuAdapter contextMenuAdapter = new ContextMenuAdapter(app);
-
-		String[] entries;
-		String[] entrieValues;
-		Set<String> voiceFiles = getVoiceFiles(mapActivity);
-		entries = new String[voiceFiles.size() + 2];
-		entrieValues = new String[voiceFiles.size() + 2];
-		int k = 0;
-		int selected = -1;
-		String selectedValue = mapActivity.getSettings().VOICE_PROVIDER.getModeValue(applicationMode);
-		entrieValues[k] = OsmandSettings.VOICE_PROVIDER_NOT_USE;
-		entries[k] = mapActivity.getResources().getString(R.string.shared_string_do_not_use);
-		contextMenuAdapter.addItem(new ContextMenuItem(null).setTitle(entries[k]));
-		if (OsmandSettings.VOICE_PROVIDER_NOT_USE.equals(selectedValue)) {
-			selected = k;
-		}
-		k++;
-		for (String s : voiceFiles) {
-			entries[k] = (s.contains("tts") ? mapActivity.getResources().getString(R.string.ttsvoice) + " " : "") +
-					FileNameTranslationHelper.getVoiceName(mapActivity, s);
-			entrieValues[k] = s;
-			contextMenuAdapter.addItem(new ContextMenuItem(null).setTitle(entries[k]));
-			if (s.equals(selectedValue)) {
-				selected = k;
-			}
-			k++;
-		}
-		entrieValues[k] = MORE_VALUE;
-		entries[k] = mapActivity.getResources().getString(R.string.install_more);
-		contextMenuAdapter.addItem(new ContextMenuItem(null).setTitle(entries[k]));
-
-		boolean nightMode = isNightMode();
-		AlertDialogData dialogData = new AlertDialogData(mapActivity, nightMode)
-				.setControlsColor(ColorUtilities.getAppModeColor(app, nightMode));
-
-		CustomAlert.showSingleSelection(dialogData, entries, selected, v -> {
-			int which = (int) v.getTag();
-			String value = entrieValues[which];
-			if (MORE_VALUE.equals(value)) {
-				Intent intent = new Intent(mapActivity, DownloadActivity.class);
-				intent.putExtra(DownloadActivity.TAB_TO_OPEN, DownloadActivity.DOWNLOAD_TAB);
-				intent.putExtra(DownloadActivity.FILTER_CAT, DownloadActivityType.VOICE_FILE.getTag());
-				mapActivity.startActivity(intent);
-			} else {
-				if (callback != null) {
-					callback.processResult(value);
-				}
-			}
-		});
-	}
-
-	public String getVoiceProviderName(Context ctx, String value) {
-		if (OsmandSettings.VOICE_PROVIDER_NOT_USE.equals(value)) {
-			return ctx.getResources().getString(R.string.shared_string_do_not_use);
-		} else {
-			return (value.contains("tts") ? ctx.getResources().getString(R.string.ttsvoice) + " " : "") +
-					FileNameTranslationHelper.getVoiceName(ctx, value);
-		}
-	}
-
-	public void applyVoiceProvider(MapActivity mapActivity, String provider, boolean applyAllModes) {
-		OsmandApplication app = mapActivity.getApp();
-		ApplicationMode selectedAppMode = app.getRoutingHelper().getAppMode();
-		OsmandPreference<String> VP = app.getSettings().VOICE_PROVIDER;
-		if (applyAllModes) {
-			for (ApplicationMode mode : ApplicationMode.allPossibleValues()) {
-				VP.setModeValue(mode, provider);
-			}
-		}
-		VP.setModeValue(selectedAppMode, provider);
-		app.initVoiceCommandPlayer(mapActivity, selectedAppMode, null,
-				false, true, false, applyAllModes);
-	}
-
-	public Set<String> getVoiceFiles(Activity activity) {
-		// read available voice data
-		OsmandApplication app = ((OsmandApplication) activity.getApplication());
-		File extStorage = app.getAppPath(IndexConstants.VOICE_INDEX_DIR);
-		Set<String> setFiles = new LinkedHashSet<>();
-		if (extStorage.exists()) {
-			File[] voiceDirs = extStorage.listFiles();
-			if (voiceDirs != null) {
-				for (File f : voiceDirs) {
-					if (f.isDirectory()) {
-						if (JsMediaCommandPlayer.isMyData(f) || JsTtsCommandPlayer.isMyData(f)) {
-							setFiles.add(f.getName());
-						}
-					}
-				}
-			}
-		}
-		return setFiles;
 	}
 
 	public void applyRoutingParameter(LocalRoutingParameter rp, boolean isChecked) {
