@@ -18,7 +18,7 @@
 	<string name="backtrack_on">Record dots</string>
 	<string name="backtrack_on_descr">Works with the app closed. Shows a small notification.</string>
 	<string name="backtrack_show">Show dots on the map</string>
-	<string name="backtrack_show_descr">Blue for the last day, grey for older. Tap one to see the time.</string>
+	<string name="backtrack_show_descr">Red for the last day, light red for older. Tap one to see the time.</string>
 	<string name="backtrack_details">Spacing and history</string>
 	<string name="backtrack_distance">Distance between dots</string>
 	<string name="backtrack_distance_hint">A new dot appears after you have moved this far.</string>
