@@ -101,8 +101,8 @@ public class OsmandMonitoringPlugin extends OsmandPlugin {
 
 	private void registerWidgetsVisibility() {
 		for (WidgetType widget : WidgetGroup.TRIP_RECORDING.getWidgets()) {
-			ApplicationMode[] appModes = widget == TRIP_RECORDING_DISTANCE ? null : new ApplicationMode[] {};
-			WidgetsAvailabilityHelper.regWidgetVisibility(widget, appModes);
+			// Off by default: recording is started from the menu, not from a button on the map
+			WidgetsAvailabilityHelper.regWidgetVisibility(widget, new ApplicationMode[] {});
 		}
 	}
 
