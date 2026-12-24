@@ -201,6 +201,9 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 		LayoutInflater themedInflater = UiUtilities.getInflater(getActivity(), isNightMode());
 		RecyclerView recyclerView = super.onCreateRecyclerView(themedInflater, parent, savedInstanceState);
 		recyclerView.setPadding(0, 0, 0, AndroidUtils.dpToPx(app, 80));
+		if (showAsCards()) {
+			recyclerView.addItemDecoration(new SettingsCards.Decoration(recyclerView.getContext(), isNightMode()));
+		}
 		return recyclerView;
 	}
 
@@ -216,6 +219,9 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 				Preference preference = getItem(position);
 				if (preference != null) {
 					onBindPreferenceViewHolder(preference, holder);
+				}
+				if (showAsCards()) {
+					SettingsCards.bind(this, holder, position, isNightMode());
 				}
 			}
 		};
@@ -311,7 +317,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 			if (view != null && !nightMode) {
 				AndroidUiHelper.setStatusBarContentColor(view, true);
 			}
-			return ColorUtilities.getListBgColorId(nightMode);
+			return ColorUtilities.getActivityBgColorId(nightMode);
 		} else {
 			return ColorUtilities.getStatusBarColorId(nightMode);
 		}
@@ -319,11 +325,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 
 	public boolean getContentStatusBarNightMode() {
 		boolean nightMode = isNightMode();
-		if (isProfileDependent()) {
-			return nightMode;
-		} else {
-			return true;
-		}
+		return nightMode;
 	}
 
 	@Override
@@ -442,6 +444,10 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 
 	protected abstract void setupPreferences();
 
+	protected boolean showAsCards() {
+		return true;
+	}
+
 	protected void onBindPreferenceViewHolder(@NonNull Preference preference, @NonNull PreferenceViewHolder holder) {
 		if (preference.isSelectable()) {
 			View selectableView = holder.itemView.findViewById(R.id.selectable_list_item);
@@ -493,7 +499,8 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 
 	protected void createToolbar(@NonNull LayoutInflater inflater, @NonNull View view) {
 		AppBarLayout appBarLayout = view.findViewById(R.id.appbar);
-		ViewCompat.setElevation(appBarLayout, 5.0f);
+		ViewCompat.setElevation(appBarLayout, 0f);
+		appBarLayout.setBackgroundColor(ColorUtilities.getActivityBgColor(app, isNightMode()));
 
 		View toolbarContainer = currentScreenType == null ? null :
 				UiUtilities.getInflater(requireActivity(), isNightMode()).inflate(currentScreenType.toolbarResId, appBarLayout);
@@ -732,7 +739,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 
 	@ColorRes
 	protected int getBackgroundColorRes() {
-		return ColorUtilities.getListBgColorId(isNightMode());
+		return ColorUtilities.getActivityBgColorId(isNightMode());
 	}
 
 	@ColorInt

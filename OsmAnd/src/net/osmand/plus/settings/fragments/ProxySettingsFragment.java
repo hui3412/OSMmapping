@@ -67,7 +67,7 @@ public class ProxySettingsFragment extends BaseSettingsFragment {
 		title.setTextColor(ColorUtilities.getActiveColor(app, isNightMode()));
 
 		ViewGroup container = view.findViewById(R.id.actions_container);
-		int colorId = ColorUtilities.getActiveButtonsAndLinksTextColorId(isNightMode());
+		int colorId = ColorUtilities.getAppBarContentColorId(isNightMode());
 		ImageButton button = (ImageButton) inflater.inflate(R.layout.action_button, container, false);
 		button.setImageDrawable(getIcon(R.drawable.ic_action_help_online, colorId));
 		button.setOnClickListener(v -> {

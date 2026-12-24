@@ -421,7 +421,7 @@ public class DownloadResourceGroupFragment extends BaseFullScreenDialogFragment
 	@Override
 	public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
 		if (!openAsDialog()) {
-			int colorResId = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+			int colorResId = ColorUtilities.getAppBarContentColorId(nightMode);
 
 			MenuItem itemReload = menu.add(0, RELOAD_ID, 0, R.string.shared_string_refresh);
 			itemReload.setIcon(getIcon(R.drawable.ic_action_refresh_dark, colorResId));

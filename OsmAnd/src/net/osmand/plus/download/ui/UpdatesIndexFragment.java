@@ -301,7 +301,7 @@ public class UpdatesIndexFragment extends BaseNestedListFragment implements Down
 			actionBar.setNavigationMode(ActionBar.NAVIGATION_MODE_STANDARD);
 		}
 		if (app.getAppCustomization().showDownloadExtraActions()) {
-			int colorResId = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+			int colorResId = ColorUtilities.getAppBarContentColorId(nightMode);
 			MenuItem item = menu.add(0, RELOAD_ID, 0, R.string.shared_string_refresh);
 			Drawable icRefresh = getIcon(R.drawable.ic_action_refresh_dark, colorResId);
 			item.setIcon(icRefresh);

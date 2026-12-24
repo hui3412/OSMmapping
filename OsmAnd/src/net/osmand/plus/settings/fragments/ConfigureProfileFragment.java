@@ -4,18 +4,16 @@ import static net.osmand.plus.utils.UiUtilities.CompoundButtonType.TOOLBAR;
 
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Canvas;
-import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.ColorRes;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.SwitchCompat;
@@ -24,10 +22,7 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
-import androidx.preference.PreferenceGroup;
-import androidx.preference.PreferenceGroupAdapter;
 import androidx.preference.PreferenceViewHolder;
-import androidx.recyclerview.widget.RecyclerView;
 
 import net.osmand.PlatformUtil;
 import net.osmand.plus.R;
@@ -85,13 +80,6 @@ public class ConfigureProfileFragment extends BaseSettingsFragment implements Co
 	@ColorRes
 	protected int getBackgroundColorRes() {
 		return ColorUtilities.getActivityBgColorId(isNightMode());
-	}
-
-	@Override
-	public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-		View view = super.onCreateView(inflater, container, savedInstanceState);
-		getListView().addItemDecoration(createDividerItemDecoration());
-		return view;
 	}
 
 	@Override
@@ -202,53 +190,6 @@ public class ConfigureProfileFragment extends BaseSettingsFragment implements Co
 		});
 	}
 
-	private RecyclerView.ItemDecoration createDividerItemDecoration() {
-		Drawable dividerLight = new ColorDrawable(ContextCompat.getColor(app, R.color.list_background_color_light));
-		Drawable dividerDark = new ColorDrawable(ContextCompat.getColor(app, R.color.list_background_color_dark));
-		int pluginDividerHeight = dpToPx(3);
-
-		return new RecyclerView.ItemDecoration() {
-			@Override
-			public void onDraw(@NonNull Canvas canvas, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
-				int dividerLeft = parent.getPaddingLeft();
-				int dividerRight = parent.getWidth() - parent.getPaddingRight();
-
-				int childCount = parent.getChildCount();
-				for (int i = 0; i < childCount - 1; i++) {
-					View child = parent.getChildAt(i);
-
-					if (shouldDrawDivider(child)) {
-						RecyclerView.LayoutParams params = (RecyclerView.LayoutParams) child.getLayoutParams();
-
-						int dividerTop = child.getBottom() + params.bottomMargin;
-						int dividerBottom = dividerTop + pluginDividerHeight;
-
-						Drawable divider = isNightMode() ? dividerDark : dividerLight;
-						divider.setBounds(dividerLeft, dividerTop, dividerRight, dividerBottom);
-						divider.draw(canvas);
-					}
-				}
-			}
-
-			@Override
-			public void getItemOffsets(@NonNull Rect outRect, @NonNull View view, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
-				if (shouldDrawDivider(view)) {
-					outRect.set(0, 0, 0, pluginDividerHeight);
-				}
-			}
-
-			private boolean shouldDrawDivider(View view) {
-				int position = getListView().getChildAdapterPosition(view);
-				Preference pref = ((PreferenceGroupAdapter) getListView().getAdapter()).getItem(position);
-				if (pref != null && pref.getParent() != null) {
-					PreferenceGroup preferenceGroup = pref.getParent();
-					return preferenceGroup.hasKey() && preferenceGroup.getKey().equals(PLUGIN_SETTINGS);
-				}
-				return false;
-			}
-		};
-	}
-
 	@Override
 	protected void onBindPreferenceViewHolder(@NonNull Preference preference, @NonNull PreferenceViewHolder holder) {
 		super.onBindPreferenceViewHolder(preference, holder);
@@ -291,7 +232,7 @@ public class ConfigureProfileFragment extends BaseSettingsFragment implements Co
 	@Override
 	protected void setupPreferences() {
 		Preference generalSettings = findPreference("general_settings");
-		generalSettings.setIcon(getContentIcon(R.drawable.ic_action_settings));
+		generalSettings.setIcon(tile(R.drawable.ic_action_settings, R.color.settings_tile_gray));
 
 		setupNavigationSettingsPref();
 		setupConfigureMapPref();
@@ -309,9 +250,14 @@ public class ConfigureProfileFragment extends BaseSettingsFragment implements Co
 		setupFreeFavoritesBackupCard();
 	}
 
+	@NonNull
+	private Drawable tile(@DrawableRes int iconId, @ColorRes int colorId) {
+		return SettingsCards.tile(requireContext(), iconId, getColor(colorId));
+	}
+
 	private void setupNavigationSettingsPref() {
 		Preference navigationSettings = findPreference("navigation_settings");
-		navigationSettings.setIcon(getContentIcon(R.drawable.ic_action_gdirections_dark));
+		navigationSettings.setIcon(tile(R.drawable.ic_action_gdirections_dark, R.color.settings_tile_blue));
 		navigationSettings.setVisible(!getSelectedAppMode().isDerivedRoutingFrom(ApplicationMode.DEFAULT));
 	}
 
@@ -336,7 +282,7 @@ public class ConfigureProfileFragment extends BaseSettingsFragment implements Co
 			return;
 		}
 		Preference configureMap = findPreference(CONFIGURE_MAP);
-		configureMap.setIcon(getContentIcon(R.drawable.ic_action_layers));
+		configureMap.setIcon(tile(R.drawable.ic_action_layers, R.color.settings_tile_green));
 
 		Intent intent = new Intent(ctx, MapActivity.class);
 		intent.putExtra(OPEN_CONFIG_ON_MAP, MAP_CONFIG);
@@ -346,7 +292,7 @@ public class ConfigureProfileFragment extends BaseSettingsFragment implements Co
 
 	private void setupConfigureScreenPref() {
 		Preference configureMap = findPreference(CONFIGURE_SCREEN);
-		configureMap.setIcon(getContentIcon(R.drawable.ic_configure_screen_dark));
+		configureMap.setIcon(tile(R.drawable.ic_configure_screen_dark, R.color.settings_tile_indigo));
 	}
 
 	private void setupProfileAppearancePref() {
@@ -355,7 +301,7 @@ public class ConfigureProfileFragment extends BaseSettingsFragment implements Co
 			return;
 		}
 		Preference profileAppearance = findPreference(PROFILE_APPEARANCE);
-		profileAppearance.setIcon(getContentIcon(getSelectedAppMode().getIconRes()));
+		profileAppearance.setIcon(tile(getSelectedAppMode().getIconRes(), R.color.settings_tile_orange));
 		profileAppearance.setFragment(ProfileAppearanceFragment.TAG);
 	}
 
@@ -403,8 +349,8 @@ public class ConfigureProfileFragment extends BaseSettingsFragment implements Co
 				preference.setKey(plugin.getId());
 				preference.setTitle(plugin.getName());
 				preference.setSummary(plugin.getPrefsDescription());
-				preference.setIcon(getContentIcon(plugin.getLogoResourceId()));
-				preference.setLayoutResource(R.layout.preference_with_descr);
+				preference.setIcon(tile(plugin.getLogoResourceId(), R.color.settings_tile_gray));
+				preference.setLayoutResource(R.layout.preference_page_row);
 				preference.setFragment(plugin.getSettingsScreenType().fragmentName);
 
 				category.addPreference(preference);
@@ -415,7 +361,7 @@ public class ConfigureProfileFragment extends BaseSettingsFragment implements Co
 	private void setupUiCustomizationPref() {
 		Preference uiCustomization = findPreference(UI_CUSTOMIZATION);
 		if (uiCustomization != null) {
-			uiCustomization.setIcon(getContentIcon(R.drawable.ic_action_ui_customization));
+			uiCustomization.setIcon(tile(R.drawable.ic_action_ui_customization, R.color.settings_tile_purple));
 		}
 	}
 

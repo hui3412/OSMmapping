@@ -5,11 +5,11 @@
     android:viewportHeight="24">
   <path
       android:pathData="M2,4H22V6H2V4Z"
-      android:fillColor="#ffffff"/>
+      android:fillColor="@color/toolbar_icon"/>
   <path
       android:pathData="M2,18H22V20H2V18Z"
-      android:fillColor="#ffffff"/>
+      android:fillColor="@color/toolbar_icon"/>
   <path
       android:pathData="M22,11H2V13H22V11Z"
-      android:fillColor="#ffffff"/>
+      android:fillColor="@color/toolbar_icon"/>
 </vector>

@@ -63,7 +63,7 @@ public class LocalItemFragment extends LocalBaseFragment
 		menuProvider = new ItemMenuProvider(requireDownloadActivity(), this);
 		menuProvider.setShowInfoItem(false);
 		menuProvider.setItem(localItem);
-		menuProvider.setIconColorId(ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode));
+		menuProvider.setIconColorId(ColorUtilities.getAppBarContentColorId(nightMode));
 	}
 
 	@Override
@@ -84,7 +84,7 @@ public class LocalItemFragment extends LocalBaseFragment
 		ViewCompat.setElevation(toolbarLayout, 5);
 
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
-		toolbar.setNavigationIcon(getIcon(AndroidUtils.getNavigationIconResId(app), ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode)));
+		toolbar.setNavigationIcon(getIcon(AndroidUtils.getNavigationIconResId(app), ColorUtilities.getAppBarContentColorId(nightMode)));
 		toolbar.setNavigationContentDescription(R.string.access_shared_string_navigate_up);
 		toolbar.setNavigationOnClickListener(v -> {
 			FragmentActivity activity = getActivity();

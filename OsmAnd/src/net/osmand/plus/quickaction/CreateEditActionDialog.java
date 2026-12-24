@@ -102,7 +102,7 @@ public class CreateEditActionDialog extends BaseFullScreenDialogFragment impleme
 		Toolbar toolbar = root.findViewById(R.id.toolbar);
 		toolbar.setTitle(isNew ? R.string.quick_action_new_action : R.string.quick_action_edit_action);
 
-		int color = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+		int color = ColorUtilities.getAppBarContentColorId(nightMode);
 		toolbar.setTitleTextColor(ContextCompat.getColor(app, color));
 		toolbar.setNavigationIcon(getIcon(AndroidUtils.getNavigationIconResId(app), color));
 		toolbar.setNavigationContentDescription(R.string.access_shared_string_navigate_up);
@@ -126,7 +126,7 @@ public class CreateEditActionDialog extends BaseFullScreenDialogFragment impleme
 
 	private void setupHeader(@NonNull View root, @Nullable Bundle savedInstanceState) {
 		EditText nameEditText = root.findViewById(R.id.name);
-		nameEditText.setTextColor(ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode));
+		nameEditText.setTextColor(ColorUtilities.getAppBarContentColor(app, nightMode));
 		nameEditText.addTextChangedListener(new SimpleTextWatcher() {
 			@Override
 			public void onTextChanged(CharSequence charSequence, int i, int i1, int i2) {

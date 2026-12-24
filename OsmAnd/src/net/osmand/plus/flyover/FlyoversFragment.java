@@ -446,7 +446,7 @@ public class FlyoversFragment extends BaseFullScreenFragment implements FlyoverS
 			ab.setTitle(String.valueOf(selectionHelper.getSelectedItemsSize()));
 			AndroidUiHelper.setStatusBarColor(activity, ColorUtilities.getColor(app, ColorUtilities.getStatusBarActiveColorId(nightMode)));
 		} else {
-			ab.setHomeAsUpIndicator(getIcon(AndroidUtils.getNavigationIconResId(app), ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode)));
+			ab.setHomeAsUpIndicator(getIcon(AndroidUtils.getNavigationIconResId(app), ColorUtilities.getAppBarContentColorId(nightMode)));
 			ab.setBackgroundDrawable(new ColorDrawable(ColorUtilities.getAppBarColor(app, nightMode)));
 			ab.setTitle(R.string.shared_string_my_places);
 			activity.updateStatusBarColor();

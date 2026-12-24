@@ -191,7 +191,7 @@ public abstract class HistoryItemsFragment extends BaseFullScreenDialogFragment 
 		if (checked && !selectedItems.isEmpty()) {
 			shareButton.setImageDrawable(getIcon(R.drawable.ic_action_upload));
 		} else {
-			int color = ContextCompat.getColor(app, R.color.active_buttons_and_links_text_light);
+			int color = ColorUtilities.getAppBarContentColor(app, nightMode);
 			int colorWithAlpha = ColorUtilities.getColorWithAlpha(color, 0.5f);
 			shareButton.setImageDrawable(getPaintedIcon(R.drawable.ic_action_upload, colorWithAlpha));
 		}

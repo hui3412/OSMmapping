@@ -235,7 +235,7 @@ public class LocalItemsFragment extends LocalBaseFragment implements LocalItemLi
 			}
 
 			boolean selectionMode = controller.isSelectionMode();
-			int colorId = selectionMode ? ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode) : 0;
+			int colorId = selectionMode ? ColorUtilities.getAppBarContentColorId(nightMode) : 0;
 			actionBar.setHomeAsUpIndicator(getIcon(selectionMode ? R.drawable.ic_action_close : AndroidUtils.getNavigationIconResId(app), colorId));
 
 			int backgroundColorId = selectionMode ? getToolbarActiveColorId(nightMode) : getAppBarColorId(nightMode);

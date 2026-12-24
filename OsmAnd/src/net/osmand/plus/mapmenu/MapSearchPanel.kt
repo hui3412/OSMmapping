@@ -1,0 +1,155 @@
+package net.osmand.plus.mapmenu
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.util.AttributeSet
+import android.view.GestureDetector
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.annotation.StringRes
+import net.osmand.plus.OsmandApplication
+import net.osmand.plus.R
+import net.osmand.plus.activities.MapActivity
+import net.osmand.plus.search.ShowQuickSearchMode
+import net.osmand.plus.utils.AndroidUtils
+import net.osmand.plus.utils.ColorUtilities
+import net.osmand.plus.widgets.LinearLayoutEx
+
+/** Card at the bottom of the map: search field, directions and menu. Swipe it up or tap the handle for the menu. */
+class MapSearchPanel @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
+	LinearLayoutEx(context, attrs) {
+
+	private val app = context.applicationContext as OsmandApplication
+	private var mapActivity: MapActivity? = null
+	private var shownNight: Boolean? = null
+	private var shownModeKey: String? = null
+
+	private val card = LinearLayout(context)
+	private val handle = View(context)
+	private val search = LinearLayout(context)
+	private val searchIcon = ImageView(context)
+	private val searchText = TextView(context)
+	private val directions = circleButton(R.string.map_menu_directions)
+	private val menu = circleButton(R.string.backToMenu)
+
+	private val swipe = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+		override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+			val up = velocityY < -400 && -velocityY > Math.abs(velocityX)
+			if (up) openMenu()
+			return up
+		}
+	})
+
+	init {
+		orientation = VERTICAL
+		gravity = Gravity.CENTER_HORIZONTAL
+		visibility = GONE
+		clipToPadding = false
+		setPadding(dp(8), dp(4), dp(8), dp(8))
+
+		card.orientation = LinearLayout.VERTICAL
+		card.elevation = dp(4).toFloat()
+		card.isClickable = true
+		addView(card, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+
+		card.addView(handle, LinearLayout.LayoutParams(dp(36), dp(5)).apply {
+			gravity = Gravity.CENTER_HORIZONTAL
+			topMargin = dp(6)
+		})
+
+		val row = LinearLayout(context).apply {
+			gravity = Gravity.CENTER_VERTICAL
+			setPadding(dp(12), dp(8), dp(12), dp(12))
+		}
+		card.addView(row, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+
+		search.gravity = Gravity.CENTER_VERTICAL
+		search.setPadding(dp(12), 0, dp(12), 0)
+		search.isFocusable = true
+		search.contentDescription = context.getString(R.string.search_button)
+		searchIcon.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+		search.addView(searchIcon, LinearLayout.LayoutParams(dp(20), dp(20)))
+		searchText.setText(R.string.search_button)
+		searchText.textSize = 17f
+		searchText.setPaddingRelative(dp(8), 0, 0, 0)
+		search.addView(searchText)
+		search.setOnClickListener { openSearch() }
+		row.addView(search, LinearLayout.LayoutParams(0, dp(44), 1f))
+		for (button in listOf(directions, menu)) {
+			row.addView(button, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(10) })
+		}
+		directions.setOnClickListener { mapActivity?.let {
+			it.fragmentsHelper.dismissCardDialog()
+			app.osmandMap.mapActions.doRoute()
+		} }
+		menu.setOnClickListener { openMenu() }
+		card.setOnClickListener { openMenu() }
+	}
+
+	fun setMapActivity(activity: MapActivity?) {
+		mapActivity = activity
+	}
+
+	/** Returns true when the panel is on screen, so the buttons it replaces can hide. */
+	fun update(visible: Boolean, nightMode: Boolean): Boolean {
+		val target = if (visible) View.VISIBLE else View.GONE
+		if (visibility != target) visibility = target
+		if (visible) applyStyle(nightMode)
+		return visible
+	}
+
+	private fun applyStyle(nightMode: Boolean) {
+		val mode = app.settings.applicationMode
+		if (shownNight == nightMode && shownModeKey == mode.stringKey) return
+		shownNight = nightMode
+		shownModeKey = mode.stringKey
+
+		fun color(id: Int) = ColorUtilities.getColor(context, id)
+		val field = color(if (nightMode) R.color.search_field_background_dark else R.color.search_field_background_light)
+		val hint = ColorUtilities.getSecondaryTextColor(context, nightMode)
+		val active = ColorUtilities.getActiveColor(context, nightMode)
+		card.background = rounded(ColorUtilities.getListBgColor(context, nightMode), 20)
+		handle.background = rounded(color(if (nightMode) R.color.text_color_tertiary_dark else R.color.text_color_tertiary_light), 3)
+		search.background = rounded(field, 12)
+		searchText.setTextColor(hint)
+		searchIcon.setImageDrawable(app.uiUtilities.getPaintedIcon(R.drawable.ic_action_search_dark, hint))
+		directions.background = rounded(active, 22)
+		directions.setImageDrawable(app.uiUtilities.getPaintedIcon(R.drawable.ic_action_gdirections_dark, Color.WHITE))
+		menu.background = rounded(field, 22)
+		menu.setImageDrawable(app.uiUtilities.getPaintedIcon(mode.iconRes, mode.getProfileColor(nightMode)))
+	}
+
+	private fun openSearch() {
+		val helper = mapActivity?.fragmentsHelper ?: return
+		helper.dismissCardDialog()
+		helper.showQuickSearch(ShowQuickSearchMode.NEW_IF_EXPIRED, false)
+	}
+
+	private fun openMenu() {
+		MapActivity.clearPrevActivityIntent()
+		mapActivity?.openDrawer()
+	}
+
+	@SuppressLint("ClickableViewAccessibility")
+	override fun onInterceptTouchEvent(event: MotionEvent): Boolean = swipe.onTouchEvent(event)
+
+	private fun circleButton(@StringRes description: Int) = ImageView(context).apply {
+		contentDescription = context.getString(description)
+		scaleType = ImageView.ScaleType.CENTER_INSIDE
+		setPadding(dp(10), dp(10), dp(10), dp(10))
+		isFocusable = true
+	}
+
+	private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
+		setColor(color)
+		cornerRadius = dp(radius).toFloat()
+	}
+
+	private fun dp(value: Int) = AndroidUtils.dpToPx(context, value.toFloat())
+}

@@ -56,7 +56,7 @@ abstract class OBDDevicesBaseFragment : BaseFullScreenFragment() {
 		val appbar = view.findViewById<View>(R.id.appbar)
 		ViewCompat.setElevation(appbar, elevation)
 		val toolbar = view.findViewById<Toolbar>(R.id.toolbar)
-		toolbar.setTitleTextColor(ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode))
+		toolbar.setTitleTextColor(ColorUtilities.getAppBarContentColor(app, nightMode))
 		toolbar.setNavigationIcon(AndroidUtils.getNavigationIconResId(app))
 		toolbar.setNavigationContentDescription(R.string.shared_string_close)
 		toolbar.setNavigationOnClickListener { v: View? -> requireActivity().onBackPressedDispatcher.onBackPressed() }

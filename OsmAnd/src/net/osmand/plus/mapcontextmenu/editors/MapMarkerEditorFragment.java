@@ -60,10 +60,10 @@ public class MapMarkerEditorFragment extends BaseFullScreenFragment {
 		toolbar.setTitle(R.string.edit_map_marker);
 
 		Drawable icBack = getIcon(AndroidUtils.getNavigationIconResId(context),
-				ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode));
+				ColorUtilities.getAppBarContentColorId(nightMode));
 		toolbar.setNavigationIcon(icBack);
 		toolbar.setNavigationContentDescription(R.string.access_shared_string_navigate_up);
-		toolbar.setTitleTextColor(ColorUtilities.getActiveTabTextColor(context, nightMode));
+		toolbar.setTitleTextColor(ColorUtilities.getAppBarContentColor(context, nightMode));
 		toolbar.setNavigationOnClickListener(v -> dismiss());
 
 		int activeColor = ColorUtilities.getActiveColor(context, nightMode);

@@ -206,7 +206,7 @@ public class QuickActionListFragment extends BaseFullScreenFragment implements Q
 
 	private void setUpToolbar() {
 		TextView tvTitle = toolbar.findViewById(R.id.toolbar_title);
-		tvTitle.setTextColor(ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode));
+		tvTitle.setTextColor(ColorUtilities.getAppBarContentColor(app, nightMode));
 
 		updateToolbarTitle();
 		updateToolbarNavigationIcon();
@@ -215,7 +215,7 @@ public class QuickActionListFragment extends BaseFullScreenFragment implements Q
 	}
 
 	private void updateToolbarNavigationIcon() {
-		int activeButtonsColorResId = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+		int activeButtonsColorResId = ColorUtilities.getAppBarContentColorId(nightMode);
 		if (screenType == SCREEN_TYPE_REORDER) {
 			Drawable icBack = app.getUIUtilities().getIcon(
 					AndroidUtils.getNavigationIconResId(app),
@@ -308,7 +308,7 @@ public class QuickActionListFragment extends BaseFullScreenFragment implements Q
 
 	private void createDeleteActionsButton(@NonNull LayoutInflater inflater, @NonNull ViewGroup container) {
 		boolean hasActions = buttonState.getQuickActions().size() > 0;
-		int activeColor = ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode);
+		int activeColor = ColorUtilities.getAppBarContentColor(app, nightMode);
 		int color = hasActions ? activeColor : ColorUtilities.getColorWithAlpha(activeColor, 0.25f);
 
 		ImageButton button = (ImageButton) inflater.inflate(R.layout.action_button, container, false);
@@ -319,7 +319,7 @@ public class QuickActionListFragment extends BaseFullScreenFragment implements Q
 	}
 
 	private void createOptionsButton(@NonNull LayoutInflater inflater, @NonNull ViewGroup container) {
-		int color = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+		int color = ColorUtilities.getAppBarContentColorId(nightMode);
 
 		ImageButton button = (ImageButton) inflater.inflate(R.layout.action_button, container, false);
 		button.setImageDrawable(getIcon(R.drawable.ic_overflow_menu_white, color));

@@ -5,13 +5,12 @@ import static net.osmand.plus.importfiles.ImportType.SETTINGS;
 import static net.osmand.plus.profiles.SelectProfileBottomSheet.PROFILES_LIST_UPDATED_ARG;
 import static net.osmand.plus.profiles.SelectProfileBottomSheet.PROFILE_KEY_ARG;
 
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
-import android.widget.TextView;
 
 import androidx.annotation.ColorRes;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -20,7 +19,13 @@ import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceViewHolder;
 
 import net.osmand.plus.R;
+import net.osmand.plus.activities.AdditionalFeatures;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.dashboard.DashboardType;
+import net.osmand.plus.help.HelpActivity;
+import net.osmand.plus.plugins.PluginsFragment;
+import net.osmand.plus.settings.fragments.configureitems.ConfigureMenuRootFragment;
+import net.osmand.plus.views.mapwidgets.configure.dialogs.ConfigureScreenFragment;
 import net.osmand.plus.backup.ui.BackupAuthorizationFragment;
 import net.osmand.plus.backup.ui.BackupCloudFragment;
 import net.osmand.plus.helpers.AndroidUiHelper;
@@ -31,7 +36,6 @@ import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.fragments.profileappearance.ProfileAppearanceFragment;
 import net.osmand.plus.settings.preferences.SwitchPreferenceEx;
 import net.osmand.plus.settings.purchase.PurchasesFragment;
-import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.util.Algorithms;
 
@@ -48,10 +52,8 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 	private static final String CONFIGURE_PROFILE = "configure_profile";
 	private static final String APP_PROFILES = "app_profiles";
 	private static final String PURCHASES_SETTINGS = "purchases_settings";
-	private static final String SELECTED_PROFILE = "selected_profile";
 	private static final String CREATE_PROFILE = "create_profile";
 	private static final String REORDER_PROFILES = "reorder_profiles";
-	private static final String LOCAL_BACKUP = "local_backup";
 	private static final String EXPORT_TO_FILE = "export_to_file";
 	private static final String IMPORT_FROM_FILE = "import_from_file";
 
@@ -68,19 +70,33 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 	protected void setupPreferences() {
 		allAppModes = new ArrayList<>(ApplicationMode.allPossibleValues());
 		availableAppModes = new LinkedHashSet<>(ApplicationMode.values(app));
-		Preference globalSettings = requirePreference("global_settings");
-		globalSettings.setIcon(getContentIcon(R.drawable.ic_action_settings));
+		tile("main_routes", R.drawable.ic_action_gdirections_dark, R.color.settings_tile_blue);
+		tile("main_voice", R.drawable.ic_action_volume_up, R.color.settings_tile_red);
+		tile("main_additional", R.drawable.ic_action_alert_circle, R.color.settings_tile_orange);
+		tile("main_map_look", R.drawable.ic_action_layers, R.color.settings_tile_green);
+		tile("main_buttons", R.drawable.ic_configure_screen_dark, R.color.settings_tile_indigo);
+		tile(settings.MAP_SEARCH_PANEL.getId(), R.drawable.ic_action_search_dark, R.color.settings_tile_gray);
+		tile("main_downloads", R.drawable.ic_action_import, R.color.settings_tile_teal);
+		tile("main_display", R.drawable.ic_action_sun, R.color.settings_tile_blue);
+		tile("global_settings", R.drawable.ic_action_settings, R.color.settings_tile_gray);
+		tile("main_menu_items", R.drawable.ic_action_ui_customization, R.color.settings_tile_purple);
+		tile("main_plugins", R.drawable.ic_extension_dark, R.color.settings_tile_green);
+		tile(PURCHASES_SETTINGS, R.drawable.ic_action_purchases, R.color.settings_tile_orange);
+		tile("main_help", R.drawable.ic_action_help, R.color.settings_tile_blue);
+		tile(BACKUP_AND_RESTORE, R.drawable.ic_action_cloud_upload, R.color.settings_tile_teal);
+		for (String category : new String[] {"group_navigation", "group_map", "group_app", "group_data", APP_PROFILES}) {
+			requirePreference(category).setIconSpaceReserved(false);
+		}
 		setupBackupAndRestorePref();
-		Preference purchasesSettings = requirePreference(PURCHASES_SETTINGS);
-		purchasesSettings.setIcon(getContentIcon(R.drawable.ic_action_purchases));
-		PreferenceCategory selectedProfile = requirePreference(SELECTED_PROFILE);
-		selectedProfile.setIconSpaceReserved(false);
 		setupConfigureProfilePref();
-		PreferenceCategory appProfiles = requirePreference(APP_PROFILES);
-		appProfiles.setIconSpaceReserved(false);
-		setupAppProfiles(appProfiles);
+		setupAppProfiles(requirePreference(APP_PROFILES));
 		profileManagementPref();
 		setupLocalBackup();
+	}
+
+	private void tile(@NonNull String key, @DrawableRes int iconId, @ColorRes int colorId) {
+		Preference preference = requirePreference(key);
+		preference.setIcon(SettingsCards.tile(requireContext(), iconId, getColor(colorId)));
 	}
 
 	@Override
@@ -88,17 +104,6 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		super.onBindPreferenceViewHolder(preference, holder);
 
 		String key = preference.getKey();
-		if (CONFIGURE_PROFILE.equals(key)) {
-			View selectedProfile = holder.itemView.findViewById(R.id.selectable_list_item);
-			if (selectedProfile != null) {
-				int activeProfileColor = getSelectedAppMode().getProfileColor(isNightMode());
-				Drawable backgroundDrawable = new ColorDrawable(ColorUtilities.getColorWithAlpha(activeProfileColor, 0.15f));
-				AndroidUtils.setBackground(selectedProfile, backgroundDrawable);
-			}
-		} else if (LOCAL_BACKUP.equals(key)) {
-			TextView title = holder.itemView.findViewById(android.R.id.title);
-			title.setTextColor(ColorUtilities.getPrimaryTextColor(app, isNightMode()));
-		}
 		boolean visible = !ApplicationMode.DEFAULT.getStringKey().equals(key);
 		AndroidUiHelper.updateVisibility(holder.findViewById(R.id.switchWidget), visible);
 	}
@@ -119,6 +124,9 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 	@Override
 	public boolean onPreferenceClick(Preference preference) {
 		String prefId = preference.getKey();
+		if (openPage(prefId)) {
+			return true;
+		}
 		if (preference.getParent() != null && APP_PROFILES.equals(preference.getParent().getKey())) {
 			callActivity(activity -> {
 				ApplicationMode appMode = ApplicationMode.valueOfStringKey(prefId, null);
@@ -162,10 +170,39 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		return super.onPreferenceClick(preference);
 	}
 
+	private boolean openPage(@NonNull String prefId) {
+		MapActivity activity = getMapActivity();
+		if (activity == null) {
+			return false;
+		}
+		ApplicationMode mode = getSelectedAppMode();
+		FragmentManager manager = activity.getSupportFragmentManager();
+		switch (prefId) {
+			case "main_routes" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.NAVIGATION, mode);
+			case "main_voice" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.VOICE_ANNOUNCES, mode);
+			case "main_display" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.GENERAL_PROFILE, mode);
+			case "main_additional" -> AdditionalFeatures.show(activity);
+			case "main_map_look" -> {
+				activity.getFragmentsHelper().dismissSettingsScreens();
+				activity.getDashboard().setDashboardVisibility(true, DashboardType.CONFIGURE_MAP);
+			}
+			case "main_buttons" -> ConfigureScreenFragment.showInstance(activity);
+			case "main_downloads" -> activity.startActivity(new Intent(activity, app.getAppCustomization().getDownloadActivity())
+					.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+			case "main_menu_items" -> ConfigureMenuRootFragment.showInstance(manager, mode, this);
+			case "main_plugins" -> PluginsFragment.showInstance(manager);
+			case "main_help" -> activity.startActivity(new Intent(activity, HelpActivity.class)
+					.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+			default -> {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	private void setupLocalBackup() {
 		setupBackupToFilePref();
 		setupRestoreFromFilePref();
-		findPreference(LOCAL_BACKUP).setIconSpaceReserved(false);
 	}
 
 	private void setupBackupToFilePref() {
@@ -183,15 +220,13 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		String title = selectedMode.toHumanString();
 		String profileType = ProfileDataUtils.getAppModeDescription(getContext(), selectedMode);
 		Preference configureProfile = findPreference(CONFIGURE_PROFILE);
-		configureProfile.setIcon(getAppProfilesIcon(selectedMode, true));
+		configureProfile.setIcon(SettingsCards.tile(requireContext(), selectedMode.getIconRes(), selectedMode.getProfileColor(isNightMode())));
 		configureProfile.setTitle(title);
 		configureProfile.setSummary(profileType);
 	}
 
 	private void setupBackupAndRestorePref() {
 		Preference backupSettings = findPreference(BACKUP_AND_RESTORE);
-		backupSettings.setIcon(getContentIcon(R.drawable.ic_action_cloud_upload));
-
 		if (app.getBackupHelper().isRegistered()) {
 			String time = getLastBackupTimeDescription(app, "");
 			if (!Algorithms.isEmpty(time)) {

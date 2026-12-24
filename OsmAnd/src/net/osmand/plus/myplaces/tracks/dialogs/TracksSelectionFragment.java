@@ -301,7 +301,7 @@ public class TracksSelectionFragment extends BaseTrackFolderFragment implements 
 		MyPlacesActivity activity = getMyActivity();
 		ActionBar actionBar = activity != null ? activity.getSupportActionBar() : null;
 		if (actionBar != null) {
-			int colorId = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+			int colorId = ColorUtilities.getAppBarContentColorId(nightMode);
 			actionBar.setHomeAsUpIndicator(getIcon(AndroidUtils.getNavigationIconResId(app), colorId));
 			actionBar.setBackgroundDrawable(new ColorDrawable(ContextCompat.getColor(app, ColorUtilities.getAppBarColorId(nightMode))));
 		}

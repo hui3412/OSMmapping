@@ -15,15 +15,15 @@
     </style>
 
     <style name="OsmandLightTheme.DarkActionbar">
-        <item name="android:textColorPrimary">@color/card_and_list_background_light</item>
+        <item name="android:textColorPrimary">@color/app_bar_content_light</item>
         <item name="android:textColorSecondary">@color/inactive_item_orange</item>
         <item name="android:textColorHint">@color/inactive_item_orange</item>
-        <item name="colorAccent">@color/card_and_list_background_light</item>
+        <item name="colorAccent">@color/active_color_primary_light</item>
         <!--<item name="actionMenuTextColor">@color/card_and_list_background_light</item>-->
     </style>
 
     <style name="OsmandLightTheme.SearchTabbar" parent="Widget.MaterialComponents.TabLayout">
-        <item name="tabIndicatorColor">@color/app_bar_main_light</item>
+        <item name="tabIndicatorColor">@color/active_color_primary_light</item>
         <item name="tabTextColor">@color/text_color_secondary_light</item>
         <item name="colorAccent">@color/osmand_orange</item>
         <item name="tabSelectedTextColor">@color/osmand_orange</item>
@@ -37,8 +37,8 @@
     </style>
 
     <style name="OsmandLightTheme.Toolbar">
-        <item name="android:textColorPrimary">@color/card_and_list_background_light</item>
-        <item name="android:textColorSecondary">@color/card_and_list_background_light</item>
+        <item name="android:textColorPrimary">@color/app_bar_content_light</item>
+        <item name="android:textColorSecondary">@color/text_color_secondary_light</item>
     </style>
 
     <style name="OsmandLightTheme.NewAppTheme">
@@ -91,9 +91,9 @@
         <item name="bottomToolBarColor">@color/tool_bar_color_light</item>
         <item name="downloadButtonBackground">@drawable/download_light</item>
         <item name="pstsTabBackground">@color/app_bar_main_light</item>
-        <item name="pstsUnderlineColor">@color/app_bar_main_light</item>
+        <item name="pstsUnderlineColor">@color/divider_color_light</item>
         <item name="pstsIndicatorColor">@color/active_color_primary_light</item>
-        <item name="pstsTextColor">@color/text_color_tab_active_light</item>
+        <item name="pstsTextColor">@color/app_bar_content_light</item>
         <item name="pstsInactiveTextColor">@color/searchbar_tab_inactive_light</item>
         <item name="btn_flat_bg">@drawable/btn_flat</item>
         <item name="btn_border_bg">@drawable/btn_border_bg_light</item>
@@ -128,7 +128,7 @@
         <item name="search_background">@color/activity_background_color_dark</item>
         <item name="actionModeCloseDrawable">@drawable/ic_arrow_back</item>
         <item name="actionModeStyle">@style/WhiteActionMode</item>
-        <item name="actionMenuTextColor">@color/card_and_list_background_light</item>
+        <item name="actionMenuTextColor">@color/app_bar_content_light</item>
         <item name="switch_ex_background">@drawable/switch_ex_background_light</item>
         <item name="switch_ex_text_color">@color/switch_ex_button_text_light</item>
         <item name="bg_plugin_logo_disabled">@drawable/bg_plugin_logo_disabled_light</item>
@@ -169,7 +169,7 @@
         <item name="android:actionBarStyle">@style/Widget.Styled.ActionBarLight</item>
         <item name="android:actionModeCloseDrawable">@drawable/ic_arrow_back</item>
         <item name="android:actionModeStyle">@style/WhiteActionMode</item>
-        <item name="android:actionMenuTextColor">@color/card_and_list_background_light</item>
+        <item name="android:actionMenuTextColor">@color/app_bar_content_light</item>
         <item name="actionOverflowButtonStyle">@style/OverflowMenuButton</item>
 
         <item name="circle_dialog_bg">@drawable/circle_dialog_bg_light</item>
@@ -179,7 +179,7 @@
         <item name="primary_icon_color">@color/icon_color_primary_light</item>
         <item name="text_color_tab_active">@color/text_color_tab_active_light</item>
         <item name="text_color_tab_active_white">@color/text_color_secondary_light</item>
-        <item name="app_bar_primary_item_color">@color/active_buttons_and_links_text_light</item>
+        <item name="app_bar_primary_item_color">@color/app_bar_content_light</item>
         <item name="inactive_text_color">@color/icon_color_secondary_light</item>
 	    <item name="text_color_secondary">@color/text_color_secondary_light</item>
 

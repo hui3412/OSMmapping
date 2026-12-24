@@ -109,7 +109,7 @@ public class QuickSearchSubCategoriesFragment extends BaseFullScreenDialogFragme
 		updateNightMode();
 		View root = inflate(R.layout.fragment_subcategories, container, false);
 		Toolbar toolbar = root.findViewById(R.id.toolbar);
-		int color = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+		int color = ColorUtilities.getAppBarContentColorId(nightMode);
 		Drawable icClose = getIcon(R.drawable.ic_arrow_back, color);
 		toolbar.setNavigationIcon(icClose);
 		toolbar.setNavigationContentDescription(R.string.shared_string_close);

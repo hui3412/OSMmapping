@@ -264,12 +264,12 @@ public class CoordinateInputDialogFragment extends BaseFullScreenDialogFragment 
 			setBackgroundColor(mainView, ColorUtilities.getActivityBgColorId(nightMode));
 		} else {
 			int resId = AndroidUtils.getNavigationIconResId(app);
-			int color = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+			int color = ColorUtilities.getAppBarContentColorId(nightMode);
 			Drawable icBack = getIcon(resId, color);
 			backBtn.setImageDrawable(icBack);
-			optionsButton.setTextColor(getColor(!nightMode ? R.color.card_and_list_background_light : R.color.active_color_primary_dark));
+			optionsButton.setTextColor(getColor(!nightMode ? R.color.app_bar_content_light : R.color.active_color_primary_dark));
 			TextView toolbar = mainView.findViewById(R.id.toolbar_text);
-			toolbar.setTextColor(getColor(!nightMode ? R.color.card_and_list_background_light : R.color.text_color_primary_dark));
+			toolbar.setTextColor(getColor(!nightMode ? R.color.app_bar_content_light : R.color.text_color_primary_dark));
 			toolbar.setText(R.string.coord_input_add_point);
 			setBackgroundColor(R.id.app_bar, !nightMode ? R.color.app_bar_main_light : R.color.card_and_list_background_dark);
 		}

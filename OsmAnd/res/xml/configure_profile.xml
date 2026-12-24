@@ -21,7 +21,7 @@
 
 	<Preference
 		android:key="general_settings"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_page_row"
 		android:persistent="false"
 		android:summary="@string/general_settings_profile_descr"
 		android:title="@string/general_settings_2"
@@ -30,7 +30,7 @@
 
 	<Preference
 		android:key="navigation_settings"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_page_row"
 		android:persistent="false"
 		android:summary="@string/configure_navigation"
 		android:title="@string/routing_settings_2"
@@ -38,8 +38,12 @@
 		tools:icon="@drawable/ic_action_gdirections_dark" />
 
 	<Preference
+		android:layout="@layout/list_item_divider"
+		android:selectable="false" />
+
+	<Preference
 		android:key="configure_map"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_page_row"
 		android:persistent="false"
 		android:summary="@string/map_look_descr"
 		android:title="@string/configure_map"
@@ -47,7 +51,7 @@
 
 	<Preference
 		android:key="configure_screen"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_page_row"
 		android:persistent="false"
 		android:summary="@string/edit_profile_screen_options_subtitle"
 		android:title="@string/map_widget_config"
@@ -55,7 +59,7 @@
 
 	<Preference
 		android:key="profile_appearance"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_page_row"
 		android:persistent="false"
 		android:summary="@string/choose_icon_color_name"
 		android:title="@string/profile_appearance"
@@ -63,7 +67,7 @@
 
 	<Preference
 		android:key="ui_customization"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_page_row"
 		android:persistent="false"
 		android:summary="@string/ui_customization_short_descr"
 		android:title="@string/ui_customization"

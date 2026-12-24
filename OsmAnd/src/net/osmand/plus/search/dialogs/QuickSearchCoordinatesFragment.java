@@ -137,13 +137,13 @@ public class QuickSearchCoordinatesFragment extends BaseFullScreenDialogFragment
 		view = inflate(R.layout.search_advanced_coords, container, false);
 
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
-		int backIconColorId = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+		int backIconColorId = ColorUtilities.getAppBarContentColorId(nightMode);
 		Drawable icBack = getIcon(AndroidUtils.getNavigationIconResId(app), backIconColorId);
 		toolbar.setNavigationIcon(icBack);
 		toolbar.setNavigationContentDescription(R.string.access_shared_string_navigate_up);
 		toolbar.setNavigationOnClickListener(v -> dismiss());
-		toolbar.setBackgroundColor(getColor(!nightMode ? R.color.osmand_orange : R.color.osmand_orange_dark));
-		toolbar.setTitleTextColor(getColor(R.color.card_and_list_background_light));
+		toolbar.setBackgroundColor(ColorUtilities.getAppBarColor(app, nightMode));
+		toolbar.setTitleTextColor(getColor(ColorUtilities.getAppBarContentColorId(nightMode)));
 
 		updateLocationViewCache = UpdateLocationUtils.getUpdateLocationViewCache(view.getContext());
 		myLocation = app.getLocationProvider().getLastKnownLocation();

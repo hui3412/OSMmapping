@@ -126,7 +126,7 @@ public class QuickSearchCustomPoiFragment extends BaseFullScreenDialogFragment i
 		View view = inflate(R.layout.search_custom_poi, container, false);
 		searchProgressBar = view.findViewById(R.id.searchProgressBar);
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
-		int color = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+		int color = ColorUtilities.getAppBarContentColorId(nightMode);
 		Drawable icClose = app.getUIUtilities().getIcon(R.drawable.ic_action_remove_dark, color);
 		toolbar.setNavigationIcon(icClose);
 		toolbar.setNavigationContentDescription(R.string.shared_string_close);
@@ -138,7 +138,7 @@ public class QuickSearchCustomPoiFragment extends BaseFullScreenDialogFragment i
 			}
 		});
 		toolbar.setBackgroundColor(ColorUtilities.getAppBarColor(app, nightMode));
-		toolbar.setTitleTextColor(ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode));
+		toolbar.setTitleTextColor(ColorUtilities.getAppBarContentColor(app, nightMode));
 		TextView title = view.findViewById(R.id.title);
 		if (editMode) {
 			title.setText(filter.getName());

@@ -108,7 +108,7 @@ public class LocalCategoriesFragment extends LocalBaseFragment implements Downlo
 	public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
 		menu.clear();
 
-		int colorId = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+		int colorId = ColorUtilities.getAppBarContentColorId(nightMode);
 
 		MenuItem itemReload = menu.add(0, RELOAD_ID, 1, R.string.shared_string_refresh);
 		itemReload.setIcon(getIcon(R.drawable.ic_action_refresh_dark, colorId));

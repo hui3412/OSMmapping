@@ -153,7 +153,7 @@ public class OsmandActionBarActivity extends OsmandInAppPurchaseActivity impleme
 		if (actionBar != null) {
 			boolean nightMode = app.getDaynightHelper().isNightMode(APP);
 			int iconId = AndroidUtils.getNavigationIconResId(app);
-			int colorId = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+			int colorId = ColorUtilities.getAppBarContentColorId(nightMode);
 
 			actionBar.setHomeButtonEnabled(true);
 			actionBar.setDisplayHomeAsUpEnabled(true);

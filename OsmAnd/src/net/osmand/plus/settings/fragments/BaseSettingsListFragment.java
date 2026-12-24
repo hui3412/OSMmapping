@@ -176,7 +176,7 @@ public abstract class BaseSettingsListFragment extends BaseFullScreenFragment im
 	}
 
 	private void setupToolbar(Toolbar toolbar) {
-		int color = ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode);
+		int color = ColorUtilities.getAppBarContentColor(app, nightMode);
 		toolbar.setNavigationIcon(getPaintedIcon(R.drawable.ic_action_close, color));
 		toolbar.setNavigationContentDescription(R.string.shared_string_close);
 		toolbar.setNavigationOnClickListener(v -> {

@@ -260,7 +260,7 @@ public class SearchWidgetsFragment extends BaseFullScreenFragment implements Sea
 	@ColorInt
 	private int getIconColor() {
 		return searchMode
-				? ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode)
+				? ColorUtilities.getAppBarContentColor(app, nightMode)
 				: ColorUtilities.getDefaultIconColor(app, nightMode);
 	}
 

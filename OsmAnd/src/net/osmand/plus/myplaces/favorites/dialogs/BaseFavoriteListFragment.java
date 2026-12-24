@@ -211,7 +211,7 @@ public abstract class BaseFavoriteListFragment extends BaseFullScreenFragment
 		ActionBar actionBar = getSupportActionBar();
 		if (actionBar != null) {
 			int iconId = AndroidUtils.getNavigationIconResId(app);
-			int colorId = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+			int colorId = ColorUtilities.getAppBarContentColorId(nightMode);
 
 			actionBar.setHomeButtonEnabled(true);
 			actionBar.setDisplayHomeAsUpEnabled(true);

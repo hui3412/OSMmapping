@@ -134,11 +134,11 @@
         <item name="android:background">@color/app_bar_main_light</item>
         <item name="titleTextStyle">@style/Widget.Styled.LightActionBarTitle</item>
         <item name="subtitleTextStyle">@style/Widget.Styled.LightActionBarSubtitle</item>
-        <item name="actionBarWidgetTheme">@style/Theme.AppCompat</item>
+        <item name="actionBarWidgetTheme">@style/Theme.AppCompat.Light</item>
 
         <item name="android:titleTextStyle">@style/Widget.Styled.LightActionBarTitle</item>
         <item name="android:subtitleTextStyle">@style/Widget.Styled.LightActionBarSubtitle</item>
-        <item name="android:actionBarWidgetTheme">@style/Theme.AppCompat</item>
+        <item name="android:actionBarWidgetTheme">@style/Theme.AppCompat.Light</item>
         <item name="elevation">0dp</item>
     </style>
 
@@ -153,7 +153,7 @@
     </style>
 
     <style name="Widget.Styled.LightActionBarTitle" parent="TextAppearance.AppCompat.Widget.ActionBar.Title">
-        <item name="android:textColor">@color/card_and_list_background_light</item>
+        <item name="android:textColor">@color/app_bar_content_light</item>
     </style>
 
     <style name="Widget.Styled.DarkActionBarTitle" parent="TextAppearance.AppCompat.Widget.ActionBar.Title">
@@ -161,7 +161,7 @@
     </style>
 
     <style name="Widget.Styled.LightActionBarSubtitle" parent="TextAppearance.AppCompat.Widget.ActionBar.Subtitle">
-        <item name="android:textColor">@color/white_80_transparent</item>
+        <item name="android:textColor">@color/text_color_secondary_light</item>
     </style>
 
     <style name="WhiteActionMode" parent="@style/Widget.AppCompat.ActionMode">
@@ -170,7 +170,7 @@
     </style>
 
     <style name="WhiteActionModeTitleTextStyle" parent="@style/TextAppearance.AppCompat.Widget.ActionMode.Title">
-        <item name="android:textColor">@color/card_and_list_background_light</item>
+        <item name="android:textColor">?attr/app_bar_primary_item_color</item>
     </style>
 
     <!-- Dialog popup -->

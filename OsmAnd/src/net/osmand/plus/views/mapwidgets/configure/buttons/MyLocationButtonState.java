@@ -2,7 +2,7 @@ package net.osmand.plus.views.mapwidgets.configure.buttons;
 
 import static net.osmand.aidlapi.OsmAndCustomizationConstants.BACK_TO_LOC_HUD_ID;
 import static net.osmand.plus.quickaction.ButtonAppearanceParams.OPAQUE_ALPHA;
-import static net.osmand.shared.grid.ButtonPositionSize.POS_BOTTOM;
+import static net.osmand.shared.grid.ButtonPositionSize.POS_TOP;
 import static net.osmand.shared.grid.ButtonPositionSize.POS_RIGHT;
 
 import androidx.annotation.NonNull;
@@ -64,6 +64,6 @@ public class MyLocationButtonState extends MapButtonState {
 	@NonNull
 	@Override
 	protected ButtonPositionSize setupButtonPosition(@NonNull ButtonPositionSize position) {
-		return setupButtonPosition(position, POS_RIGHT, POS_BOTTOM, true, false);
+		return setupButtonPosition(position, POS_RIGHT, POS_TOP, false, true);
 	}
 }

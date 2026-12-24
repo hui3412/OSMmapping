@@ -48,7 +48,7 @@ public class SelectTrackFileDialogFragment extends BaseFullScreenDialogFragment 
 
 	private void setupToolbar(@NonNull View root) {
 		Toolbar toolbar = root.findViewById(R.id.toolbar);
-		int closeIconColor = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+		int closeIconColor = ColorUtilities.getAppBarContentColorId(nightMode);
 		Drawable closeIcon = getIcon(R.drawable.ic_action_close, closeIconColor);
 		toolbar.setNavigationIcon(closeIcon);
 		toolbar.setNavigationOnClickListener(v -> dismiss());

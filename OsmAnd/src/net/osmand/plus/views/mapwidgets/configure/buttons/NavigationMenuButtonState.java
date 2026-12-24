@@ -2,7 +2,7 @@ package net.osmand.plus.views.mapwidgets.configure.buttons;
 
 import static net.osmand.aidlapi.OsmAndCustomizationConstants.ROUTE_PLANNING_HUD_ID;
 import static net.osmand.plus.quickaction.ButtonAppearanceParams.OPAQUE_ALPHA;
-import static net.osmand.plus.quickaction.ButtonAppearanceParams.RECTANGULAR_RADIUS_DP;
+import static net.osmand.plus.quickaction.ButtonAppearanceParams.ROUND_RADIUS_DP;
 import static net.osmand.shared.grid.ButtonPositionSize.POS_BOTTOM;
 import static net.osmand.shared.grid.ButtonPositionSize.POS_LEFT;
 
@@ -75,7 +75,7 @@ public class NavigationMenuButtonState extends MapButtonState {
 
 	@Override
 	public int getDefaultCornerRadius() {
-		return RECTANGULAR_RADIUS_DP;
+		return ROUND_RADIUS_DP;
 	}
 
 	@Nullable

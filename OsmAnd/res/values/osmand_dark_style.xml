@@ -5,7 +5,7 @@
     </style>
 
     <style name="OsmandDarkTheme.SearchTabbar"  parent="Widget.MaterialComponents.TabLayout">
-        <item name="tabIndicatorColor">@color/app_bar_main_light</item>
+        <item name="tabIndicatorColor">@color/active_color_primary_dark</item>
         <item name="tabTextColor">@color/text_color_secondary_dark</item>
         <item name="colorAccent">@color/osmand_orange</item>
         <item name="tabSelectedTextColor">@color/osmand_orange</item>

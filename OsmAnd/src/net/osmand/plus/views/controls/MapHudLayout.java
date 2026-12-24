@@ -233,6 +233,7 @@ public class MapHudLayout extends FrameLayout {
 	private void setupPositions() {
 		widgetPositions.clear();
 
+		addPosition(findViewById(R.id.map_search_panel));
 		addPosition(topToolbarView);
 		addPosition(topWidgetsPanel);
 		addPosition(bottomWidgetsPanel);
@@ -458,6 +459,11 @@ public class MapHudLayout extends FrameLayout {
 			position.setMoveDescendantsHorizontal();
 			position.setPositionVertical(POS_TOP);
 			position.setPositionHorizontal(POS_LEFT);
+			position.setNonMoveable();
+		} else if (id == R.id.map_search_panel) {
+			position.setMoveDescendantsVertical();
+			position.setPositionVertical(POS_BOTTOM);
+			position.setPositionHorizontal(POS_FULL_WIDTH);
 			position.setNonMoveable();
 		} else if (id == R.id.widget_top_bar) {
 			position.setMoveDescendantsVertical();

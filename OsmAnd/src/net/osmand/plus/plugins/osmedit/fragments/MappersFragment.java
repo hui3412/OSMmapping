@@ -134,7 +134,7 @@ public class MappersFragment extends BaseFullScreenFragment {
 	private void setupToolbar() {
 		Toolbar toolbar = mainView.findViewById(R.id.toolbar);
 		int iconId = AndroidUtils.getNavigationIconResId(app);
-		int color = ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode);
+		int color = ColorUtilities.getAppBarContentColor(app, nightMode);
 		toolbar.setNavigationIcon(getPaintedIcon(iconId, color));
 		toolbar.setNavigationContentDescription(R.string.shared_string_close);
 		toolbar.setNavigationOnClickListener(v -> dismiss());

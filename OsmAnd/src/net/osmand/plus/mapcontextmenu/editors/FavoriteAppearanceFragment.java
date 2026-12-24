@@ -199,7 +199,7 @@ public class FavoriteAppearanceFragment extends BaseFullScreenDialogFragment {
 		View appbar = view.findViewById(R.id.appbar);
 		ViewCompat.setElevation(appbar, 5.0f);
 
-		int colorId = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+		int colorId = ColorUtilities.getAppBarContentColorId(nightMode);
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
 		toolbar.setNavigationIcon(getIcon(AndroidUtils.getNavigationIconResId(app), colorId));
 		toolbar.setNavigationContentDescription(R.string.shared_string_close);

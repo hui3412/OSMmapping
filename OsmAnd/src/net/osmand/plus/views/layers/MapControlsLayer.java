@@ -26,6 +26,7 @@ import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.mapmenu.MapSearchPanel;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.routepreparationmenu.MapRouteInfoMenu;
 import net.osmand.plus.routing.RoutingHelper;
@@ -53,6 +54,8 @@ public class MapControlsLayer extends OsmandMapLayer {
 
 	private View mapHudContainer;
 	private MapHudLayout mapHudLayout;
+	private MapSearchPanel searchPanel;
+	private boolean searchPanelVisible;
 	private List<MapButton> mapButtons = new ArrayList<>();
 	private List<MapButton> customMapButtons = new ArrayList<>();
 
@@ -94,6 +97,11 @@ public class MapControlsLayer extends OsmandMapLayer {
 			mapTransparencyHelper.destroyTransparencyBar();
 			mapRouteInfoMenu = null;
 			mapHudLayout = null;
+			if (searchPanel != null) {
+				searchPanel.setMapActivity(null);
+			}
+			searchPanel = null;
+			searchPanelVisible = false;
 			mapHudContainer = null;
 		}
 	}
@@ -108,6 +116,11 @@ public class MapControlsLayer extends OsmandMapLayer {
 	@Nullable
 	public MapHudLayout getMapHudLayout() {
 		return mapHudLayout;
+	}
+
+	/** The panel has its own search, directions and menu buttons, so the separate ones hide with it. */
+	public boolean isSearchPanelVisible() {
+		return searchPanelVisible;
 	}
 
 	public boolean switchToRoutePlanningLayout() {
@@ -125,6 +138,8 @@ public class MapControlsLayer extends OsmandMapLayer {
 		MapActivity activity = requireMapActivity();
 		mapHudContainer = activity.findViewById(R.id.map_hud_container);
 		mapHudLayout = mapHudContainer.findViewById(R.id.map_hud_layout);
+		searchPanel = mapHudLayout.findViewById(R.id.map_search_panel);
+		searchPanel.setMapActivity(activity);
 
 		for (MapButton button : mapButtons) {
 			mapHudLayout.removeMapButton(button);
@@ -134,12 +149,12 @@ public class MapControlsLayer extends OsmandMapLayer {
 		LayoutInflater inflater = UiUtilities.getInflater(activity, nightMode);
 
 		addMapButton(createMapButton(inflater, R.layout.configure_map_button));
+		addMapButton(createMapButton(inflater, R.layout.my_location_button));
 		addMapButton(createMapButton(inflater, R.layout.map_search_button));
 		addMapButton(createMapButton(inflater, R.layout.map_compass_button));
 
 		addMapButton(createMapButton(inflater, R.layout.map_zoom_out_button));
 		addMapButton(createMapButton(inflater, R.layout.map_zoom_in_button));
-		addMapButton(createMapButton(inflater, R.layout.my_location_button));
 
 		addMapButton(createMapButton(inflater, R.layout.drawer_menu_button));
 		addMapButton(createMapButton(inflater, R.layout.navigation_menu_button));
@@ -380,10 +395,15 @@ public class MapControlsLayer extends OsmandMapLayer {
 
 		mapRouteInfoMenu.setVisible(isRoutePlanningMode);
 
+		boolean showSearchPanel = settings.MAP_SEARCH_PANEL.get() && showBottomMenuButtons && !isRouteDialogOpened
+				&& !isRoutePlanningMode && !app.getRoutingHelper().isFollowingMode()
+				&& !app.getRoutingHelper().isPauseNavigation() && mapActivity.isDrawerAvailable();
+		searchPanelVisible = searchPanel != null && searchPanel.update(showSearchPanel, nightMode);
+
 		for (MapButton mapButton : getAllMapButtons()) {
 			mapButton.setNightMode(nightMode);
 			mapButton.setRouteDialogOpened(isRouteDialogOpened);
-			mapButton.setShowBottomButtons(showBottomMenuButtons);
+			mapButton.setShowBottomButtons(showBottomMenuButtons && !searchPanelVisible);
 			mapButton.update();
 		}
 	}

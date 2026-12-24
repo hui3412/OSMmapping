@@ -46,7 +46,7 @@ public class ConfigureMapButton extends MapButton {
 
 	@Override
 	protected void updateColors(boolean nightMode) {
-		setIconColor(settings.getApplicationMode().getProfileColor(nightMode));
+		setIconColor(ColorUtilities.getMapButtonIconColor(getContext(), nightMode));
 		setBackgroundColors(ColorUtilities.getMapButtonBackgroundColor(getContext(), nightMode),
 				ColorUtilities.getMapButtonBackgroundPressedColor(getContext(), nightMode));
 	}

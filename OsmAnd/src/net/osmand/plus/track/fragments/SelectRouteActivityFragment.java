@@ -117,8 +117,8 @@ public class SelectRouteActivityFragment extends CustomizableSingleSelectionDial
 		clearSearchQueryButton.setVisibility(View.GONE);
 		searchEditText = searchContainer.findViewById(R.id.searchEditText);
 		searchEditText.setHint(R.string.poi_filter_by_name);
-		searchEditText.setTextColor(ColorUtilities.getColor(app, R.color.card_and_list_background_light));
-		searchEditText.setHintTextColor(ColorUtilities.getColor(app, R.color.white_50_transparent));
+		searchEditText.setTextColor(ColorUtilities.getColor(app, ColorUtilities.getAppBarContentColorId(nightMode)));
+		searchEditText.setHintTextColor(ColorUtilities.getColor(app, ColorUtilities.getSecondaryTextColorId(nightMode)));
 		searchEditText.addTextChangedListener(new SimpleTextWatcher() {
 			@Override
 			public void afterTextChanged(Editable query) {

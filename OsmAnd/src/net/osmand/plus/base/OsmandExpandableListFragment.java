@@ -70,7 +70,7 @@ public abstract class OsmandExpandableListFragment extends BaseFullScreenFragmen
 	}
 
 	public MenuItem createMenuItem(Menu m, int id, int titleRes, int iconId, int menuItemType) {
-		int color = ColorUtilities.getActiveButtonsAndLinksTextColorId(isNightMode());
+		int color = ColorUtilities.getAppBarContentColorId(isNightMode());
 		return createMenuItem(m, id, titleRes, iconId, menuItemType, false, color);
 	}
 

@@ -103,7 +103,7 @@ public class SearchDialogFragment extends BaseFullScreenDialogFragment implement
 			downloadTypesToShow.add(DownloadActivityType.NORMAL_FILE.getTag());
 		}
 
-		int iconColorResId = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+		int iconColorResId = ColorUtilities.getAppBarContentColorId(nightMode);
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
 		Drawable icBack = getIcon(AndroidUtils.getNavigationIconResId(app), iconColorResId);
 		toolbar.setNavigationIcon(icBack);
@@ -133,7 +133,7 @@ public class SearchDialogFragment extends BaseFullScreenDialogFragment implement
 
 		searchEditText = view.findViewById(R.id.searchEditText);
 		searchEditText.setHint(R.string.search_map_hint);
-		searchEditText.setTextColor(ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode));
+		searchEditText.setTextColor(ColorUtilities.getAppBarContentColor(app, nightMode));
 		int hintColorId = nightMode ? R.color.searchbar_tab_inactive_dark : R.color.inactive_item_orange;
 		searchEditText.setHintTextColor(ContextCompat.getColor(app, hintColorId));
 

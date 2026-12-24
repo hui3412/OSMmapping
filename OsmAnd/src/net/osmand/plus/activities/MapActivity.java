@@ -78,6 +78,7 @@ import net.osmand.plus.importfiles.ImportHelper;
 import net.osmand.plus.importfiles.ui.ImportGpxBottomSheetDialogFragment;
 import net.osmand.plus.keyevent.KeyEventHelper;
 import net.osmand.plus.keyevent.TrackballController;
+import net.osmand.plus.mapmenu.MapMenuSheet;
 import net.osmand.plus.mapcontextmenu.AdditionalActionsBottomSheetDialogFragment;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
 import net.osmand.plus.mapcontextmenu.MenuController;
@@ -350,6 +351,7 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 		mapView.refreshMap(true);
 
 		drawerLayout = findViewById(R.id.drawer_layout);
+		drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
 		drawerLayout.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
 			@Override
 			public void onDrawerOpened(@NonNull View drawerView) {
@@ -1545,11 +1547,10 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 		mapRouteInfoMenu.hide();
 	}
 
+	/** The main menu is a sheet over the map; the old side drawer stays locked. */
 	public void openDrawer() {
 		if (isDrawerAvailable()) {
-			getMapActions().updateDrawerMenu();
-			boolean animate = !settings.DO_NOT_USE_ANIMATIONS.get();
-			drawerLayout.openDrawer(GravityCompat.START, animate);
+			MapMenuSheet.show(this);
 		}
 	}
 
@@ -1564,7 +1565,6 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 	public void enableDrawer() {
 		if (isDrawerAvailable()) {
 			drawerDisabled = false;
-			drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED);
 		}
 	}
 
@@ -1600,35 +1600,17 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 			}
 		}
 
-		if (!isDrawerDisabled()) {
-			switch (event.getActionMasked()) {
-				case MotionEvent.ACTION_POINTER_DOWN:
-					// 2+ fingers on screen: disable drawer swipe
-					if (event.getPointerCount() >= 2) {
-						drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
-						break;
-					}
-				case MotionEvent.ACTION_POINTER_UP:
-				case MotionEvent.ACTION_UP:
-				case MotionEvent.ACTION_CANCEL:
-					// Fall through to possibly unlock again if < 2 fingers (or gesture ended)
-					if (event.getPointerCount() < 2) {
-						drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED);
-					}
-					break;
-			}
-		}
-
 		return super.dispatchTouchEvent(event);
 	}
 
 	public void closeDrawer() {
 		boolean animate = !settings.DO_NOT_USE_ANIMATIONS.get();
 		drawerLayout.closeDrawer(GravityCompat.START, animate);
+		MapMenuSheet.hide(this);
 	}
 
 	public void toggleDrawer() {
-		if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
+		if (MapMenuSheet.find(this) != null) {
 			closeDrawer();
 		} else {
 			openDrawer();

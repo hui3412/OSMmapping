@@ -113,7 +113,7 @@ public class LocalSearchFragment extends LocalBaseFragment implements LocalItemL
 	}
 
 	private void setupToolbar(@NonNull View view) {
-		int color = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+		int color = ColorUtilities.getAppBarContentColorId(nightMode);
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
 		toolbar.setNavigationIcon(getIcon(AndroidUtils.getNavigationIconResId(app), color));
 		toolbar.setNavigationContentDescription(R.string.access_shared_string_navigate_up);
@@ -129,7 +129,7 @@ public class LocalSearchFragment extends LocalBaseFragment implements LocalItemL
 	}
 
 	private void setupSearchView(@NonNull View view) {
-		int activeTextColor = ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode);
+		int activeTextColor = ColorUtilities.getAppBarContentColor(app, nightMode);
 		searchEditText = view.findViewById(R.id.searchEditText);
 		searchEditText.setHint(R.string.poi_filter_by_name);
 		searchEditText.setTextColor(activeTextColor);

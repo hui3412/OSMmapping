@@ -139,10 +139,10 @@ public class EditMapSourceDialogFragment extends BaseFullScreenDialogFragment
 		View root = inflate(R.layout.fragment_edit_map_source, container, false);
 		Toolbar toolbar = root.findViewById(R.id.toolbar);
 		toolbar.setBackgroundColor(ColorUtilities.getAppBarColor(app, nightMode));
-		toolbar.setTitleTextColor(ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode));
+		toolbar.setTitleTextColor(ColorUtilities.getAppBarContentColor(app, nightMode));
 		toolbar.setTitle(editedLayerName == null ? R.string.add_online_source : R.string.edit_online_source);
 		ImageButton iconHelp = root.findViewById(R.id.toolbar_action);
-		int activeButtonsColorId = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+		int activeButtonsColorId = ColorUtilities.getAppBarContentColorId(nightMode);
 		Drawable closeDrawable = app.getUIUtilities().getIcon(
 				AndroidUtils.getNavigationIconResId(app), activeButtonsColorId);
 		Drawable helpDrawable = app.getUIUtilities().getIcon(R.drawable.ic_action_help_online, activeButtonsColorId);

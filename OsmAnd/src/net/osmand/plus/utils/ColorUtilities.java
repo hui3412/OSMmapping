@@ -319,6 +319,17 @@ public class ColorUtilities {
 	}
 
 	@ColorInt
+	public static int getAppBarContentColor(@NonNull Context ctx, boolean nightMode) {
+		return getColor(ctx, getAppBarContentColorId(nightMode));
+	}
+
+	/** Titles and icons on toolbars, which use the plain page background instead of an accent color. */
+	@ColorRes
+	public static int getAppBarContentColorId(boolean nightMode) {
+		return nightMode ? R.color.app_bar_content_dark : R.color.app_bar_content_light;
+	}
+
+	@ColorInt
 	public static int getAppBarSecondaryColor(@NonNull Context ctx, boolean nightMode) {
 		return getColor(ctx, getAppBarSecondaryColorId(nightMode));
 	}

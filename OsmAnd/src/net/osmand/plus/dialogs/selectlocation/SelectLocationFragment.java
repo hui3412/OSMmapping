@@ -58,7 +58,7 @@ public class SelectLocationFragment extends ConfigureMapOptionFragment implement
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
 		toolbar.setBackgroundColor(ColorUtilities.getAppBarColor(app, nightMode));
 
-		int contentColor = ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode);
+		int contentColor = ColorUtilities.getAppBarContentColor(app, nightMode);
 		TextView title = appbar.findViewById(R.id.title);
 		title.setTextColor(contentColor);
 

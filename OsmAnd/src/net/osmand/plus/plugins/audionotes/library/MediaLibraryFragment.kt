@@ -184,7 +184,7 @@ class MediaLibraryFragment : BaseOsmAndFragment(), IGalleryGridView {
 			AndroidUiHelper.setStatusBarColor(host, ColorUtilities.getColor(app, ColorUtilities.getStatusBarActiveColorId(nightMode)))
 		} else {
 			bar.setHomeAsUpIndicator(app.uiUtilities.getIcon(AndroidUtils.getNavigationIconResId(app),
-				ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode)))
+				ColorUtilities.getAppBarContentColorId(nightMode)))
 			barColor = ColorUtilities.getAppBarColor(app, nightMode)
 			bar.setTitle(R.string.shared_string_my_places)
 			host.updateStatusBarColor()

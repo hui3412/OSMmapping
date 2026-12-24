@@ -76,9 +76,9 @@ public class MyLocationButton extends MapButton {
 			setBackgroundColors(ColorUtilities.getColor(app, nightMode ? R.color.map_widget_dark : R.color.map_widget_light),
 					ColorUtilities.getMapButtonBackgroundPressedColor(context, nightMode));
 		} else {
-			setIconColor(0);
-			setBackgroundColors(ColorUtilities.getColor(context, R.color.map_widget_blue),
-					ColorUtilities.getColor(context, R.color.map_widget_blue_pressed));
+			setIconColor(ColorUtilities.getMapButtonIconColor(context, nightMode));
+			setBackgroundColors(ColorUtilities.getMapButtonBackgroundColor(context, nightMode),
+					ColorUtilities.getMapButtonBackgroundPressedColor(context, nightMode));
 		}
 	}
 

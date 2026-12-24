@@ -43,6 +43,8 @@ public class QuickSearchButton extends MapButton {
 
 	@Override
 	protected boolean shouldShow() {
-		return !routeDialogOpened && visibilityHelper.shouldShowTopButtons();
+		return !routeDialogOpened
+				&& !mapActivity.getMapLayers().getMapControlsLayer().isSearchPanelVisible()
+				&& visibilityHelper.shouldShowTopButtons();
 	}
 }

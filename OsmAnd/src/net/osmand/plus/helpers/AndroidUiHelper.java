@@ -10,6 +10,7 @@ import static android.view.Surface.ROTATION_270;
 import static android.view.Surface.ROTATION_90;
 import static android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
 
+import androidx.core.graphics.ColorUtils;
 import android.app.Activity;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -215,6 +216,9 @@ public class AndroidUiHelper {
 		} else {
 			previousColor = window.getStatusBarColor();
 			window.setStatusBarColor(color);
+		}
+		if (Color.alpha(color) == 255) {
+			setStatusBarContentColor(window.getDecorView(), ColorUtils.calculateLuminance(color) < 0.5);
 		}
 		return previousColor;
 	}

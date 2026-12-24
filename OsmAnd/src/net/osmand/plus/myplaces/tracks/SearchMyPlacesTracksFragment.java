@@ -22,6 +22,7 @@ import androidx.fragment.app.FragmentManager;
 import net.osmand.plus.settings.enums.ThemeUsageContext;
 import net.osmand.plus.shared.SharedUtil;
 import net.osmand.plus.R;
+import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.configmap.tracks.SearchTracksAdapter;
 import net.osmand.plus.configmap.tracks.viewholders.TrackViewHolder.TrackSelectionListener;
 import net.osmand.plus.helpers.AndroidUiHelper;
@@ -219,7 +220,7 @@ public class SearchMyPlacesTracksFragment extends SearchTrackBaseFragment implem
 		super.setupToolbar(view);
 
 		selectedCountTv = view.findViewById(R.id.selected_count);
-		selectedCountTv.setTextColor(ContextCompat.getColor(app, R.color.card_and_list_background_light));
+		selectedCountTv.setTextColor(ContextCompat.getColor(app, ColorUtilities.getAppBarContentColorId(nightMode)));
 
 		searchContainer = view.findViewById(R.id.search_container);
 		selectButton = view.findViewById(R.id.select_all_button);

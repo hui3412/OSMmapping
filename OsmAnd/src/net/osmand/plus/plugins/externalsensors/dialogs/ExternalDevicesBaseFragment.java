@@ -63,7 +63,7 @@ public abstract class ExternalDevicesBaseFragment extends BaseFullScreenFragment
 		View appbar = view.findViewById(R.id.appbar);
 		ViewCompat.setElevation(appbar, getElevation());
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
-		toolbar.setTitleTextColor(ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode));
+		toolbar.setTitleTextColor(ColorUtilities.getAppBarContentColor(app, nightMode));
 		toolbar.setNavigationIcon(AndroidUtils.getNavigationIconResId(app));
 		toolbar.setNavigationContentDescription(R.string.shared_string_close);
 		toolbar.setNavigationOnClickListener(v -> requireActivity().onBackPressed());

@@ -163,13 +163,13 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 		description.setText(filter.getName());
 
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
-		int colorId = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+		int colorId = ColorUtilities.getAppBarContentColorId(nightMode);
 		Drawable icClose = getIcon(R.drawable.ic_action_remove_dark, colorId);
 		toolbar.setNavigationIcon(icClose);
 		toolbar.setNavigationContentDescription(R.string.shared_string_close);
 		toolbar.setNavigationOnClickListener(v -> dismiss());
 		toolbar.setBackgroundColor(ColorUtilities.getAppBarColor(app, nightMode));
-		toolbar.setTitleTextColor(ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode));
+		toolbar.setTitleTextColor(ColorUtilities.getAppBarContentColor(app, nightMode));
 
 		ImageButton moreButton = view.findViewById(R.id.moreButton);
 		moreButton.setOnClickListener(v -> {

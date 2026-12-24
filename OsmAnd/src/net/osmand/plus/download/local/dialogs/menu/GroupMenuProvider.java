@@ -80,7 +80,7 @@ public class GroupMenuProvider implements MenuProvider {
 			return;
 		}
 		boolean selectionMode = fragment.isSelectionMode();
-		int colorId = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+		int colorId = ColorUtilities.getAppBarContentColorId(nightMode);
 
 		if (!selectionMode) {
 			MenuItem searchItem = menu.add(0, R.string.shared_string_search, 0, R.string.shared_string_search);

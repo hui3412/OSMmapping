@@ -226,7 +226,7 @@ public class LiveUpdatesFragment extends BaseFullScreenDialogFragment implements
 		LayoutInflater inflater = UiUtilities.getInflater(toolbar.getContext(), nightMode);
 		ViewGroup container = toolbar.findViewById(R.id.actions_container);
 
-		int colorId = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+		int colorId = ColorUtilities.getAppBarContentColorId(nightMode);
 		ImageButton button = (ImageButton) inflater.inflate(R.layout.action_button, container, false);
 		button.setImageDrawable(getIcon(R.drawable.ic_action_help_online, colorId));
 		button.setOnClickListener(view -> {

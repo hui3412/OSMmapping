@@ -10,22 +10,40 @@
 	<color name="solar_eclipse_marker_halo">#FFFFFF</color>
 
 	<!-- Background -->
-	<color name="activity_background_color_light">#f0f0f0</color>
-	<color name="activity_background_color_dark">#0D0D0D</color>
+	<color name="activity_background_color_light">#F2F2F7</color>
+	<color name="activity_background_color_dark">#000000</color>
 	<color name="card_and_list_background_light">#ffffff</color>
-	<color name="card_and_list_background_dark">#222526</color>
+	<color name="card_and_list_background_dark">#1C1C1E</color>
 	<color name="list_background_color_light">#ffffff</color>
-	<color name="list_background_color_dark">#1E1F20</color>
+	<color name="list_background_color_dark">#1C1C1E</color>
 	<color name="widget_background_color_light">#FFFFFF</color>
 	<color name="widget_background_color_dark">#000000</color>
 	<color name="widget_secondary_background_color_light">#FFFFFF</color>
 	<color name="widget_secondary_background_color_dark">#F2F2F2</color>
 
+	<!-- Titles and icons shown on toolbars -->
+	<!-- Default colour of toolbar icons that are shown without a tint, readable on light and dark bars -->
+	<color name="toolbar_icon">#0A7AFF</color>
+	<color name="app_bar_content_light">#1C1C1E</color>
+	<color name="app_bar_content_dark">#F2F2F7</color>
+	<color name="search_field_background_light">#E5E5EA</color>
+	<color name="search_field_background_dark">#2C2C2E</color>
+
+	<!-- Icon tiles in settings and the menu -->
+	<color name="settings_tile_gray">#8E8E93</color>
+	<color name="settings_tile_blue">#007AFF</color>
+	<color name="settings_tile_green">#34C759</color>
+	<color name="settings_tile_indigo">#5856D6</color>
+	<color name="settings_tile_orange">#FF9500</color>
+	<color name="settings_tile_purple">#AF52DE</color>
+	<color name="settings_tile_red">#FF3B30</color>
+	<color name="settings_tile_teal">#30B0C7</color>
+
 	<!-- Text -->
-	<color name="text_color_primary_light">#1A1A1A</color>
-	<color name="text_color_primary_dark">#E6E6E6</color>
-	<color name="text_color_secondary_light">#666666</color>
-	<color name="text_color_secondary_dark">#8C8C8C</color>
+	<color name="text_color_primary_light">#1C1C1E</color>
+	<color name="text_color_primary_dark">#F2F2F7</color>
+	<color name="text_color_secondary_light">#6C6C70</color>
+	<color name="text_color_secondary_dark">#98989F</color>
 	<color name="text_color_tertiary_light">#bfbfbf</color>
 	<color name="text_color_tertiary_dark">#404040</color>
 	<color name="text_color_tab_active_light">#ffffff</color>
@@ -40,35 +58,35 @@
 	<color name="icon_color_secondary_dark">#4d4d4d</color>
 	<color name="icon_color_primary_light">#4d4d4d</color>
 	<color name="icon_color_primary_dark">#b3b3b3</color>
-	<color name="icon_color_osmand_light">#ff8800</color>
-	<color name="icon_color_osmand_dark">#d28521</color>
-	<color name="icon_color_active_light">#237bff</color>
-	<color name="icon_color_active_dark">#d28521</color>
+	<color name="icon_color_osmand_light">#007AFF</color>
+	<color name="icon_color_osmand_dark">#0A84FF</color>
+	<color name="icon_color_active_light">#007AFF</color>
+	<color name="icon_color_active_dark">#0A84FF</color>
 	<color name="icon_color_warning">#EE5622</color>
-	<color name="map_button_icon_color_light">#727272</color>
-	<color name="map_button_icon_color_dark">#cccccc</color>
+	<color name="map_button_icon_color_light">#007AFF</color>
+	<color name="map_button_icon_color_dark">#0A84FF</color>
 	<color name="map_button_background_color_light">#FFFFFF</color>
-	<color name="map_button_background_color_dark">#000000</color>
+	<color name="map_button_background_color_dark">#1C1C1E</color>
 	<color name="icon_color_inverse_light">#FFFFFF</color>
 	<color name="icon_color_inverse_dark">#F2F2F2</color>
 	
 	<!-- AppBar & Status bar -->
-	<color name="app_bar_main_light">#ff8800</color>
-	<color name="app_bar_main_dark">#252727</color>
-	<color name="app_bar_secondary_light">#FFFFFF</color>
-	<color name="app_bar_secondary_dark">#252727</color>
-	<color name="app_bar_active_light">#237BFF</color>
-	<color name="app_bar_active_dark">#0E3A7C</color>
+	<color name="app_bar_main_light">#F2F2F7</color>
+	<color name="app_bar_main_dark">#000000</color>
+	<color name="app_bar_secondary_light">#F2F2F7</color>
+	<color name="app_bar_secondary_dark">#000000</color>
+	<color name="app_bar_active_light">#D6E8FF</color>
+	<color name="app_bar_active_dark">#12304F</color>
 
 	<color name="navigation_bar_bg_light">#000000</color>
 	<color name="navigation_bar_bg_dark">#000000</color>
 
-	<color name="status_bar_main_light">#E68200</color>
-	<color name="status_bar_main_dark">#1E1F1F</color>
-	<color name="status_bar_secondary_light">#F0F0F0</color>
-	<color name="status_bar_secondary_dark">#1E1F1F</color>
-	<color name="status_bar_selection_color_light">#0F6FFF</color>
-	<color name="status_bar_selection_color_dark">#0B2F65</color>
+	<color name="status_bar_main_light">#F2F2F7</color>
+	<color name="status_bar_main_dark">#000000</color>
+	<color name="status_bar_secondary_light">#F2F2F7</color>
+	<color name="status_bar_secondary_dark">#000000</color>
+	<color name="status_bar_selection_color_light">#D6E8FF</color>
+	<color name="status_bar_selection_color_dark">#12304F</color>
 	<color name="status_bar_transparent_light">#66000000</color>
 	<color name="status_bar_transparent_dark">#99000000</color>
 
@@ -80,30 +98,30 @@
 
 	
 	<!-- Active -->
-	<color name="active_color_primary_light">#237bff</color>
-	<color name="active_color_primary_dark">#d28521</color>
-	<color name="active_color_secondary_light">#DEEBFF</color>
-	<color name="active_color_secondary_dark">#4D300E</color>
+	<color name="active_color_primary_light">#007AFF</color>
+	<color name="active_color_primary_dark">#0A84FF</color>
+	<color name="active_color_secondary_light">#E5F1FF</color>
+	<color name="active_color_secondary_dark">#12304F</color>
 
 	<!-- Material -->
 	<color name="text_color_primary_light_v2">#212121</color>
 	<color name="text_color_primary_dark_v2">#E6E6E6</color>
 	<color name="icon_color_default_light_v2">#676D7E</color>
 	<color name="icon_color_default_dark_v2">#727272</color>
-	<color name="active_color_primary_light_v2">#3355FF</color>
-	<color name="active_color_primary_dark_v2">#D28521</color>
-	<color name="active_color_secondary_light_v2">#DDE5FF</color>
-	<color name="active_color_secondary_dark_v2">#4D300E</color>
+	<color name="active_color_primary_light_v2">#007AFF</color>
+	<color name="active_color_primary_dark_v2">#0A84FF</color>
+	<color name="active_color_secondary_light_v2">#E5F1FF</color>
+	<color name="active_color_secondary_dark_v2">#12304F</color>
 	<color name="buttons_secondary_light_v2">#E9E9EC</color>
 	<color name="buttons_secondary_dark_v2">#303436</color>
 	<color name="material_switch_outline_light">#6589BD</color>
-	<color name="material_switch_outline_dark">#845415</color>
-	<color name="icon_color_active_light_v2">#1852FF</color>
-	<color name="icon_color_active_dark_v2">#d28521</color>
+	<color name="material_switch_outline_dark">#5A7FA6</color>
+	<color name="icon_color_active_light_v2">#007AFF</color>
+	<color name="icon_color_active_dark_v2">#0A84FF</color>
 
 	<!-- Divider -->
-	<color name="divider_color_light">#e6e6e6</color>
-	<color name="divider_color_dark">#2c3033</color>
+	<color name="divider_color_light">#E3E3E8</color>
+	<color name="divider_color_dark">#2C2C2E</color>
 	<color name="divider_color">#ccc</color>
 
 	<!-- Progress bar-->
@@ -144,10 +162,10 @@
 	<color name="material_text_input_layout_bg">#4DCCCCCC</color>
 
 	<!-- Buttons -->
-	<color name="active_buttons_and_links_bg_pressed_light">#0f67eb</color>
-	<color name="active_buttons_and_links_bg_pressed_dark">#b87114</color>
-	<color name="inactive_buttons_and_links_bg_light">#f0f0f0</color>
-	<color name="inactive_buttons_and_links_bg_dark">#303436</color>
+	<color name="active_buttons_and_links_bg_pressed_light">#0062CC</color>
+	<color name="active_buttons_and_links_bg_pressed_dark">#0868CC</color>
+	<color name="inactive_buttons_and_links_bg_light">#E9E9EE</color>
+	<color name="inactive_buttons_and_links_bg_dark">#2C2C2E</color>
 	<color name="active_buttons_and_links_text_light">#ffffff</color>
 	<color name="active_buttons_and_links_text_dark">#ebebeb</color>
 	<color name="stroked_buttons_and_links_bg_light">#00ffffff</color>
@@ -244,7 +262,7 @@
 
 
 	<color name="searchbar_tab_inactive_dark">#66FFFFFF</color>
-	<color name="searchbar_tab_inactive_light">#B3FFFFFF</color>
+	<color name="searchbar_tab_inactive_light">#993C3C43</color>
 
 	<color name="osmand_live_active">#14CC70</color>
 	<color name="osmand_live_cancelled">#EE5622</color>
@@ -265,8 +283,8 @@
 	<color name="popup_text_color">#FFFFFF</color>
 
 
-	<color name="osmand_orange">#ff8f00</color>
-	<color name="osmand_orange_dark">#e68200</color>
+	<color name="osmand_orange">#007AFF</color>
+	<color name="osmand_orange_dark">#0A84FF</color>
 	<color name="app_mode_icon_color">#33B4E4</color>
 	<color name="recording_color">#F44336</color>
 
@@ -289,9 +307,9 @@
 	<color name="map_widget_dark_pressed">#80aaaaaa</color>
 	<color name="map_widget_light_trans">#80ffffff</color>
 	<color name="map_widget_light_pressed">#e5e5e5</color>
-	<color name="map_widget_blue">#536dfe</color>
+	<color name="map_widget_blue">#007AFF</color>
 	<color name="map_widget_red">#FF1717</color>
-	<color name="map_widget_blue_pressed">#485dd9</color>
+	<color name="map_widget_blue_pressed">#0062CC</color>
 	<color name="map_window_outer_color">#99000000</color>
 	<color name="map_window_stroke_dark">#3F3F3F</color>
 	<color name="map_alert_stroke_light">#66000000</color>
@@ -418,7 +436,7 @@
 	<color name="spinner_list_background_light">#eeeeee</color>
 	<color name="spinner_list_background_dark">#303030</color>
 
-	<color name="inactive_item_orange">#ffc87f</color>
+	<color name="inactive_item_orange">#6C6C70</color>
 
 	<!-- DownloadedRegionsLayer -->
 	<color name="map_region_downloaded_fill">#66339944</color>
@@ -509,7 +527,7 @@
 	<color name="keyboard_item_add_button_divider_dark">#121733</color>
 
 	<color name="coordinate_input_active_icon_dark">#c0c0c0</color>
-	<color name="coordinate_input_edit_text_activated">#ff8800</color>
+	<color name="coordinate_input_edit_text_activated">#007AFF</color>
 	<color name="coordinate_input_edit_text_normal_light">#e6e6e6</color>
 
 	<color name="ctx_menu_controller_button_text_color_light_n">#536dfe</color>
@@ -519,7 +537,7 @@
 	<color name="ctx_menu_controller_button_outline_color_light_n">#e6e6e6</color>
 	<color name="ctx_menu_controller_button_outline_color_light_p">#4c63e6</color>
 	<color name="ctx_menu_controller_button_outline_color_dark_n">#2d3133</color>
-	<color name="ctx_menu_controller_button_outline_color_dark_p">#d28521</color>
+	<color name="ctx_menu_controller_button_outline_color_dark_p">#0A84FF</color>
 	<color name="ctx_menu_controller_button_bg_color_light_p">#6d82fc</color>
 	<color name="ctx_menu_controller_button_bg_color_dark_p">#b36a0b</color>
 	<color name="ctx_menu_buttons_bg_light">#f2f2f2</color>
@@ -533,11 +551,11 @@
 	<color name="ctx_menu_controller_disabled_text_color_dark">#666666</color>
 
 	<color name="route_info_go_btn_inking_light">#4c63e6</color>
-	<color name="route_info_go_btn_inking_dark">#d28521</color>
+	<color name="route_info_go_btn_inking_dark">#0A84FF</color>
 	<color name="route_info_go_btn_bg_light">#6d82fc</color>
 	<color name="route_info_go_btn_bg_light_p">#4c63e6</color>
 	<color name="route_info_go_btn_bg_dark">#b36a0b</color>
-	<color name="route_info_go_btn_bg_dark_p">#d28521</color>
+	<color name="route_info_go_btn_bg_dark_p">#0A84FF</color>
 	<color name="route_info_cancel_button_color_light">#5959ff</color>
 	<color name="route_info_cancel_button_color_dark">#17181a</color>
 
@@ -558,14 +576,14 @@
 	<color name="text_field_box_dark">#3F474B</color>
 	<color name="text_field_box_light">#eeeeee</color>
 
-	<color name="preference_category_title">#7E33FF</color>
+	<color name="preference_category_title">#8E8E93</color>
 	<color name="preference_top_switch_off">#808080</color>
 	<color name="preference_action_button_text">#0047B2</color>
 
 	<color name="inactive_pages_light">#cccccc</color>
 	<color name="inactive_pages_dark">#505050</color>
 	<color name="active_buttons_and_links_trans_light">#66237bff</color>
-	<color name="active_buttons_and_links_trans_dark">#66d28521</color>
+	<color name="active_buttons_and_links_trans_dark">#660A84FF</color>
 	<!-- <color name="settings_divider">#dcdcdc</color> -->
 	<color name="profile_button_gray">#EFEFEF</color>
 	<color name="profile_button_gray_pressed">#ababab</color>
@@ -588,9 +606,9 @@
 	<color name="profile_icon_color_outdated_light">#A6A6A6</color>
 
 	<color name="switch_button_active_light">#1A237BFF</color>
-	<color name="switch_button_active_dark">#1AD28521</color>
+	<color name="switch_button_active_dark">#1A0A84FF</color>
 	<color name="switch_button_active_stroke_light">#80237BFF</color>
-	<color name="switch_button_active_stroke_dark">#80D28521</color>
+	<color name="switch_button_active_stroke_dark">#800A84FF</color>
 	<color name="empty_hint_bg">#80000000</color>
 	<color name="input_layout_bg_color">#4DCCCCCC</color>
 	<color name="text_input_background_light">#4DCCCCCC</color>

@@ -5,26 +5,26 @@
     android:viewportHeight="24">
   <path
       android:pathData="M18,4H2V6H18V4Z"
-      android:fillColor="#ffffff"/>
+      android:fillColor="@color/toolbar_icon"/>
   <path
       android:pathData="M22,4H20V6H22V4Z"
-      android:fillColor="#ffffff"/>
+      android:fillColor="@color/toolbar_icon"/>
   <path
       android:pathData="M2,9H18V11H2V9Z"
-      android:fillColor="#ffffff"/>
+      android:fillColor="@color/toolbar_icon"/>
   <path
       android:pathData="M22,9H20V11H22V9Z"
-      android:fillColor="#ffffff"/>
+      android:fillColor="@color/toolbar_icon"/>
   <path
       android:pathData="M2,14H18V16H2V14Z"
-      android:fillColor="#ffffff"/>
+      android:fillColor="@color/toolbar_icon"/>
   <path
       android:pathData="M22,14H20V16H22V14Z"
-      android:fillColor="#ffffff"/>
+      android:fillColor="@color/toolbar_icon"/>
   <path
       android:pathData="M2,19H18V21H2V19Z"
-      android:fillColor="#ffffff"/>
+      android:fillColor="@color/toolbar_icon"/>
   <path
       android:pathData="M22,19H20V21H22V19Z"
-      android:fillColor="#ffffff"/>
+      android:fillColor="@color/toolbar_icon"/>
 </vector>

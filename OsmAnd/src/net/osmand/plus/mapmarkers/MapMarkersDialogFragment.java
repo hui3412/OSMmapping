@@ -129,7 +129,7 @@ public class MapMarkersDialogFragment extends BaseFullScreenDialogFragment imple
 
 		Toolbar toolbar = mainView.findViewById(R.id.map_markers_toolbar);
 		int icArrowBackId = AndroidUtils.getNavigationIconResId(app);
-		int icColor = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
+		int icColor = ColorUtilities.getAppBarContentColorId(nightMode);
 		Drawable icArrowBack = getIcon(icArrowBackId, icColor);
 		toolbar.setNavigationIcon(icArrowBack);
 		toolbar.setNavigationContentDescription(R.string.access_shared_string_navigate_up);
@@ -145,7 +145,7 @@ public class MapMarkersDialogFragment extends BaseFullScreenDialogFragment imple
 
 		TextView toolbarTitle = mainView.findViewById(R.id.map_markers_toolbar_title);
 		bottomNav = mainView.findViewById(R.id.map_markers_bottom_navigation);
-		toolbarTitle.setTextColor(getColor(!nightMode ? R.color.active_buttons_and_links_text_light : R.color.text_color_primary_dark));
+		toolbarTitle.setTextColor(getColor(!nightMode ? R.color.app_bar_content_light : R.color.text_color_primary_dark));
 		bottomNav.setItemIconTintList(getColorStateList(!nightMode ? R.color.bottom_navigation_color_selector_light : R.color.bottom_navigation_color_selector_dark));
 		bottomNav.setItemTextColor(getColorStateList(!nightMode ? R.color.bottom_navigation_color_selector_light : R.color.bottom_navigation_color_selector_dark));
 		if (groupIdToOpen != null) {

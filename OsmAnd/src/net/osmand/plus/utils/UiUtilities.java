@@ -828,7 +828,11 @@ public class UiUtilities {
 		}
 		navigationBarOwner.updateNavigationBarColor();
 		if (statusBarColorId != -1) {
-			AndroidUiHelper.setStatusBarColor(activity, ContextCompat.getColor(activity, statusBarColorId));
+			int barColor = ContextCompat.getColor(activity, statusBarColorId);
+			if (Color.alpha(barColor) == 255) {
+				nightModeForContent = ColorUtils.calculateLuminance(barColor) < 0.5;
+			}
+			AndroidUiHelper.setStatusBarColor(activity, barColor);
 			AndroidUiHelper.setStatusBarContentColor(activity.getWindow().getDecorView(), nightModeForContent);
 			return;
 		}
@@ -859,6 +863,9 @@ public class UiUtilities {
 				statusBarColorId = mapControlsVisible && colorIdForTopWidget != -1 ? colorIdForTopWidget : defaultColorId;
 				color = ContextCompat.getColor(activity, statusBarColorId);
 			}
+		}
+		if (Color.alpha(color) == 255) {
+			nightModeForContent = ColorUtils.calculateLuminance(color) < 0.5;
 		}
 		AndroidUiHelper.setStatusBarColor(activity, color);
 		AndroidUiHelper.setStatusBarContentColor(activity.getWindow().getDecorView(), nightModeForContent);
