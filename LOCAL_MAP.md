@@ -36,18 +36,26 @@ How the map itself is drawn has been left alone so far.
 - **Map screen:** `mapmenu/MapSearchPanel.kt` is the bottom card (search, directions, menu). It is placed by
   `views/controls/MapHudLayout.java`, and `views/layers/MapControlsLayer.java` decides when it shows. It hides during
   navigation and route planning, when OsmAnd's separate buttons return. Layers, location and compass are top right.
-- **Menu:** `mapmenu/MapMenuSheet.kt` replaces the side drawer. `MapActivity.openDrawer()` opens it. Its rows come
-  from `MapActivityActions.createNormalOptionsMenu()`, so hidden or reordered menu items still work.
+- **Menu:** `mapmenu/MapMenuSheet.kt` replaces the side drawer. `MapActivity.openDrawer()` opens it (also by swiping in
+  from the screen edge). Rows come from `MapActivityActions.createNormalOptionsMenu()`, so hidden and reordered items
+  still work. *Library* groups favorites, markers, tracks, notes and edits. *Extras* holds everything added by plugins.
+  OsmAnd's own services (cloud, purchases, live updates, help, version) are in Settings only. Offers and "free backup"
+  cards are off unless `SHOW_OSMAND_OFFERS` is turned on.
 - **Settings:** the front page is `res/xml/settings_main_screen.xml` with `settings/fragments/MainSettingsFragment.java`.
-  `settings/fragments/SettingsCards.kt` turns *every* preference screen into rounded cards using the dividers and
-  categories already in its XML. Rows that open a page use `@layout/preference_page_row`.
+  `SettingsCards.kt` turns *every* preference screen into rounded cards using the dividers and categories already in
+  its XML. Rows that open a page use `@layout/preference_page_row`. `SettingsSearch.kt` finds settings by reading the
+  screens' XML: add a new screen to its `screens` list. `TravelSettingsFragment.kt` holds transit, mixed and e-bike options.
+- **Place page:** `mapcontextmenu/MapContextMenuFragment.java`. One action row: Directions, Save, Marker, Share, More.
+- **Route screen:** `routepreparationmenu/MapRouteInfoMenu.java` with styling in `RouteScreenStyle.java`. Default travel
+  modes are Car, E-bike, Bus with timetable, Walking, Biking and Mixed, set once by `RouteIconOrder.applyDefaults()`.
+  A saved choice always wins.
 - **Colours:** changed centrally in `res/values/colors.xml`. Toolbars use the page background, so their titles and icons
   must use `ColorUtilities.getAppBarContentColor()` or `?attr/app_bar_primary_item_color`, never white.
   `osmand_orange` keeps its name but is now the blue accent.
 
 ## Build
 
-Linux, JDK 21, about 15 GB of free disk and 12 GB of memory.
+Linux, JDK 21, about 15 GB of free disk and 12 GB of memory (the build runs `-Xmx8g`).
 
 ```
 tools/local-map/setup.sh        # once: resources, Android SDK, voice model (put next to this checkout)
@@ -59,6 +67,17 @@ tools/local-map/build.sh 5663   # version number must be higher than the last re
 - Build variant: `nightlyFreeOpenglArm64Debug`. The legacy variants need native sources that are not here.
 - If Maven Central answers 404 at random, point Gradle at `https://maven-central.storage-download.googleapis.com/maven2/`
   with an init script. This happened on a cloud machine.
+
+## Release
+
+```
+tools/local-map/publish.sh path/to/signed.apk
+```
+
+This rebuilds the update page and replaces the `gh-pages` branch. The page (`tools/local-map/updater/web/`) reads the old
+APK on the phone, downloads only the pieces that changed and puts the new APK together; `updater/make_update.py` makes
+its data. The public address is `https://hui3412.github.io/OSMmapping/`. Use a new version number every time. Never
+publish a build signed with another key: the page would refuse everyone's old file.
 
 ## Signing key: never commit it
 
