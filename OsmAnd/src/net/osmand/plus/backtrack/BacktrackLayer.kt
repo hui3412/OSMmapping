@@ -142,10 +142,17 @@ class BacktrackLayer(context: Context) : OsmandMapLayer(context), IContextMenuPr
 			}
 			setOnClickListener { helper.showDay(null) }
 			// Stay below the widgets at the top
-			viewTreeObserver.addOnPreDrawListener {
-				translationY = if (panel != null && panel.isShown) panel.height.toFloat() else 0f
-				true
-			}
+			translationY = if (panel != null && panel.isShown) panel.height.toFloat() else 0f
+			val follow = View.OnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ -> translationY = (bottom - top).toFloat() }
+			addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+				override fun onViewAttachedToWindow(v: View) {
+					panel?.addOnLayoutChangeListener(follow)
+				}
+
+				override fun onViewDetachedFromWindow(v: View) {
+					panel?.removeOnLayoutChangeListener(follow)
+				}
+			})
 		}
 		hud.addView(chip, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
 			Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(12) })
