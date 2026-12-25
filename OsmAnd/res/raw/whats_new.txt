@@ -7,6 +7,7 @@ Tap a departure to see all its stops and times, with the line on the map
 Trips show the time at every stop
 Avoid a line, or leave out the bus, métro, REM or train
 A warning when a transfer is tight and the next one is far off
+Trips find faster connections that were sometimes missed, mostly at night
 Late trips go past midnight, or show the next morning when nothing is left
 Public holidays use holiday times after a timetable has ended
 Up to two more routes to choose from, with the time difference
