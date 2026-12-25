@@ -82,8 +82,24 @@ public class FavoriteViewHolder extends RecyclerView.ViewHolder {
 		LinearLayout.LayoutParams contentParams = (LinearLayout.LayoutParams) contentContainer.getLayoutParams();
 		contentParams.setMarginStart(dpToPx(app, 10));
 		contentContainer.setLayoutParams(contentParams);
+		setupCompactRow(itemView);
 
 		setupSelectionMode();
+	}
+
+	/** The layout is shared with the lists of tracks, which can have three lines. */
+	static void setupCompactRow(@NonNull View row) {
+		int margin = dpToPx(row.getContext(), 8);
+		View title = row.findViewById(R.id.title);
+		LinearLayout.LayoutParams titleParams = (LinearLayout.LayoutParams) title.getLayoutParams();
+		titleParams.topMargin = margin;
+		titleParams.bottomMargin = 0;
+		title.setLayoutParams(titleParams);
+
+		View line = (View) row.findViewById(R.id.prefix_description).getParent();
+		LinearLayout.LayoutParams lineParams = (LinearLayout.LayoutParams) line.getLayoutParams();
+		lineParams.bottomMargin = margin;
+		line.setLayoutParams(lineParams);
 	}
 
 	private void setupSelectionMode() {
@@ -195,7 +211,7 @@ public class FavoriteViewHolder extends RecyclerView.ViewHolder {
 
 		String address = prepareAddress(favouritePoint.getAddress());
 		if (!Algorithms.isEmpty(address)) {
-			descriptionText = app.getString(R.string.ltr_or_rtl_combine_via_bold_point, descriptionText, address);
+			descriptionText += " · " + address;
 		}
 		bindFolderName(favouritePoint, showFolderNameOnSecondLine);
 		if (sortMode == DATE_ASCENDING || sortMode == DATE_DESCENDING) {
@@ -203,7 +219,7 @@ public class FavoriteViewHolder extends RecyclerView.ViewHolder {
 			long creationTime = favouritePoint.getTimestamp();
 			DateFormat format = OsmAndFormatter.getDateFormat(app);
 			dateString.append(format.format(new Date(creationTime)));
-			dateString.append(" | ");
+			dateString.append(" · ");
 			prefixDescription.setText(dateString);
 			prefixDescription.setVisibility(VISIBLE);
 		} else {
@@ -222,7 +238,7 @@ public class FavoriteViewHolder extends RecyclerView.ViewHolder {
 			suffixDescription.setVisibility(View.GONE);
 			return;
 		}
-		SpannableStringBuilder suffix = new SpannableStringBuilder(" | ");
+		SpannableStringBuilder suffix = new SpannableStringBuilder(" · ");
 		suffix.append(folderName);
 		suffixDescription.setText(suffix);
 		suffixDescription.setVisibility(VISIBLE);
