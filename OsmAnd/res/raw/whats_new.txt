@@ -1,5 +1,10 @@
 # What is shown under Settings > About > What's new. Newest version first: the version number on its own line,
 # then one short line for each change. Lines that start with # are not shown.
+5671
+Trips no longer add a pointless bus or a ride back and forth where walking to the next métro is enough
+The simplest trip comes first when one more change saves less than 3 minutes
+The trip you choose is outlined at the top, and shown only once
+Rides of one stop say 1 stop
 5670
 Tighter screens: more at a glance on the map, menu, routes, stops, places and settings
 Navigation: bigger distance, speed and limit, and the turn after next beside it

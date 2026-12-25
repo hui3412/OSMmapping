@@ -216,7 +216,8 @@ internal class StmRouter(
 			}
 		}
 		java.util.Arrays.sort(events, 0, count)
-		val rank = compareBy<Option> { if (arriveBy) -it.leave else if (efficient) it.duration else it.ride.finish }
+		// One change more must save some minutes to come first
+		val rank = compareBy<Option> { EACH_RIDE * it.ride.legs + if (arriveBy) -it.leave else if (efficient) it.duration else it.ride.finish }
 			.thenBy { it.duration }.thenBy { it.ride.finish }
 			.thenBy { generateSequence(it.ride) { leg -> leg.next }.count() }
 			.thenBy { stops[it.ride.start].access }
@@ -430,5 +431,7 @@ internal class StmRouter(
 	private companion object {
 		/** Seconds of walking that a ride is not worth. */
 		const val NOT_MUCH_FURTHER = 120
+		/** Seconds that one more ride has to save. */
+		const val EACH_RIDE = 180
 	}
 }

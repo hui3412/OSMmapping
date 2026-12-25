@@ -121,7 +121,7 @@ fun main(args: Array<String>) {
 	for (from in far.indices) for (to in far.indices) {
 		if (from == to) continue
 		for (hour in listOf(6, 9, 13, 17, 22)) {
-			val normal = single.plan(far[from], far[to], hour * 3600, false).firstOrNull()?.ride?.finish
+			val normal = single.plan(far[from], far[to], hour * 3600, false).minOfOrNull { it.ride.finish }
 			val step = checkNotNull(legs.forward(from, to, false, hour * 3600))
 			check(step.ride == null || step.arrive == normal) { "$from-$to at $hour: ${step.arrive} is not $normal" }
 			val back = checkNotNull(legs.backward(from, to, false, step.arrive))
