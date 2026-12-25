@@ -44,7 +44,7 @@
 
 	<Preference
 		android:key="nearby_rows"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/nearby_rows"
 		app:iconSpaceReserved="false" />
@@ -68,14 +68,14 @@
 
 	<Preference
 		android:key="get_off_first"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/get_off_first"
 		app:iconSpaceReserved="false" />
 
 	<Preference
 		android:key="get_off_early"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/get_off_early"
 		app:iconSpaceReserved="false" />
@@ -99,21 +99,21 @@
 
 	<Preference
 		android:key="mixed_departure"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/mixed_departure"
 		app:iconSpaceReserved="false" />
 
 	<Preference
 		android:key="mixed_arrival"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/mixed_arrival"
 		app:iconSpaceReserved="false" />
 
 	<Preference
 		android:key="mixed_vehicle_buffer"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/mixed_vehicle_buffer"
 		app:iconSpaceReserved="false" />
@@ -130,21 +130,21 @@
 
 	<Preference
 		android:key="stm_walking"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/local_walk_speed"
 		app:iconSpaceReserved="false" />
 
 	<Preference
 		android:key="stm_buffer"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/local_transfer_buffer"
 		app:iconSpaceReserved="false" />
 
 	<Preference
 		android:key="stm_limit"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/local_route_limit"
 		app:iconSpaceReserved="false" />
@@ -161,14 +161,14 @@
 
 	<Preference
 		android:key="ebike_speed"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/local_ebike_speed"
 		app:iconSpaceReserved="false" />
 
 	<Preference
 		android:key="ebike_shortcuts"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/local_shortcuts"
 		app:iconSpaceReserved="false" />

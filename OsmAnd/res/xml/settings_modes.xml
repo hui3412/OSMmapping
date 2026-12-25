@@ -22,19 +22,19 @@
 
 	<Preference
 		android:key="auto_driving_speed"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/auto_driving_speed" />
 
 	<Preference
 		android:key="auto_driving_seconds"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/auto_driving_seconds" />
 
 	<Preference
 		android:key="auto_driving_return"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/auto_driving_return" />
 

@@ -39,6 +39,7 @@ import net.osmand.plus.settings.enums.DayNightMode
 import net.osmand.plus.settings.enums.ThemeUsageContext
 import net.osmand.plus.settings.fragments.BaseSettingsFragment
 import net.osmand.plus.settings.fragments.SettingsCards
+import net.osmand.plus.settings.fragments.SettingsMode
 import net.osmand.plus.settings.fragments.SettingsScreenType
 import net.osmand.plus.stm.StmPlanner
 import net.osmand.plus.utils.AndroidUtils
@@ -287,15 +288,22 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 	private fun addQuickSettings(activity: MapActivity, scroll: NestedScrollView) {
 		val row = LinearLayout(requireContext()).apply { setPadding(dp(16), 0, dp(8), 0) }
 		val active = ColorUtilities.getActiveColor(requireContext(), night)
-		val voice = !settings.VOICE_MUTE.get()
-		row.addView(chip(getString(R.string.map_menu_voice),
+		// Browse map does not speak, so there this is the voice of the mode it goes to
+		val voiceMode = SettingsMode.forRoutes(app)
+		val voice = !settings.VOICE_MUTE.getModeValue(voiceMode)
+		val voiceName = getString(R.string.map_menu_voice)
+		row.addView(chip(if (voiceMode == settings.applicationMode) voiceName else voiceName + " · " + voiceMode.toHumanString(),
 			if (voice) R.drawable.ic_action_volume_up else R.drawable.ic_action_volume_mute, voice, active) {
-			settings.VOICE_MUTE.set(voice)
+			settings.VOICE_MUTE.setModeValue(voiceMode, voice)
 			render(scroll)
 		}, chipParams())
 		val darkMap = app.daynightHelper.isNightMode(ThemeUsageContext.MAP)
 		row.addView(chip(getString(R.string.map_menu_dark_map), R.drawable.ic_action_map_night, darkMap, active) {
-			settings.DAYNIGHT_MODE.set(if (darkMap) DayNightMode.DAY else DayNightMode.NIGHT)
+			// Back to following the sun where that is normal for this mode, unless it would not change anything now
+			settings.DAYNIGHT_MODE.resetModeToDefault(settings.applicationMode)
+			if (app.daynightHelper.isNightMode(ThemeUsageContext.MAP) == darkMap) {
+				settings.DAYNIGHT_MODE.set(if (darkMap) DayNightMode.DAY else DayNightMode.NIGHT)
+			}
 			activity.refreshMapComplete()
 			render(scroll)
 		}, chipParams())

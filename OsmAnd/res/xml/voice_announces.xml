@@ -13,7 +13,7 @@
 
 	<Preference
 		android:key="voice_volume"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/voice_volume" />
 
@@ -36,13 +36,13 @@
 
 	<Preference
 		android:key="beep_volume_low"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/beep_volume_low" />
 
 	<Preference
 		android:key="beep_sound_low"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/beep_sound_low" />
 
@@ -54,13 +54,13 @@
 
 	<Preference
 		android:key="beep_volume_high"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/beep_volume_high" />
 
 	<Preference
 		android:key="beep_sound_high"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/beep_sound_high" />
 
@@ -72,19 +72,19 @@
 
 	<Preference
 		android:key="beep_volume_stop"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/beep_volume_stop" />
 
 	<Preference
 		android:key="beep_sound_stop"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/beep_sound_stop" />
 
 	<Preference
 		android:key="speed_beep_repeat"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/beep_repeat" />
 
@@ -183,7 +183,7 @@
 
 	<Preference
 		android:key="speed_limit_exceed"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_value_row"
 		android:title="@string/speed_limit_exceed" />
 
 	<Preference
@@ -223,12 +223,12 @@
 
 	<net.osmand.plus.settings.preferences.ListPreferenceEx
 		android:key="keep_informing"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_value_row"
 		android:title="@string/keep_informing" />
 
 	<net.osmand.plus.settings.preferences.ListPreferenceEx
 		android:key="arrival_distance_factor"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/preference_value_row"
 		android:title="@string/announcement_time_title" />
 
 	<Preference

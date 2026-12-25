@@ -36,11 +36,13 @@ class SettingsSearchDialog : DialogFragment() {
 
 	private val app get() = requireContext().applicationContext as OsmandApplication
 	private var night = false
+	private var query = ""
 	private var results: List<SettingsSearchItem> = emptyList()
 
 	override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
 		night = app.daynightHelper.isNightMode(ThemeUsageContext.APP)
 		val context = requireContext()
+		query = savedInstanceState?.getString(QUERY) ?: query
 		var index: List<SettingsSearchItem> = emptyList()
 		val secondary = ColorUtilities.getSecondaryTextColor(context, night)
 		val adapter = ResultsAdapter()
@@ -61,9 +63,11 @@ class SettingsSearchDialog : DialogFragment() {
 			setTextColor(ColorUtilities.getPrimaryTextColor(context, night))
 			setHintTextColor(secondary)
 			setPaddingRelative(dp(8), 0, 0, 0)
+			setText(query)
+			setSelection(query.length)
 		}
 		fun refresh() {
-			val query = input.text.toString()
+			query = input.text.toString()
 			results = SettingsSearch.find(index, query)
 			empty.visibility = if (index.isNotEmpty() && results.isEmpty() && query.isNotBlank()) View.VISIBLE else View.GONE
 			adapter.notifyDataSetChanged()
@@ -72,7 +76,7 @@ class SettingsSearchDialog : DialogFragment() {
 		val mapActivity = requireActivity() as MapActivity
 		val application = app
 		thread(name = "settings-search") {
-			val found = SettingsSearch.index(application, context, application.settings.applicationMode)
+			val found = SettingsSearch.index(application, context)
 			input.post {
 				if (isAdded) {
 					index = found + SettingsSearch.mapAppearance(mapActivity)
@@ -139,6 +143,11 @@ class SettingsSearchDialog : DialogFragment() {
 		}
 	}
 
+	override fun onSaveInstanceState(outState: Bundle) {
+		outState.putString(QUERY, query)
+		super.onSaveInstanceState(outState)
+	}
+
 	private inner class ResultsAdapter : RecyclerView.Adapter<ResultHolder>() {
 		override fun getItemCount() = results.size
 
@@ -172,7 +181,9 @@ class SettingsSearchDialog : DialogFragment() {
 		override fun onBindViewHolder(holder: ResultHolder, position: Int) {
 			val item = results[position]
 			holder.title.text = item.title
-			holder.place.text = if (item.summary.isNullOrEmpty()) item.place else item.place + " · " + item.summary
+			// A setting of one travel mode says which mode it opens for
+			holder.place.text = listOfNotNull(item.place, item.mode?.toHumanString()?.takeIf { it != item.title },
+				item.summary).filter { it.isNotEmpty() }.joinToString(" · ")
 			holder.itemView.setOnClickListener {
 				val owner = parentFragment as? MainSettingsFragment
 				dismiss()
@@ -187,6 +198,7 @@ class SettingsSearchDialog : DialogFragment() {
 
 	companion object {
 		private const val TAG = "SettingsSearchDialog"
+		private const val QUERY = "query"
 
 		@JvmStatic
 		fun show(manager: FragmentManager) {

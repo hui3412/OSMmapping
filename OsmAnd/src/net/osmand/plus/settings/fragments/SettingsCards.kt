@@ -11,6 +11,7 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import androidx.annotation.ColorInt
@@ -18,6 +19,7 @@ import androidx.annotation.DrawableRes
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
+import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceGroupAdapter
 import androidx.preference.PreferenceViewHolder
 import androidx.recyclerview.widget.RecyclerView
@@ -37,7 +39,7 @@ object SettingsCards {
 	private val lines = setOf(R.layout.simple_divider_item, R.layout.divider_half_item,
 		R.layout.divider_half_item_with_background)
 	private val gaps = setOf(R.layout.list_item_divider, R.layout.card_bottom_divider, R.layout.card_top_divider)
-	private val plain = setOf(R.layout.preference_info_descr, R.layout.preference_header)
+	private val plain = setOf(R.layout.preference_info_descr, R.layout.preference_header, R.layout.preference_off_note)
 
 	private fun kind(preference: Preference?): Kind = when {
 		preference == null -> Kind.GAP
@@ -45,6 +47,36 @@ object SettingsCards {
 		preference.layoutResource in gaps -> Kind.GAP
 		preference is PreferenceCategory || preference.layoutResource in plain -> Kind.HEADER
 		else -> Kind.ROW
+	}
+
+	fun isDetails(preference: Preference) = preference.key?.startsWith("details_") == true
+
+	/** Keeps the empty place of an icon only in cards where another row has one, so other text starts at the card's edge. */
+	@JvmStatic
+	fun alignIcons(screen: PreferenceGroup) {
+		val card = ArrayList<Preference>()
+		fun close() {
+			// The arrow of a details row is at its end, and an information row is a note
+			val icons = card.any { it.isVisible && it.icon != null && !isDetails(it) && it.layoutResource != R.layout.preference_info }
+			if (!icons) card.forEach { it.isIconSpaceReserved = false }
+			card.clear()
+		}
+		fun add(group: PreferenceGroup) {
+			for (i in 0 until group.preferenceCount) {
+				val preference = group.getPreference(i)
+				when (kind(preference)) {
+					Kind.ROW -> card.add(preference)
+					Kind.LINE -> Unit
+					else -> if (preference.isVisible) {
+						close()
+						preference.isIconSpaceReserved = false
+					}
+				}
+				if (preference is PreferenceGroup) add(preference)
+			}
+		}
+		add(screen)
+		close()
 	}
 
 	private fun neighbour(adapter: PreferenceGroupAdapter, position: Int, step: Int): Kind {
@@ -66,12 +98,17 @@ object SettingsCards {
 		when (kind(adapter.getItem(position))) {
 			Kind.GAP -> view.alpha = 0f
 			Kind.HEADER -> view.setBackgroundColor(Color.TRANSPARENT)
-			Kind.LINE -> {
-				view.alpha = if (top || bottom) 0f else 1f
-				// An inset line would let the page show through beside it
-				(view.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.marginStart = 0
-			}
+			// The decoration draws one line between any two rows
+			Kind.LINE -> view.layoutParams.height = 0
 			Kind.ROW -> {
+				val row = adapter.getItem(position)
+				if (row != null && isDetails(row)) {
+					val title = view.findViewById<View>(android.R.id.title)
+					(title?.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
+						it.marginStart = if (row.isIconSpaceReserved) AndroidUtils.dpToPx(context, 56f) else 0
+						title.layoutParams = it
+					}
+				}
 				if (view.background == null) {
 					view.setBackgroundColor(ColorUtilities.getListBgColor(context, nightMode))
 				}
@@ -108,10 +145,11 @@ object SettingsCards {
 				val view = parent.getChildAt(i)
 				val position = parent.getChildAdapterPosition(view)
 				if (position < 0 || position + 1 >= adapter.itemCount) continue
-				if (kind(adapter.getItem(position)) != Kind.ROW || kind(adapter.getItem(position + 1)) != Kind.ROW) continue
+				if (kind(adapter.getItem(position)) != Kind.ROW || neighbour(adapter, position, 1) != Kind.ROW) continue
 				val y = view.bottom + view.translationY - paint.strokeWidth / 2
 				val icon = view.findViewById<ImageView>(android.R.id.icon)
-				val start = if (icon != null && icon.visibility != View.GONE) inset else side
+				val details = adapter.getItem(position)?.let { isDetails(it) && !it.isIconSpaceReserved } == true
+				val start = if (icon != null && icon.visibility != View.GONE && !details) inset else side
 				if (view.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
 					canvas.drawLine(view.left.toFloat(), y, (view.right - start).toFloat(), y, paint)
 				} else {

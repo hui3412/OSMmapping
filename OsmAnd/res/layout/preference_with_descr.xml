@@ -11,7 +11,7 @@
 		android:id="@+id/selectable_list_item"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
-		android:minHeight="@dimen/setting_list_item_large_height"
+		android:minHeight="48dp"
 		tools:background="?android:attr/selectableItemBackground">
 
 		<androidx.appcompat.widget.AppCompatImageView
@@ -20,9 +20,9 @@
 			android:layout_height="@dimen/standard_icon_size"
 			android:layout_gravity="center"
 			android:layout_marginLeft="@dimen/content_padding"
-			android:layout_marginTop="@dimen/bottom_sheet_icon_margin"
+			android:layout_marginTop="12dp"
 			android:layout_marginRight="@dimen/content_padding"
-			android:layout_marginBottom="@dimen/bottom_sheet_icon_margin"
+			android:layout_marginBottom="12dp"
 			tools:src="@drawable/ic_action_car_dark"
 			tools:tint="@color/active_color_primary_light"
 			android:layout_marginEnd="@dimen/content_padding"
@@ -32,8 +32,8 @@
 			android:layout_width="0dp"
 			android:layout_height="wrap_content"
 			android:layout_gravity="center_vertical"
-			android:layout_marginTop="@dimen/content_padding_small"
-			android:layout_marginBottom="@dimen/content_padding_small"
+			android:layout_marginTop="8dp"
+			android:layout_marginBottom="8dp"
 			android:layout_weight="1"
 			android:orientation="vertical"
 			android:paddingStart="@dimen/content_padding"
