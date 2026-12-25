@@ -117,8 +117,8 @@ class BacktrackJson(private val out: Appendable, private val zone: TimeZone = Ti
 
 	private companion object {
 		const val DAY = 86_400L
-		const val ABOUT = "Location history of one person, recorded by their phone and exported by them. All times are " +
-			"local. 'stays' are places where they stayed for several minutes, with arrival, departure and the address or " +
+		const val ABOUT = "Location history of one person, recorded by their phone and exported by them. All times are in " +
+			"the time zone given in 'timezone', also for places in another one. 'stays' are places where they stayed for several minutes, with arrival, departure and the address or " +
 			"name if known. 'parking_spots' are where their car was left; the last one may be where it is now. " +
 			"'dots_by_day' are positions along the way as [time, latitude, longitude], one each time they had moved some " +
 			"distance. A gap in time with no stay means that they did not move or that nothing was recorded. Positions can " +

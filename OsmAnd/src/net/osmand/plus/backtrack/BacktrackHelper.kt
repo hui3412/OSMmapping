@@ -16,6 +16,9 @@ import net.osmand.PlatformUtil
 import net.osmand.data.QuadRect
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.settings.backend.ApplicationMode
+import net.osmand.plus.stm.AccessMode
+import net.osmand.plus.stm.GetOffReminder
+import net.osmand.plus.stm.OnBoard
 import net.osmand.shared.gpx.GpxFile
 import net.osmand.shared.gpx.primitives.Track
 import net.osmand.shared.gpx.primitives.TrkSegment
@@ -47,6 +50,7 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 	// Only used on the worker thread
 	private val stays = StayDetector()
 	private val parking = ParkingDetector()
+	private val jumps = JumpFilter()
 	private var lastDot: BacktrackDot? = null
 	private var lastFix: Fix? = null
 	private var lastSaved = 0L
@@ -134,9 +138,17 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 			if (passed in -60_000L..0L || passed in 1L..MIN_GAP && fix.accuracy > it.accuracy * 0.7f) return
 		}
 		lastFix = fix
-		if (error <= MAX_ERROR) addDot(fix)
+		// The stays have their own rule for positions that are wrong
 		val done = stays.next(fix, stayTime())
-		val parked = if (settings.BACKTRACK_PARKING.get()) parking.next(fix, travel()) else null
+		val find = settings.BACKTRACK_PARKING.get()
+		// Turned on again later, half a drive would look like one that has just ended
+		if (!find) parking.forget()
+		parking.interval = settings.BACKTRACK_INTERVAL_SEC.get() * 1000L
+		var parked: ParkedCar? = null
+		for (good in jumps.next(fix)) {
+			if (good.accuracy <= MAX_ERROR) addDot(good)
+			if (find) parked = parking.next(good, travel()) ?: parked
+		}
 		if (parked != null) park(parked)
 		// Writing every position would keep the disk busy
 		if (done.any { !it.open } || parked != null || Math.abs(fix.time - lastSaved) >= SAVE_EVERY) save(done, fix.time)
@@ -163,12 +175,16 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 	}
 
 	private fun travel(): ParkingDetector.Travel {
+		// The get-off reminder and "I'm on board" follow a bus or train, whatever the travel mode is
+		if ((GetOffReminder.rules != null || OnBoard.current() != null) && !startsByCar(app.routingHelper.appMode)) return ParkingDetector.Travel.NOT_CAR
 		val routing = app.routingHelper
-		if (routing != null && (routing.isFollowingMode || routing.isRouteCalculated) && isNotCar(routing.appMode)) {
+		if (routing != null && (routing.isFollowingMode || routing.isRouteCalculated) && isNotCar(routing.appMode) &&
+			!startsByCar(routing.appMode)) {
 			return ParkingDetector.Travel.NOT_CAR
 		}
 		val mode = settings.applicationMode
 		return when {
+			startsByCar(mode) -> ParkingDetector.Travel.UNKNOWN
 			isNotCar(mode) -> ParkingDetector.Travel.NOT_CAR
 			// Chosen by the app because of the speed, so it proves nothing
 			settings.AUTO_DRIVING_ACTIVE.get() -> ParkingDetector.Travel.UNKNOWN
@@ -176,6 +192,11 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 			else -> ParkingDetector.Travel.UNKNOWN
 		}
 	}
+
+	/** A mixed trip that starts with a drive to the station, until the car is parked there. */
+	private fun startsByCar(mode: ApplicationMode) = mode == ApplicationMode.MIXED &&
+		settings.MIXED_START.get() == AccessMode.CAR.ordinal &&
+		System.currentTimeMillis() - (car?.time ?: 0L) > 3 * DateUtils.HOUR_IN_MILLIS
 
 	private fun isNotCar(mode: ApplicationMode) = notCars.any { mode == it || mode.isDerivedRoutingFrom(it) }
 
@@ -189,7 +210,7 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		// Turned off: the stay ends here. Otherwise it goes on when the service is back.
 		val done = if (settings.BACKTRACK_ON.get()) emptyList() else {
 			parking.idle(System.currentTimeMillis())?.let { park(it) }
-			parking.reset()
+			parking.forget()
 			stays.finish(stayTime())
 		}
 		save(done, System.currentTimeMillis())
@@ -199,10 +220,10 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 	fun startIfNeeded() {
 		lookForCar(null)
 		listenForRestart()
-		if (isMissing()) start()
+		if (isMissing() && canRecord(app)) start()
 	}
 
-	private fun isMissing() = settings.BACKTRACK_ON.get() && !BacktrackService.running && canRecord(app)
+	private fun isMissing() = settings.BACKTRACK_ON.get() && !BacktrackService.running
 
 	private fun start(): Boolean {
 		try {
@@ -217,7 +238,7 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 
 	/** The phone or the app was restarted, and the app is not open. */
 	fun startAfterRestart() {
-		if (isMissing() && !(canStartInBackground(app) && start())) BacktrackService.showPaused(app)
+		if (isMissing() && !(canRecord(app) && canStartInBackground(app) && start())) BacktrackService.showPaused(app)
 	}
 
 	/** Otherwise the phone would start the whole app each time it is turned on, for nothing. */
@@ -233,6 +254,8 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 
 	fun stop() {
 		listenForRestart()
+		// The service ends the stay when it stops. Without it, the stay would go on forever.
+		if (!BacktrackService.running) onServiceStopped()
 		app.stopService(Intent(app, BacktrackService::class.java))
 		BacktrackService.hidePaused(app)
 	}
@@ -241,6 +264,7 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		stays.load(StayDetector().save())
 		parking.load(ParkingDetector().save())
 		parking.car = null
+		jumps.reset()
 		car = null
 		lastDot = null
 		lastFix = null
@@ -273,16 +297,16 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 	}
 
 	fun parkHere(lat: Double, lon: Double, done: () -> Unit) = background {
-		park(ParkedCar(System.currentTimeMillis(), lat, lon, true))
+		val spot = ParkedCar(System.currentTimeMillis(), lat, lon, true)
+		park(spot)
 		// The drive that just ended must not save it a second time
-		parking.reset()
+		parking.set(spot)
 		app.runInUIThread(done)
 	}
 
 	fun unpark(done: () -> Unit) = background {
 		store.unpark()
-		parking.reset()
-		parking.car = null
+		parking.set(null)
 		car = null
 		app.osmandMap?.refreshMap()
 		app.runInUIThread(done)

@@ -3,9 +3,11 @@ package net.osmand.plus.backtrack
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
+import android.database.SQLException
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.database.sqlite.SQLiteStatement
+import net.osmand.PlatformUtil
 import net.osmand.util.MapUtils
 
 /**
@@ -199,7 +201,13 @@ class BacktrackStore(context: Context) : SQLiteOpenHelper(context, "backtrack.db
 	fun clear() {
 		change { db -> for (table in listOf("dots", "cells", "stays", "cars", "state")) db.delete(table, null, null) }
 		// Gives the space back, so that nothing stays behind in the file
-		writableDatabase.execSQL("VACUUM")
+		try {
+			writableDatabase.execSQL("VACUUM")
+			writableDatabase.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() }
+		} catch (e: SQLException) {
+			// Needs free space, and no export that is reading. The history itself is gone already.
+			log.error("Backtrack: could not shrink the file", e)
+		}
 	}
 
 	private inline fun change(action: (SQLiteDatabase) -> Unit) {
@@ -214,6 +222,7 @@ class BacktrackStore(context: Context) : SQLiteOpenHelper(context, "backtrack.db
 	}
 
 	companion object {
+		private val log = PlatformUtil.getLog(BacktrackStore::class.java)
 		/** Tiles this many levels below the zoom are 8 dp wide on the screen. */
 		const val DETAIL = 5
 		private val LEVELS = intArrayOf(8, 11, 14, 17, 20)
