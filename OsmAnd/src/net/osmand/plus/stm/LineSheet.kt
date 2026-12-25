@@ -207,11 +207,12 @@ class LineSheet : BottomSheetDialogFragment() {
 	private fun refresh() {
 		content.removeCallbacks(refresh)
 		content.postDelayed(refresh, REFRESH)
-		if (model.runs == null) update() else due?.text = dueText()
+		// Often only short of memory for a moment
+		if (model.runs == null && !model.loading) load() else due?.text = dueText()
 	}
 
 	private fun update() {
-		if (model.runs == null && !model.loading) load()
+		if (model.runs == null && !model.loading && !model.failed) load()
 		render()
 		draw()
 	}
