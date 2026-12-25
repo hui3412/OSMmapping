@@ -34,6 +34,17 @@
 			app:typefaceWeight="medium"
 			tools:text="Driving" />
 
+		<!-- Always there, so that nothing moves when the time is known -->
+		<net.osmand.plus.widgets.TextViewEx
+			android:id="@+id/app_mode_time"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:gravity="center"
+			android:importantForAccessibility="no"
+			android:maxLines="1"
+			android:textSize="@dimen/default_sub_text_size"
+			tools:text="12 min" />
+
 	</LinearLayout>
 
 </FrameLayout>

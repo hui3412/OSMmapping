@@ -117,6 +117,8 @@ object StmPlanner {
 	internal fun leaveNow() {
 		selected = null
 	}
+	/** False when [moment] was chosen, true when it goes on with the clock. */
+	internal fun isLive() = selected?.live ?: true
 	@JvmStatic fun searchLabel(): String {
 		val query = selected ?: return "Leave now"
 		if (query.live) return if (query.mode == Timing.ARRIVE) "Arrive by now" else "Leave now"

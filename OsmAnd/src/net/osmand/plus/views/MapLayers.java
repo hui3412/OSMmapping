@@ -420,10 +420,7 @@ public class MapLayers {
 					filter.removeUnsavedFilterByName();
 				}
 				mapActivity.getFragmentsHelper().closeQuickSearch();
-				poiFilters.clearGeneralSelectedPoiFilters();
-				poiFilters.addSelectedPoiFilter(filter);
-				updateRoutingPoiFiltersIfNeeded();
-				mapActivity.getMapView().refreshMap();
+				showOnlyPoiFilter(mapActivity, filter);
 			}
 		});
 		builder.setTitle(R.string.show_poi_over_map);
@@ -598,6 +595,15 @@ public class MapLayers {
 				}
 				break;
 		}
+	}
+
+	/** Replaces the selected kinds of places. Null for none. */
+	public void showOnlyPoiFilter(@NonNull MapActivity mapActivity, @Nullable PoiUIFilter filter) {
+		PoiFiltersHelper poiFilters = app.getPoiFilters();
+		poiFilters.clearGeneralSelectedPoiFilters();
+		poiFilters.addSelectedPoiFilter(filter);
+		updateRoutingPoiFiltersIfNeeded();
+		mapActivity.getMapView().refreshMap();
 	}
 
 	private void updateRoutingPoiFiltersIfNeeded() {

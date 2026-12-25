@@ -2,6 +2,7 @@ package net.osmand.plus.stm
 
 import android.content.ComponentCallbacks2
 import android.content.res.Configuration
+import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
 import net.osmand.PlatformUtil
@@ -11,6 +12,8 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /** What is near a place right now. [places] is null when there is no stop around. */
 internal class NearbyDepartures(val places: List<StmBoard.Place>?, val now: Int)
@@ -37,6 +40,10 @@ internal object StmTimetable : ComponentCallbacks2 {
 	private var request: Future<*>? = null
 	private val waiting = ArrayList<(NearbyDepartures?) -> Unit>()
 	private var listening = false
+	private val loading = ReentrantLock()
+	/** For the travel times: [release] waits for [letGo]. */
+	private var held = false
+	private var releaseLater = false
 
 	fun load(app: OsmandApplication, router: StmRouter, day: LocalDate) {
 		router.load(app.assets.open("stm.bin"), day)
@@ -44,16 +51,20 @@ internal object StmTimetable : ComponentCallbacks2 {
 		router.load(app.assets.open("exo.bin"), day, "exo")
 	}
 
-	/** The timetable of this day, if it is in memory. */
-	fun loadedFor(day: LocalDate): StmRouter? = board?.takeIf { it.day == day }?.router
+	/** The timetable of this day, if it is in memory. In the background this waits for one that is just being loaded, two do not fit. */
+	fun loadedFor(day: LocalDate): StmRouter? {
+		if (loading.isLocked && !loading.isHeldByCurrentThread && Looper.myLooper() != Looper.getMainLooper()) {
+			loading.lockInterruptibly()
+			loading.unlock()
+		}
+		return board?.takeIf { it.day == day }?.router
+	}
 
 	/** Finds departures in the background, loading the timetable first if needed. Answers on the UI thread; null means it failed. */
 	@Synchronized
 	fun nearby(app: OsmandApplication, lat: Double, lon: Double, answer: (NearbyDepartures?) -> Unit) {
-		if (!listening) {
-			listening = true
-			app.registerComponentCallbacks(this)
-		}
+		listen(app)
+		releaseLater = false
 		// One request at a time is enough, a load can take a few seconds
 		waiting.add(answer)
 		if (waiting.size > 1) return
@@ -81,6 +92,13 @@ internal object StmTimetable : ComponentCallbacks2 {
 		}
 	}
 
+	@Synchronized
+	private fun listen(app: OsmandApplication) {
+		if (listening) return
+		listening = true
+		app.registerComponentCallbacks(this)
+	}
+
 	/** Runs [work] with the current timetable and the seconds of its day, in the background. Answers on the UI thread; null means it failed. */
 	fun <T : Any> ask(app: OsmandApplication, work: (StmBoard, Int) -> T?, answer: (T?) -> Unit) {
 		worker.execute {
@@ -101,7 +119,48 @@ internal object StmTimetable : ComponentCallbacks2 {
 		}
 	}
 
-	private fun read(app: OsmandApplication, day: LocalDate): StmBoard? {
+	/**
+	 * Runs [work] with the timetable of today, which must only be read, in the background. Keeps it in memory until
+	 * [letGo], so that it is loaded once for several trips. Answers on the UI thread, but not after the result was
+	 * cancelled; null means it failed.
+	 */
+	@Synchronized
+	fun <T : Any> hold(app: OsmandApplication, work: (StmRouter, LocalDate) -> T?, answer: (T?) -> Unit): Future<*> {
+		listen(app)
+		if (!held) {
+			held = true
+			// Nobody else asked for it
+			releaseLater = board == null && waiting.isEmpty()
+		}
+		return worker.submit {
+			var result: T? = null
+			try {
+				val day = LocalDate.now(zone)
+				val current = board?.takeIf { it.day == day } ?: read(app, day)
+				if (current != null) result = work(current.router, day)
+			} catch (_: InterruptedException) {
+				return@submit
+			} catch (e: Exception) {
+				log.error("Timetable", e)
+			} catch (e: OutOfMemoryError) {
+				log.error("Timetable: not enough memory", e)
+				board = null
+				pausedUntil = SystemClock.elapsedRealtime() + WAIT_AFTER_LOW_MEMORY
+			}
+			app.runInUIThread { answer(result) }
+		}
+	}
+
+	@Synchronized
+	fun letGo() {
+		if (!held) return
+		held = false
+		if (releaseLater) release()
+	}
+
+	private fun read(app: OsmandApplication, day: LocalDate): StmBoard? = loading.withLock { readNow(app, day) }
+
+	private fun readNow(app: OsmandApplication, day: LocalDate): StmBoard? {
 		if (SystemClock.elapsedRealtime() < pausedUntil) return null
 		board = null
 		val router = StmRouter()
@@ -115,7 +174,12 @@ internal object StmTimetable : ComponentCallbacks2 {
 	/** Frees the memory. It loads again when it is needed. */
 	@Synchronized
 	fun release() {
-		if (board == null && request == null) return
+		if (held) {
+			releaseLater = true
+			return
+		}
+		if (board == null && request == null && !releaseLater) return
+		releaseLater = false
 		request?.cancel(true)
 		request = null
 		waiting.clear()
@@ -134,6 +198,7 @@ internal object StmTimetable : ComponentCallbacks2 {
 
 	private fun freeMemory() {
 		if (board != null) pausedUntil = SystemClock.elapsedRealtime() + WAIT_AFTER_LOW_MEMORY
+		synchronized(this) { held = false }
 		release()
 	}
 

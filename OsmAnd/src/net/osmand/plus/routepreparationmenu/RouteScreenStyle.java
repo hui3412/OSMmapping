@@ -67,10 +67,17 @@ public class RouteScreenStyle {
 
 	/** Grey pill drawn 4dp inside the touch area. */
 	public static void applyChip(@NonNull View view, boolean nightMode) {
+		applyChip(view, false, nightMode);
+	}
+
+	/** The same pill, in the accent colour when it is on. */
+	public static void applyChip(@NonNull View view, boolean on, boolean nightMode) {
 		Context ctx = view.getContext();
-		Drawable pill = rounded(ctx, ColorUtilities.getColor(ctx, getFillColorId(nightMode)), PILL_RADIUS_DP);
+		int activeColor = ColorUtilities.getActiveColor(ctx, nightMode);
+		Drawable pill = rounded(ctx, on ? activeColor : ColorUtilities.getColor(ctx, getFillColorId(nightMode)), PILL_RADIUS_DP);
 		int inset = AndroidUtils.dpToPx(ctx, TOUCH_INSET_DP);
-		view.setBackground(new InsetDrawable(ripple(ColorUtilities.getActiveColor(ctx, nightMode), pill), 0, inset, 0, inset));
+		int ripple = on ? ColorUtilities.getActiveButtonsAndLinksTextColor(ctx, nightMode) : activeColor;
+		view.setBackground(new InsetDrawable(ripple(ripple, pill), 0, inset, 0, inset));
 		// The insets are only visual, the content uses the full height
 		view.setPadding(0, 0, 0, 0);
 	}

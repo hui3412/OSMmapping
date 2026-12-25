@@ -105,6 +105,7 @@ import net.osmand.plus.track.fragments.TrackSelectSegmentBottomSheet.OnSegmentSe
 import net.osmand.plus.track.helpers.GpxUiHelper;
 import net.osmand.plus.track.helpers.SelectedGpxFile;
 import net.osmand.plus.stops.StopRows;
+import net.osmand.plus.times.ModeTimes;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.UiUtilities;
@@ -167,6 +168,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 	private AddressLookupRequest targetPointRequest;
 	private final List<LatLon> intermediateRequestsLatLon = new ArrayList<>();
 	private final StopRows stopRows = new StopRows(this);
+	private final ModeTimes modeTimes = new ModeTimes();
 	private OnDismissListener onDismissListener;
 	private List<BaseCard> menuCards = new ArrayList<>();
 
@@ -490,10 +492,10 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 	}
 
 	/**
-	 * Height of the travel mode tabs: an icon above a label that follows the font size.
+	 * Height of the travel mode tabs: an icon above a name and a travel time that follow the font size.
 	 */
 	public static int getModesRowHeight(@NonNull Context context) {
-		return AndroidUtils.dpToPx(context, 44) + Math.round(AndroidUtils.spToPx(context, 12) * 1.5f);
+		return AndroidUtils.dpToPx(context, 44) + Math.round(AndroidUtils.spToPx(context, 12) * 2.8f);
 	}
 
 	public void build(LinearLayout rootView) {
@@ -1121,7 +1123,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 			toggle.setAccessibilityDelegate(new View.AccessibilityDelegate() {
 				public void onInitializeAccessibilityNodeInfo(@NonNull View host, @NonNull AccessibilityNodeInfo info) {
 					super.onInitializeAccessibilityNodeInfo(host, info);
-					info.setContentDescription(mode.toHumanString());
+					info.setContentDescription(modeTimes.describe(mode));
 					info.setEnabled(host.isEnabled());
 					info.setClassName(android.widget.Button.class.getName());
 				}
@@ -1153,6 +1155,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		for (int i = 0; i < buttons.length; i++) {
 			AppModeDialog.updateButtonStateForRoute(app, appModes, selected, listener, buttons, i, true, true, nightMode);
 		}
+		modeTimes.update(app, appModes, buttons);
 
 		ApplicationMode activeMode = app.getRoutingHelper().getAppMode();
 
@@ -2481,6 +2484,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 			app.getFavoritesHelper().addListener(this);
 			settings.VOICE_MUTE.addListener(voiceMuteChangeListener);
 			app.getTargetPointsHelper().addListener(onStateChangedListener);
+			modeTimes.resume();
 		}
 	}
 
@@ -2493,6 +2497,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 			app.getSettings().VOICE_MUTE.removeListener(voiceMuteChangeListener);
 		}
 		stopRows.onPause();
+		modeTimes.pause();
 		menuCards = new ArrayList<>();
 	}
 

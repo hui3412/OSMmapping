@@ -26,6 +26,8 @@ own history. `git show 290e94d` is every change made before the redesign (63 fil
 | Get-off reminder, also with the screen off | `stm/GetOffRules.kt` (when, no Android), `stm/GetOffReminder.kt`, `stm/GetOffService.kt`; checks in `tools/local-map/tests/` |
 | Stops in every mode, time at a stop, best order | `stops/` (rows, stays, search; `StopOrder.kt` has no Android), `stm/StmTrips.kt` (timetable trips leg by leg, no Android), `stm/StopTrips.kt`; checks in `tools/local-map/tests/` |
 | "I'm on board": start a trip inside a bus, train or métro | `stm/OnBoard.kt` (state, planning), `stm/OnBoardSheet.kt`; no Android in `stm/RideFinder.kt` (guesses), `stm/OnBoardRide.kt`, `stm/OnBoardTrips.kt`; checks in `tools/local-map/tests/OnBoardTest.kt` |
+| Travel times under each mode, on the Directions button and in the menu | `times/`: `TravelTimes.kt` (one queue beside the real route, which always goes first), `TimeQueue.kt` (no Android, checks in `tools/local-map/tests/`), `ModeTimes.kt`, `DirectionsTime.kt` |
+| Gas, Coffee and Bike shop along the route | `routepreparationmenu/AlongRouteShortcuts.kt` |
 | E-bike profile and routing | `stm/TravelSettings.kt`, `settings/backend/ApplicationMode.java`, `routing/routing.xml` in the resources patch |
 | Driving tones, stop signs, speed alerts | `routing/DrivingTones.kt`, `routing/DrivingStopSigns.kt`, `activities/AdditionalFeatures.kt` |
 | Automatic driving mode from Browse map | `routing/AutoDrivingMode.kt`, `settings/fragments/AutoDrivingSettings.kt` |
