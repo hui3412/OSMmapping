@@ -200,6 +200,7 @@ public class HHRoutePlanner<T extends NetworkDBPoint> {
 		}
 
 		filterPointsBasedOnConfiguration(hctx);
+		excludeClosedRoads(hctx);
 
 		TLongObjectHashMap<T> stPoints = new TLongObjectHashMap<>(), endPoints = new TLongObjectHashMap<>();
 		progress.hhIteration(HHIteration.START_END_POINT);
@@ -398,6 +399,21 @@ public class HHRoutePlanner<T extends NetworkDBPoint> {
 		printf(HHRoutingConfig.STATS_VERBOSE_LEVEL > 0, "%d excluded from %d, %.2f ms\n", filtered, hctx.pointsById.size(), time);
 		hctx.stats.loadPointsTime += time;
 
+	}
+
+	private void excludeClosedRoads(HHRoutingContext<T> hctx) {
+		ClosedRoads closed = hctx.rctx.config.closedRoads;
+		if (closed == null || closed.isEmpty()) {
+			return;
+		}
+		for (T pnt : hctx.pointsById.valueCollection()) {
+			if (closed.isClosed(pnt.roadId, pnt.startX, pnt.startY, pnt.endX, pnt.endY)) {
+				pnt.rtExclude = true;
+			}
+		}
+		// the points are kept for the next calculation: make it filter them again
+		hctx.filterRoutingParameters = new TreeMap<>(hctx.filterRoutingParameters);
+		hctx.filterRoutingParameters.put("closed_roads", "");
 	}
 
 	private void findFirstLastSegments(HHRoutingContext<T> hctx, LatLon start, LatLon end,

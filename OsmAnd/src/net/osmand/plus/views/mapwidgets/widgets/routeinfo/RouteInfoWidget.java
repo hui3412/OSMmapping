@@ -130,6 +130,9 @@ public class RouteInfoWidget extends MapWidget implements ISupportVerticalPanel,
 		View buttonTappableArea = container.findViewById(R.id.button_tappable_area);
 		buttonTappableArea.setOnClickListener(v -> mapActivity.getMapActions().doRoute());
 
+		container.findViewById(R.id.road_closed_button).setOnClickListener(v -> app.getRoutingHelper().getRoadClosed().close(mapActivity));
+		updateRoadClosedButton();
+
 		ApplicationMode appMode = settings.getApplicationMode();
 		boolean buttonVisible = isShowExpandButtonEnabled(appMode)
 				&& app.getAppCustomization().isFeatureEnabled(FRAGMENT_ROUTE_INFO_MENU_ID);
@@ -155,6 +158,12 @@ public class RouteInfoWidget extends MapWidget implements ISupportVerticalPanel,
 		View blocksDivider = container.findViewById(R.id.blocks_divider);
 		View secondaryBlock = container.findViewById(R.id.secondary_block);
 		AndroidUiHelper.setVisibility(secondaryBlockVisible, blocksDivider, secondaryBlock);
+	}
+
+	/** Only for roads, and only when the bar is wide enough to keep the numbers readable. */
+	private boolean updateRoadClosedButton() {
+		boolean visible = hasEnoughWidth && app.getRoutingHelper().getRoadClosed().isAvailable();
+		return AndroidUiHelper.updateVisibility(getView().findViewById(R.id.road_closed_button), visible);
 	}
 
 	private void updateExpandButtonBackground(@Nullable ResolvedPanelAppearance appearance) {
@@ -232,7 +241,7 @@ public class RouteInfoWidget extends MapWidget implements ISupportVerticalPanel,
 			updateVisibility(false);
 			return;
 		}
-		boolean visibilityChanged = updateVisibility(true);
+		boolean visibilityChanged = updateVisibility(true) | updateRoadClosedButton();
 
 		if (!forceUpdate && !visibilityChanged && !isUpdateNeeded(routeInfo)) {
 			return;
@@ -336,7 +345,11 @@ public class RouteInfoWidget extends MapWidget implements ISupportVerticalPanel,
 		int secondaryBlockMarginPx = params.getMarginEnd() + params.getMarginStart();
 		int secondaryWidthPx = hasSecondaryBlock ? dividerWidth + secondaryBlockMarginPx : 0;
 
-		int totalNotTextWidthPx = buttonWidthPx + primaryBlockMarginPx + secondaryWidthPx;
+		View roadClosedButton = view.findViewById(R.id.road_closed_button);
+		params = (MarginLayoutParams) roadClosedButton.getLayoutParams();
+		int roadClosedWidthPx = roadClosedButton.getVisibility() == View.VISIBLE ? params.width + params.getMarginStart() : 0;
+
+		int totalNotTextWidthPx = buttonWidthPx + primaryBlockMarginPx + secondaryWidthPx + roadClosedWidthPx;
 		int availableTextWidthPx = widgetWidth - totalNotTextWidthPx;
 
 		int preferredTextSizePx = spToPx(useSingleLine ? textSize.getSingleLineTextSizeSp() : textSize.getMaxTextSizeSp());

@@ -13,6 +13,7 @@ import net.osmand.plus.NavigationService;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.auto.NavigationSession;
+import net.osmand.plus.avoidroads.RoadClosed;
 import net.osmand.plus.helpers.TargetPointsHelper;
 import net.osmand.plus.helpers.TargetPoint;
 import net.osmand.plus.notifications.OsmandNotification.NotificationType;
@@ -69,6 +70,7 @@ public class RoutingHelper {
 	private final VoiceRouter voiceRouter;
 	private final RouteRecalculationHelper routeRecalculationHelper;
 	private final TransportRoutingHelper transportRoutingHelper;
+	private final RoadClosed roadClosed;
 
 	private boolean isFollowingMode;
 	private boolean isRoutePlanningMode;
@@ -110,12 +112,18 @@ public class RoutingHelper {
 		voiceRouter = new VoiceRouter(this);
 		provider = new RouteProvider();
 		routeRecalculationHelper = new RouteRecalculationHelper(this);
+		roadClosed = new RoadClosed(this);
 		transportRoutingHelper = context.getTransportRoutingHelper();
 		transportRoutingHelper.setRoutingHelper(this);
 		setAppMode(settings.APPLICATION_MODE.get());
 
 		OsmAndAppCustomizationListener customizationListener = () -> settings = app.getSettings();
 		app.getAppCustomization().addListener(customizationListener);
+	}
+
+	@NonNull
+	public RoadClosed getRoadClosed() {
+		return roadClosed;
 	}
 
 	RouteProvider getProvider() {
@@ -272,6 +280,9 @@ public class RoutingHelper {
 	public synchronized void clearCurrentRoute(LatLon newFinalLocation, List<LatLon> newIntermediatePoints) {
 		app.logRoutingEvent("clearCurrentRoute newFinalLocation " + newFinalLocation + " newIntermediatePoints " + newIntermediatePoints);
 		routeWasFinished = false; // Prevent stale "arrived" state from leaking into the next navigation session
+		if (newFinalLocation == null || !isFollowingMode && !isPauseNavigation) {
+			roadClosed.forget(); // the trip is over or a new one is planned
+		}
 		route = new RouteCalculationResult("");
 		isDeviatedFromRoute = false;
 		routeRecalculationHelper.resetEvalWaitInterval();

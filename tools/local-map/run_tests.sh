@@ -18,7 +18,8 @@ for m in kotlin-script-runtime:$K kotlin-reflect:$K kotlin-daemon-embeddable:$K;
 done
 COMPILER=$COMPILER:$(jar org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm "kotlinx-coroutines-core-jvm-1.8*.jar"):$(jar org.jetbrains.intellij.deps/trove4j "trove4j*.jar"):$(jar org.jetbrains/annotations "annotations-13.0.jar")
 JAVA_LIB=$(find OsmAnd-java/build/libs -name "OsmAnd-java-master*.jar" 2>/dev/null | head -1)
-CP=$CLASSES:$STDLIB:$JAVA_LIB:OsmAnd-java/libs/gnu-trove-osmand.jar:$(jar org.json/json "json-*.jar"):$(jar org.mozilla/rhino "rhino-*.jar"):$(jar commons-logging/commons-logging "commons-logging-*.jar"):$(find "$G/net.sf.kxml" "$G/kxml2" "$G/xpp3" -name "*.jar" 2>/dev/null | grep -v sources | tr '\n' ':')
+SHARED_LIB=OsmAnd-shared/build/classes/kotlin/jvm/main:OsmAnd-shared/build/tmp/kotlin-classes/debug # RoadClosedTest needs it for routing
+CP=$CLASSES:$STDLIB:$JAVA_LIB:$SHARED_LIB:OsmAnd-java/libs/gnu-trove-osmand.jar:$(jar org.json/json "json-*.jar"):$(jar org.mozilla/rhino "rhino-*.jar"):$(jar commons-logging/commons-logging "commons-logging-*.jar"):$(find "$G/net.sf.kxml" "$G/kxml2" "$G/xpp3" -name "*.jar" 2>/dev/null | grep -v sources | tr '\n' ':')
 OUT=$(mktemp -d); trap 'rm -rf "$OUT"' EXIT; mkdir "$OUT/c" "$OUT/log"
 java -Xmx2g -cp "$COMPILER" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -nowarn -Xfriend-paths="$CLASSES" -jvm-target 17 \
 	-cp "$CP" -d "$OUT/c" tools/local-map/tests/*.kt || { echo "The tests do not compile"; exit 1; }
@@ -29,6 +30,7 @@ run() {
 	case $t in
 		AvoidedRides|LastRide|MultiStop|NearbyDepartures|OnBoard|RideFuzz|StopDepartures|TightTransfer|TransitFuzz) args=(OsmAnd/assets);;
 		RulesFuzz) args=(OsmAnd/assets "$LEXICON");;
+		RoadClosed) args=(../resources/test-resources/routing);;
 		PlaceGroups) args=(OsmAnd-java/src/main/resources/net/osmand/osm/poi_types.xml);;
 		VoicePrompts) [ -f "$LEXICON" ] || { echo "SKIP $t (no LEXICON)"; return 0; }
 			args=(../resources/voice/en/en_tts.js OsmAnd/assets "$LEXICON");;

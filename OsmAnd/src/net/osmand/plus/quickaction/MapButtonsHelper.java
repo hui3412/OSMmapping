@@ -388,6 +388,7 @@ public class MapButtonsHelper {
 		allTypes.add(NavStartStopAction.TYPE);
 		allTypes.add(NavResumePauseAction.TYPE);
 		allTypes.add(CopyTripInfoAction.TYPE);
+		allTypes.add(RoadClosedAction.TYPE);
 		allTypes.add(SwitchProfileAction.TYPE);
 		allTypes.add(NavRemoveNextDestination.TYPE);
 		// settings
