@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="departures_title">Departures</string>
+	<string name="departures_all">All times</string>
+	<string name="departures_more">Show %1$d more</string>
+	<string name="departures_today">Today</string>
+	<string name="departures_tomorrow">Tomorrow</string>
+	<string name="departures_none_today">Nothing more today</string>
+	<string name="departures_none_tomorrow">Nothing tomorrow</string>
+	<string name="departures_loading">Loading times…</string>
+	<string name="departures_hour">%1$d h</string>
+</resources>

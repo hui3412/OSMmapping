@@ -459,7 +459,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		title.setSpan(new CustomTypefaceSpan(typeface), 0, title.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
 		title.setSpan(new ForegroundColorSpan(getActiveColor()), 0, title.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
 
-		buildStartStopRow(stopsContainer, icon, timeText, title, secondaryText, new OnClickListener() {
+		buildStartStopRow(stopsContainer, icon, timeText, title, net.osmand.plus.stm.StmStyle.warn(app, secondaryText, java.util.Collections.singletonList(segment)), new OnClickListener() {
 			@Override
 			public void onClick(View v) {
 				showLocationOnMap(startStop.getLocation());

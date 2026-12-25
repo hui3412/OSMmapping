@@ -3,10 +3,22 @@ package net.osmand.plus.stm
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.TextUtils
+import android.text.style.ForegroundColorSpan
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import net.osmand.data.TransportRoute
+import net.osmand.plus.R
 import net.osmand.plus.utils.AndroidUtils
+import net.osmand.plus.utils.ColorUtilities
+import net.osmand.router.TransportRoutePlanner.TransportRouteResultSegment
 import kotlin.math.roundToInt
 
 // STM routes.txt for the bundled feed, grouped by route_desc.
@@ -67,6 +79,56 @@ object StmStyle {
 			}
 			contentDescription = if (type == "subway") "Métro $ref" else ref
 		}
+	}
+
+	/** A line with its direction, the next departure and the ones after it. [departures] is not empty. */
+	internal fun row(context: Context, night: Boolean, line: StmBoard.Line, departures: List<StmBoard.Departure>, now: Int): LinearLayout {
+		fun dp(size: Int) = AndroidUtils.dpToPx(context, size.toFloat())
+		val primary = ColorUtilities.getPrimaryTextColor(context, night)
+		fun text(value: String, size: Float, color: Int) = TextView(context).apply {
+			text = value
+			textSize = size
+			setTextColor(color)
+		}
+		return LinearLayout(context).apply {
+			gravity = Gravity.CENTER_VERTICAL
+			minimumHeight = dp(48)
+			setPadding(dp(16), dp(4), dp(16), dp(4))
+			setBackgroundResource(AndroidUtils.resolveAttribute(context, android.R.attr.selectableItemBackground))
+			addView(badgeBox(context, night, line))
+			addView(text(line.head, 15f, primary).apply {
+				setPaddingRelative(dp(10), 0, dp(10), 0)
+				maxLines = 2
+				ellipsize = TextUtils.TruncateAt.END
+			}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+			addView(LinearLayout(context).apply {
+				orientation = LinearLayout.VERTICAL
+				gravity = Gravity.END
+				addView(text(StmBoard.label(departures[0], now, context.getString(R.string.nearby_now)), 15f, primary))
+				val later = departures.drop(1)
+				if (later.isNotEmpty()) addView(text(later.joinToString("  ") { StmBoard.clock(it.time) }, 13f,
+					ColorUtilities.getSecondaryTextColor(context, night)))
+			})
+		}
+	}
+
+	/** The badge of a line in a column, so that the text beside it is aligned. */
+	internal fun badgeBox(context: Context, night: Boolean, line: StmBoard.Line) = FrameLayout(context).apply {
+		minimumWidth = AndroidUtils.dpToPx(context, 44f)
+		addView(label(context, night, line.agency, line.type, line.ref), FrameLayout.LayoutParams(
+			ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL))
+	}
+
+	/** Shows the last rides of the night in a warning colour. */
+	@JvmStatic fun warn(context: Context, text: CharSequence, legs: List<TransportRouteResultSegment>): Spannable {
+		val warnings = legs.mapNotNull { (it as? ScheduledLeg)?.warning }
+		val result = SpannableString.valueOf(text)
+		for (warning in warnings) {
+			val at = text.indexOf(warning)
+			if (at >= 0) result.setSpan(ForegroundColorSpan(ColorUtilities.getColor(context, R.color.color_warning)),
+				at, at + warning.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+		}
+		return result
 	}
 
 	@JvmStatic fun badge(route: TransportRoute, background: GradientDrawable, icon: ImageView, title: TextView) {

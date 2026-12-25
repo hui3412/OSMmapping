@@ -737,6 +737,7 @@ public class MenuBuilder {
 	protected void buildTopInternal(View view) {
 		buildMainImage(view);
 		buildDescription(view);
+		net.osmand.plus.stm.StopDepartures.build(this, (ViewGroup) view, () -> requestMenuRelayout(view));
 		if (showLocalTransportRoutes()) {
 			CollapsableView collapsableView = getCollapsableTransportStopRoutesView(view.getContext(), false, false);
 			buildRow(view, new BuildRowAttrs.Builder().setText(app.getString(R.string.transport_Routes))

@@ -232,7 +232,7 @@ public class PublicTransportCard extends MapBaseCard {
 			fromLine.setText(result.summary().replace("  ·  " + duration, ""));
 			ScheduledLeg first = (ScheduledLeg) segments.get(0);
 			ScheduledLeg last = (ScheduledLeg) segments.get(segments.size() - 1);
-			intervalLine.setText(result.note());
+			intervalLine.setText(net.osmand.plus.stm.StmStyle.warn(app, result.note(), segments));
 			if (first.getEntryMode() != net.osmand.plus.stm.AccessMode.WALK || last.getExitMode() != net.osmand.plus.stm.AccessMode.WALK) {
 				wayLine.setText((first.getStayOn() != null ? "" : first.getEntryMode().getLabel() + " "
 						+ StmPlanner.duration((int) first.walkTime) + "  •  ") + last.getExitMode().getLabel() + " " + StmPlanner.duration(last.getFinalWalk()));
