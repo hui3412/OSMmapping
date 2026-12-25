@@ -44,6 +44,18 @@ public class RouteScreenStyle {
 		applyGroup(view, ColorUtilities.getCardAndListBackgroundColor(view.getContext(), nightMode));
 	}
 
+	/** An outline in the accent colour around the card of what is chosen. */
+	public static void applyChosen(@NonNull View view, boolean chosen, boolean nightMode) {
+		if (!chosen) {
+			view.setForeground(null);
+			return;
+		}
+		Context ctx = view.getContext();
+		GradientDrawable outline = rounded(ctx, android.graphics.Color.TRANSPARENT, CARD_RADIUS_DP);
+		outline.setStroke(AndroidUtils.dpToPx(ctx, 2), ColorUtilities.getActiveColor(ctx, nightMode));
+		view.setForeground(outline);
+	}
+
 	/** Grey group on the white card, content is clipped to the rounded corners. */
 	public static void applyFieldGroup(@NonNull View view, boolean nightMode) {
 		applyGroup(view, ColorUtilities.getColor(view.getContext(), getFillColorId(nightMode)));

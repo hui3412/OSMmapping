@@ -343,6 +343,10 @@ public class PublicTransportCard extends MapBaseCard {
 		TextView showButtonDescr = view.findViewById(R.id.show_button_descr);
 		ImageView showIcon = view.findViewById(R.id.show_button_icon);
 		boolean current = isCurrentRoute();
+		if (!page) {
+			RouteScreenStyle.applyChosen(view, current, nightMode);
+			view.setSelected(current);
+		}
 		String title = !Algorithms.isEmpty(showButtonCustomTitle) ? showButtonCustomTitle
 				: app.getString(current ? R.string.shared_string_control_start : R.string.shared_string_show_on_map);
 		showButtonDescr.setText(title);
