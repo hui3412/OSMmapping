@@ -59,6 +59,7 @@ public class ShowAlongTheRouteBottomSheet extends MenuBottomSheetDialogFragment 
 	private ExpandableListView expListView;
 	private ExpandableListAdapter adapter;
 	private int expandIndex = -1;
+	private AlongRouteShortcuts shortcuts;
 
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
@@ -89,6 +90,9 @@ public class ShowAlongTheRouteBottomSheet extends MenuBottomSheetDialogFragment 
 		toolbar.setNavigationOnClickListener(v -> dismiss());
 
 		items.add(new SimpleBottomSheetItem.Builder().setCustomView(titleView).create());
+
+		shortcuts = new AlongRouteShortcuts(themedContext, app, nightMode, this::onShortcutChosen);
+		items.add(new SimpleBottomSheetItem.Builder().setCustomView(shortcuts).create());
 
 		ContentItem contentItem = getAdapterContentItems();
 		if (expandType != -1) {
@@ -193,7 +197,24 @@ public class ShowAlongTheRouteBottomSheet extends MenuBottomSheetDialogFragment 
 	}
 
 
+	private void onShortcutChosen(@NonNull PoiUIFilter filter, boolean show) {
+		mapActivity.getMapLayers().showOnlyPoiFilter(mapActivity, show ? filter : null);
+		enableType(WaypointHelper.POI, show);
+		if (show) {
+			ArrayList<ContentItem> groups = adapter.contentItem.getSubItems();
+			for (int i = 0; i < groups.size(); i++) {
+				if (groups.get(i).type == WaypointHelper.POI) {
+					expListView.expandGroup(i);
+				}
+			}
+			setupHeightAndBackground(getView());
+		}
+	}
+
 	private void updateAdapter() {
+		if (shortcuts != null) {
+			shortcuts.update();
+		}
 		if (adapter != null) {
 			adapter.contentItem = getAdapterContentItems();
 			adapter.notifyDataSetChanged();

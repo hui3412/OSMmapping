@@ -159,6 +159,8 @@ public class AppModeDialog {
 			TextView title = tb.findViewById(R.id.app_mode_title);
 			title.setText(RouteIconOrder.getTabTitle(ctx, mode));
 			title.setTextColor(checked ? contentColor : ColorUtilities.getSecondaryTextColor(ctx, nightMode));
+			TextView time = tb.findViewById(R.id.app_mode_time);
+			time.setTextColor(checked ? contentColor : ColorUtilities.getPrimaryTextColor(ctx, nightMode));
 			// Read out as "selected", the name comes from the accessibility delegate of the tab
 			tb.setSelected(checked);
 			tb.setOnClickListener(v -> {

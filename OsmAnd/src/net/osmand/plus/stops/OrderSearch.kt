@@ -50,6 +50,7 @@ internal class OrderSearch(private val app: OsmandApplication, private val mode:
 	@Volatile private var roadProgress: RouteCalculationProgress? = null
 
 	fun start() {
+		active = this
 		RoadTimes.listen(app)
 		thread = Thread({
 			val outcome = try {
@@ -63,7 +64,10 @@ internal class OrderSearch(private val app: OsmandApplication, private val mode:
 				LOG.error("No memory for the best order", e)
 				Failed
 			}
-			handler.post { if (!cancelled) onDone(outcome) }
+			handler.post {
+				if (active === this) active = null
+				if (!cancelled) onDone(outcome)
+			}
 		}, "BestOrder").apply {
 			priority = Thread.NORM_PRIORITY - 1
 			start()
@@ -72,6 +76,7 @@ internal class OrderSearch(private val app: OsmandApplication, private val mode:
 
 	fun cancel() {
 		cancelled = true
+		if (active === this) active = null
 		roadProgress?.isCancelled = true
 		thread?.interrupt()
 	}
@@ -240,6 +245,10 @@ internal class OrderSearch(private val app: OsmandApplication, private val mode:
 		private const val MAX_TRIES = 400
 		/** More would take too long, and nobody visits that many places in one trip. */
 		const val MAX_STOPS = 15
+		private var active: OrderSearch? = null
+
+		/** Travel times for the screen wait meanwhile, only one of them can use the routing. Main thread. */
+		val isActive get() = active != null
 
 		/** Null when this mode would need another app or the internet, or does not know stops. */
 		fun kindOf(mode: ApplicationMode): Kind? = when {

@@ -69,6 +69,7 @@ import net.osmand.plus.routepreparationmenu.ChooseRouteFragment;
 import net.osmand.plus.routepreparationmenu.MapRouteInfoMenu;
 import net.osmand.plus.settings.backend.menuitems.MainContextMenuItemsSettings;
 import net.osmand.plus.settings.enums.MapPosition;
+import net.osmand.plus.times.DirectionsTime;
 import net.osmand.plus.transport.TransportStopRoute;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
@@ -114,7 +115,7 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 	private static final String TRANSPORT_BADGE_MORE_ITEM = "...";
 
 	private static final float ACTION_CORNER_RADIUS_DP = 12f;
-	private static final float DIRECTIONS_BUTTON_WEIGHT = 1.5f;
+	private static final float DIRECTIONS_BUTTON_WEIGHT = 2.2f; // room for the travel time
 	// With larger text the actions do not fit in one row, so "Directions" gets a row of its own
 	private static final float MAX_SINGLE_ROW_FONT_SCALE = 1.15f;
 
@@ -184,6 +185,7 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 	private boolean destroyed;
 
 	private boolean transportBadgesCreated;
+	private DirectionsTime directionsTime;
 
 	private UpdateLocationViewCache updateLocationViewCache;
 
@@ -195,6 +197,7 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 		map = mapActivity.getMapView();
 		displayPositionManager = mapActivity.getMapPositionManager();
 		menu = mapActivity.getContextMenu();
+		directionsTime = new DirectionsTime(app);
 		mainViewBoundsChangeListener = new BoundsChangeListener(displayPositionManager, false);
 		portrait = AndroidUiHelper.isOrientationPortrait(mapActivity);
 
@@ -693,6 +696,8 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 			String caption = controller.getCaption();
 			setupActionItem(button, controller.getIconId(), caption, caption, true);
 			button.setOnClickListener(v -> controller.buttonPressed());
+			boolean trip = controller instanceof NavigateButtonController && menu.navigateButtonVisible();
+			directionsTime.update(button, caption, trip ? menu.getLatLon() : null, controller.controller.navigateInPedestrianMode());
 		}
 	}
 
@@ -1466,12 +1471,14 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 			updateMapDisplayPosition(true);
 			menu.updateControlsVisibility(true);
 			menu.onFragmentResume();
+			directionsTime.resume();
 			mapActivity.getMapLayers().getMapControlsLayer().showMapControlsIfHidden();
 		}
 	}
 
 	@Override
 	public void onPause() {
+		directionsTime.pause();
 		if (view != null) {
 			updateMapDisplayPosition(false);
 			restoreCustomMapRatio();

@@ -6,6 +6,7 @@ import net.osmand.plus.R
 import net.osmand.plus.stops.StopStays
 import net.osmand.router.TransportRouteResult
 import net.osmand.router.TransportRoutingConfiguration
+import java.time.LocalDate
 import java.time.ZonedDateTime
 
 /** A stop of a timetable trip, and how many seconds to stay there. */
@@ -46,7 +47,8 @@ internal object StopTrips {
 		val endMode = if (mixed) AccessMode.entries[settings.MIXED_END.get().coerceIn(0, 3)] else AccessMode.WALK
 	}
 
-	fun trips(app: OsmandApplication, places: List<LatLon>, moment: StmPlanner.Moment, options: Options): StmTrips {
+	fun trips(app: OsmandApplication, places: List<LatLon>, moment: StmPlanner.Moment, options: Options,
+		timetable: (LocalDate) -> StmRouter = { StmTimetable.loadedFor(it) ?: StmRouter().also { router -> StmTimetable.load(app, router, it) } }): StmTrips {
 		// Nothing that runs before leaving, or after the time to be there, can be part of the trip
 		val within = when {
 			moment.daily -> 0..Int.MAX_VALUE
@@ -56,8 +58,7 @@ internal object StopTrips {
 		return StmTrips(places.map { StmRouter.Point(it.latitude, it.longitude) }, options.walkSpeed, options.buffer,
 			options.startMode.speed(options.walkSpeed), options.endMode.speed(options.walkSpeed),
 			options.startMode != AccessMode.WALK, options.endMode != AccessMode.WALK, options.vehicleBuffer, within) { day ->
-			val date = moment.date.plusDays(day.toLong())
-			StmTimetable.loadedFor(date) ?: StmRouter().also { StmTimetable.load(app, it, date) }
+			timetable(moment.date.plusDays(day.toLong()))
 		}
 	}
 
