@@ -26,6 +26,7 @@ import net.osmand.plus.stm.StmPlanner;
 import net.osmand.plus.stm.StopVisit;
 import net.osmand.plus.stops.StopStays;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.routepreparationmenu.DestinationHours;
 import net.osmand.plus.routepreparationmenu.RouteScreenStyle;
 import net.osmand.plus.routepreparationmenu.TripInfo;
 import net.osmand.plus.routing.RouteCalculationResult;
@@ -253,6 +254,7 @@ public class PublicTransportCard extends MapBaseCard {
 		}
 		timesText.setVisibility(routeResult instanceof ScheduledResult ? View.VISIBLE : View.GONE);
 
+		updateHoursLine(segments);
 		updateDepartureTimes();
 		updateButtons();
 
@@ -261,6 +263,19 @@ public class PublicTransportCard extends MapBaseCard {
 		view.findViewById(R.id.top_divider).setVisibility(!showTopShadow && showDivider ? View.VISIBLE : View.GONE);
 		if (transparentBackground) {
 			view.findViewById(R.id.routes_info_container).setBackground(null);
+		}
+	}
+
+	/** Closed on arrival: only for the chosen trip, or the first one. */
+	private void updateHoursLine(@NonNull List<TransportRouteResultSegment> segments) {
+		TextView line = view.findViewById(R.id.hours_line);
+		int chosen = Math.max(0, app.getTransportRoutingHelper().getCurrentRoute());
+		if (transportCardListener == null && routeId != chosen && (departures == null || !departures.contains(chosen))) {
+			line.setVisibility(View.GONE);
+		} else if (routeResult instanceof ScheduledResult trip) {
+			DestinationHours.show(line, trip, this::setLayoutNeeded);
+		} else {
+			DestinationHours.show(line, (int) getTravelTime(segments), this::setLayoutNeeded);
 		}
 	}
 
@@ -292,18 +307,22 @@ public class PublicTransportCard extends MapBaseCard {
 		FrameLayout detailsButton = view.findViewById(R.id.details_button);
 		FrameLayout showButton = view.findViewById(R.id.show_button);
 		ImageView copyButton = view.findViewById(R.id.copy_trip_button);
+		ImageView shareButton = view.findViewById(R.id.share_trip_button);
 		if (page && buttons.indexOfChild(detailsButton) != 0) {
 			view.findViewById(R.id.departure_times).setVisibility(View.GONE);
 			buttons.removeView(detailsButton);
 			buttons.addView(detailsButton, 0);
 			buttons.removeView(copyButton);
 			buttons.addView(copyButton);
+			buttons.removeView(shareButton);
+			buttons.addView(shareButton);
 			int gap = AndroidUtils.dpToPx(app, 12);
 			detailsButton.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 			LinearLayout.LayoutParams wide = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
 			wide.setMarginStart(gap);
 			wide.setMarginEnd(gap);
 			showButton.setLayoutParams(wide);
+			((ViewGroup.MarginLayoutParams) shareButton.getLayoutParams()).setMarginStart(gap);
 			((ViewGroup.MarginLayoutParams) buttons.getLayoutParams()).bottomMargin = gap;
 		}
 
@@ -317,6 +336,9 @@ public class PublicTransportCard extends MapBaseCard {
 		copyButton.setImageDrawable(getActiveIcon(R.drawable.ic_action_copy));
 		styleButton(copyButton, page);
 		copyButton.setOnClickListener(v -> TripInfo.copy(getMapActivity(), routeResult));
+		shareButton.setImageDrawable(getActiveIcon(R.drawable.ic_action_gshare_dark));
+		styleButton(shareButton, page);
+		shareButton.setOnClickListener(v -> TripInfo.share(getMapActivity(), routeResult));
 
 		TextView showButtonDescr = view.findViewById(R.id.show_button_descr);
 		ImageView showIcon = view.findViewById(R.id.show_button_icon);

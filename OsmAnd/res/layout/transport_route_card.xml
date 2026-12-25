@@ -109,6 +109,16 @@
 				android:visibility="gone"
 				tools:text="Last 24 tonight" />
 
+			<TextView
+				android:id="@+id/hours_line"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:textAlignment="viewStart"
+				android:textColor="?android:textColorSecondary"
+				android:textSize="@dimen/default_desc_text_size"
+				android:visibility="gone"
+				tools:text="@string/arrival_closed" />
+
 		</LinearLayout>
 
 		<LinearLayout
@@ -142,6 +152,14 @@
 				android:contentDescription="@string/trip_info_copy"
 				android:scaleType="center"
 				app:srcCompat="@drawable/ic_action_copy" />
+
+			<androidx.appcompat.widget.AppCompatImageView
+				android:id="@+id/share_trip_button"
+				android:layout_width="@dimen/lm_row"
+				android:layout_height="@dimen/lm_row"
+				android:contentDescription="@string/trip_share_arrival"
+				android:scaleType="center"
+				app:srcCompat="@drawable/ic_action_gshare_dark" />
 
 			<!-- An icon in the list of trips, "Start" on the page of one trip -->
 			<FrameLayout
