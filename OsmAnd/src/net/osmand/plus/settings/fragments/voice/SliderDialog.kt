@@ -3,6 +3,7 @@ package net.osmand.plus.settings.fragments.voice
 import android.content.Context
 import android.view.Gravity
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.annotation.StringRes
@@ -53,7 +54,7 @@ object SliderDialog {
 			addView(shown)
 			addView(slider)
 		}
-		val builder = AlertDialog.Builder(themed).setTitle(title).setView(body)
+		val builder = AlertDialog.Builder(themed).setTitle(title).setView(ScrollView(themed).apply { addView(body) })
 			.setNegativeButton(R.string.shared_string_cancel, null)
 			.setPositiveButton(R.string.shared_string_save) { _, _ -> onSave(current()) }
 		if (onNeutral != null) builder.setNeutralButton(neutral) { _, _ -> onNeutral(current()) }

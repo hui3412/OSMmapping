@@ -14,6 +14,7 @@ import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import net.osmand.data.PointDescription
@@ -58,7 +59,11 @@ class NearbySheet : BottomSheetDialogFragment() {
 		}
 		message(R.string.nearby_loading)
 		dialog.setContentView(scroll)
-		dialog.setOnShowListener { (scroll.parent as? View)?.setBackgroundColor(Color.TRANSPARENT) }
+		dialog.setOnShowListener {
+			(scroll.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
+			// Lying down, a part of the height is too little
+			if (resources.displayMetrics.run { widthPixels > heightPixels }) dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+		}
 		return dialog
 	}
 

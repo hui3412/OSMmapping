@@ -1,6 +1,7 @@
 package net.osmand.plus.backtrack
 
 import android.Manifest
+import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.preference.Preference
@@ -24,9 +25,15 @@ class BacktrackFragment : BaseSettingsFragment() {
 		if (activity != null && BacktrackHelper.canRecord(app)) {
 			BacktrackActions.setDots(activity, true)
 			findPreference<TwoStatePreference>(settings.BACKTRACK_ON.id)?.isChecked = true
+			setupRestart()
 		} else {
 			app.showToastMessage(R.string.backtrack_need_location)
 		}
+	}
+
+	private val askAlways = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+		// Android shows nothing when it was refused before
+		if (!allowed && isAdded) app.showToastMessage(getString(R.string.backtrack_restart_how, alwaysLabel()))
 	}
 
 	private class Choice(val pref: CommonPreference<Int>, val title: Int, val hint: Int, val values: List<Int>,
@@ -52,6 +59,7 @@ class BacktrackFragment : BaseSettingsFragment() {
 	override fun onResume() {
 		super.onResume()
 		helper.lookForCar { if (isAdded) setupCar() }
+		setupRestart()
 		helper.names.lookUp { }
 	}
 
@@ -59,6 +67,18 @@ class BacktrackFragment : BaseSettingsFragment() {
 		export?.cancel()
 		export = null
 		super.onDestroyView()
+	}
+
+	private fun alwaysLabel(): CharSequence =
+		if (Build.VERSION.SDK_INT >= 30) requireContext().packageManager.backgroundPermissionOptionLabel else ""
+
+	/** Offered while a phone restart would stop the recording. */
+	private fun setupRestart() {
+		row("backtrack_restart").apply {
+			isVisible = settings.BACKTRACK_ON.get() && !BacktrackHelper.canStartInBackground(app)
+			summary = getString(R.string.backtrack_restart_descr, alwaysLabel())
+			icon = tile(R.drawable.ic_action_refresh_dark, R.color.settings_tile_teal)
+		}
 	}
 
 	private fun setupCar() {
@@ -81,6 +101,7 @@ class BacktrackFragment : BaseSettingsFragment() {
 
 	override fun setupPreferences() {
 		setupCar()
+		setupRestart()
 		row("backtrack_timeline").icon = tile(R.drawable.ic_action_time_span, R.color.settings_tile_indigo)
 		row("backtrack_places").icon = tile(R.drawable.ic_action_building, R.color.settings_tile_purple)
 		row("backtrack_export").icon = tile(R.drawable.ic_action_export, R.color.settings_tile_gray)
@@ -118,6 +139,7 @@ class BacktrackFragment : BaseSettingsFragment() {
 					return false
 				}
 				BacktrackActions.setDots(activity, on)
+				setupRestart()
 				return true
 			}
 			settings.BACKTRACK_SHOW.id -> {
@@ -142,6 +164,9 @@ class BacktrackFragment : BaseSettingsFragment() {
 			"backtrack_car_walk" -> helper.car?.let { BacktrackActions.walkToCar(activity, it) }
 			"backtrack_car_save" -> BacktrackActions.parkHere(activity) { if (isAdded) setupCar() }
 			"backtrack_car_clear" -> helper.unpark { if (isAdded) setupCar() }
+			"backtrack_restart" -> if (Build.VERSION.SDK_INT >= 30) {
+				askAlways.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+			}
 			"backtrack_timeline" -> showInstance(activity, SettingsScreenType.BACKTRACK_TIMELINE)
 			"backtrack_places" -> showInstance(activity, SettingsScreenType.BACKTRACK_PLACES)
 			"backtrack_export" -> export = BacktrackExport(activity, isNightMode).also { it.ask() }

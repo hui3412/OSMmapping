@@ -39,7 +39,10 @@
 	<string name="backtrack_dot">You were here · %1$s</string>
 	<string name="backtrack_keep_days_confirm">Everything older than %1$s will be deleted now. This cannot be undone.</string>
 	<string name="backtrack_paused">Backtrack is paused</string>
-	<string name="backtrack_paused_descr">Open the app to continue</string>
+	<string name="backtrack_paused_descr">Tap to keep recording</string>
+	<string name="backtrack_restart">Continue after a phone restart</string>
+	<string name="backtrack_restart_descr">Tap and choose “%1$s”. Otherwise a notification reminds you.</string>
+	<string name="backtrack_restart_how">In Android settings, set the location permission to “%1$s”.</string>
 	<string name="backtrack_need_location">Backtrack needs your precise location. You can allow it in Android settings.</string>
 	<string name="backtrack_car">Parked car</string>
 	<string name="backtrack_away">%1$s away</string>

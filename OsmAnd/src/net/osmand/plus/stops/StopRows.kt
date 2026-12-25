@@ -302,15 +302,25 @@ class StopRows(private val menu: MapRouteInfoMenu) {
 			} else {
 				line.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
 			}
+			group.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44f)))
+			// With larger text both do not fit in one row
+			val ownRow = order && add && context.resources.configuration.fontScale > MAX_ONE_ROW_FONT_SCALE
 			if (order) {
 				val text = label(16f, active).apply {
 					setText(R.string.stops_find_order)
-					gravity = Gravity.CENTER
-					setPadding(dp(12f), 0, dp(12f), 0)
+					gravity = if (ownRow) Gravity.CENTER_VERTICAL else Gravity.CENTER
+					setPaddingRelative(dp(if (ownRow) 52f else 12f), 0, dp(12f), 0)
 				}
 				ripple(text)
 				text.setOnClickListener { bestOrder = BestOrder(activity, free, night).also { it.show() } }
-				line.addView(text, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
+				if (ownRow) {
+					val second = FrameLayout(context)
+					second.addView(text, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+					addDivider(second)
+					group.addView(second, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44f)))
+				} else {
+					line.addView(text, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
+				}
 			}
 			if (edit) {
 				val button = button(R.drawable.ic_action_edit_dark, context.getString(R.string.stops_edit_all))
@@ -321,7 +331,6 @@ class StopRows(private val menu: MapRouteInfoMenu) {
 				}
 				line.addView(button, LinearLayout.LayoutParams(dp(44f), ViewGroup.LayoutParams.MATCH_PARENT))
 			}
-			group.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44f)))
 		}
 
 		fun endSwitch(group: LinearLayout, destination: TargetPoint, free: Boolean) {
@@ -392,6 +401,7 @@ class StopRows(private val menu: MapRouteInfoMenu) {
 		/** With more places the list scrolls. */
 		const val MAX_ROWS = 4
 		const val MAX_ROWS_LANDSCAPE = 2
+		const val MAX_ONE_ROW_FONT_SCALE = 1.15f
 		val QUICK_STAYS = listOf(0, 15, 30, 60, 120)
 	}
 }
