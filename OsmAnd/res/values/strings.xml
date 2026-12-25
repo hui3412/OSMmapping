@@ -53,7 +53,7 @@
 	<string name="settings_voice">Sounds and warnings</string>
 	<string name="details_travel_about">About times and estimates</string>
 	<string name="travel_about_transit">Published timetables, without live delays</string>
-	<string name="travel_about_transit_descr">STM until Mar 21, 2027 · REM until Dec 31, 2026 · exo trains until Jan 3, 2027. After that a typical week is repeated and marked ≈, which can miss holidays and closures. Times are Montréal time.</string>
+	<string name="travel_about_transit_descr">STM until Mar 21, 2027 · REM until Dec 31, 2026 · exo trains until Jan 3, 2027. After that a typical week is repeated and marked ≈, with holiday or Sunday service on public holidays. It can miss closures. Times are Montréal time.</string>
 	<string name="travel_about_mixed">How mixed trips are chosen</string>
 	<string name="travel_about_mixed_descr">Top picks balance total time and vehicle time. Alternatives include shorter rides and rides up to 25 min. Bike 16 km/h, car 30 km/h; e-bike uses your speed. Allow time for pickup or parking.</string>
 	<string name="settings_modes">Travel modes</string>

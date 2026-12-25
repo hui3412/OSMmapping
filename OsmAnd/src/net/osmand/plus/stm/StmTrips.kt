@@ -171,7 +171,8 @@ internal class StmTrips(
 			val options = ArrayList<Pair<Int, StmRouter.Ride>>()
 			for ((stop, seconds) in access[from]) for (ride in boardings[stop] ?: continue) {
 				val leave = ride.board - seconds - buffer
-				if (leave in 0 until DAY) options.add(leave to ride)
+				// The night belongs to both days, a ride at 23:55 may be slower than one at 00:05
+				if (leave in 0 until StmBoard.NIGHT_END) options.add(leave to ride)
 			}
 			options.sortWith(compareByDescending<Pair<Int, StmRouter.Ride>> { it.first }.thenBy { it.second.finish }
 				.thenBy { generateSequence(it.second) { leg -> leg.next }.count() })
@@ -268,13 +269,14 @@ internal class StmTrips(
 	}
 
 	/** Trips leaving from [time] on, each arriving later than the one before. Stops at a trip without any ride. */
-	fun leaving(order: IntArray, stays: IntArray, time: Int, limit: Int): List<List<Step>> {
+	fun leaving(order: IntArray, stays: IntArray, time: Int, limit: Int,
+		until: Int = Math.floorDiv(time, DAY) * DAY + StmBoard.NIGHT_END): List<List<Step>> {
 		val result = ArrayList<List<Step>>()
 		var next = time
 		while (result.size < limit) {
 			checkCancelled()
 			val trip = tight(order, stays, next) ?: break
-			if (trip.all { it.ride == null } || result.isNotEmpty() && trip.first().leave >= Math.floorDiv(time, DAY) * DAY + DAY) break
+			if (trip.all { it.ride == null } || result.isNotEmpty() && trip.first().leave >= until) break
 			result.add(trip)
 			next = trip.first().leave + 1
 		}
@@ -297,7 +299,7 @@ internal class StmTrips(
 	}
 
 	/** The shortest trips that leave on the first day. */
-	fun shortest(order: IntArray, stays: IntArray, limit: Int): List<List<Step>> = leaving(order, stays, 0, Int.MAX_VALUE)
+	fun shortest(order: IntArray, stays: IntArray, limit: Int): List<List<Step>> = leaving(order, stays, 0, Int.MAX_VALUE, DAY)
 		.sortedWith(compareBy<List<Step>> { it.last().arrive - it.first().leave }.thenBy { it.last().arrive }).take(limit)
 
 	/** Why there is no trip: the first place that cannot be reached, or null when it is all within walking distance. */

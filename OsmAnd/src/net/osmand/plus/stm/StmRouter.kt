@@ -198,6 +198,8 @@ internal class StmRouter(
 		val exitBuffer = if (varyEnd) vehicleBufferSeconds else 0
 		val earliest = if (arriveBy) -21600 else if (efficient) 0 else leaveBy
 		val deadline = if (arriveBy) leaveBy else Int.MAX_VALUE
+		// Late in the evening the night after it counts too
+		val latest = if (arriveBy || efficient) 86400 else StmBoard.NIGHT_END
 		val events = LongArray(trips.sumOf { it.pattern.path.size - 1 })
 		var count = 0
 		for ((id, trip) in trips.withIndex()) {
@@ -257,7 +259,7 @@ internal class StmRouter(
 				val stop = stops[ride.start]
 				if ((stop.departures.lastOrNull()?.finish ?: Int.MAX_VALUE) > finish) stop.departures.add(ride)
 				val leave = ride.board - stop.access - entryBuffer
-				if (stop.access > (if (varyStart) 1500 else 900) || leave < earliest || leave >= 86400) continue
+				if (stop.access > (if (varyStart) 1500 else 900) || leave < earliest || leave >= latest) continue
 				if (hasTransitReversal(ride)) continue
 				val option = Option(leave, ride)
 				if (exitMinutes == 15 && stop.access <= 900) keep(standard, option)

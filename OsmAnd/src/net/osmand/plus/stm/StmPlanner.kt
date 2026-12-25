@@ -110,6 +110,9 @@ object StmPlanner {
 	@Volatile private var selectedAt: ZonedDateTime? = null
 	private const val OVER_AFTER = 12 * 3600L
 	private const val NIGHT_END = 28 * 3600L
+	private const val MORNING = 4 * 3600
+	/** Seconds to a stop, with a vehicle. */
+	private const val FAR_STOP = 1500
 
 	/** The time the user chose, or null for now. One that was still ahead then but is long past is from an earlier trip. */
 	private fun chosen(): Search? {
@@ -202,6 +205,15 @@ object StmPlanner {
 		val search = if (saved == null || saved.live)
 			Search(now.toLocalDate(), now.toLocalTime().toSecondOfDay(), saved?.mode ?: Timing.LEAVE, true)
 		else saved
+		val found = plan(app, cfg, start, end, mixed, search, now)
+		if (search.mode != Timing.LEAVE || found == null || found.isNotEmpty()) return found.orEmpty()
+		// Nothing goes there any more this day or night, so show how to get there in the morning
+		return plan(app, cfg, start, end, mixed, Search(search.date.plusDays(1), MORNING, Timing.LEAVE, false), now).orEmpty()
+	}
+
+	/** Null when there is no stop near the start or the end. */
+	private fun plan(app: OsmandApplication, cfg: TransportRoutingConfiguration, start: LatLon, end: LatLon, mixed: Boolean,
+		search: Search, now: ZonedDateTime): List<TransportRouteResult>? {
 		val settings = app.settings
 		val walkSpeed = settings.STM_WALK_TENTHS.get().coerceIn(10, 100) / 36.0
 		val startMode = if (mixed) AccessMode.entries[settings.MIXED_START.get().coerceIn(0,3)] else AccessMode.WALK
@@ -215,8 +227,10 @@ object StmPlanner {
 		val origin = StmRouter.Point(start.latitude, start.longitude)
 		val destination = StmRouter.Point(end.latitude, end.longitude)
 		try {
-			return router.plan(origin, destination, search.seconds, search.efficient,
-				startMode != AccessMode.WALK, endMode != AccessMode.WALK).map { option ->
+			val options = router.plan(origin, destination, search.seconds, search.efficient,
+				startMode != AccessMode.WALK, endMode != AccessMode.WALK)
+			if (options.isEmpty() && (router.stops.none { it.access <= FAR_STOP } || router.stops.none { it.exit <= FAR_STOP })) return null
+			return options.map { option ->
 				val home = if (search.efficient || search.date != now.toLocalDate()) 0 else option.leave-now.toLocalTime().toSecondOfDay()
 				val result = ScheduledResult(cfg, option.leave, option.ride.finish, search.date, home, router.walkingSpeed, option.otherOptions, search.efficient)
 				var time = option.leave
