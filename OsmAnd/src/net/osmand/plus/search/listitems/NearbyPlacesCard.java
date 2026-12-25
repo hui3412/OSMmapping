@@ -34,6 +34,7 @@ import net.osmand.plus.poi.PoiUIFilter;
 import net.osmand.plus.search.NearbyPlacesAdapter;
 import net.osmand.plus.search.NearbyPlacesAdapter.NearbyItemClickListener;
 import net.osmand.plus.search.dialogs.QuickSearchDialogFragment;
+import net.osmand.plus.search.places.PlaceCatalog;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.enums.ThemeUsageContext;
 import net.osmand.plus.utils.UiUtilities;
@@ -64,6 +65,8 @@ public class NearbyPlacesCard extends FrameLayout implements DownloadItemsAdapte
 	private SearchPopularPlacesTask searchPopularPlacesTask;
 
 	private boolean collapsed;
+	private boolean joinsNext;
+	private Runnable collapseListener;
 	private ImageView explicitIndicator;
 	private View titleContainer;
 	private RecyclerView nearByList;
@@ -96,6 +99,8 @@ public class NearbyPlacesCard extends FrameLayout implements DownloadItemsAdapte
 		downloadThread = app.getDownloadThread();
 		LayoutInflater inflater = UiUtilities.getInflater(getContext(), nightMode);
 		inflater.inflate(R.layout.nearby_places_card, this, true);
+		PlaceCatalog.Companion.paint(app, findViewById(R.id.nearby_icon),
+				R.drawable.ic_action_popular_places, 0xFFD0508A);
 		progressBar = findViewById(R.id.progress_bar);
 		nearByList = findViewById(R.id.nearByList);
 		explicitIndicator = findViewById(R.id.explicit_indicator);
@@ -160,8 +165,10 @@ public class NearbyPlacesCard extends FrameLayout implements DownloadItemsAdapte
 		int iconRes = collapsed ? R.drawable.ic_action_arrow_down : R.drawable.ic_action_arrow_up;
 		boolean nightMode = app.getDaynightHelper().isNightMode(ThemeUsageContext.APP);
 		explicitIndicator.setImageDrawable(app.getUIUtilities().getIcon(iconRes, nightMode));
-		UiUtilities.applyCardItemBackground(titleContainer,
-				collapsed ? CardItemPosition.SINGLE : CardItemPosition.TOP);
+		// Closed it is a row of the card that starts with "All places"
+		UiUtilities.applyCardItemBackground(titleContainer, !collapsed ? CardItemPosition.TOP
+				: joinsNext ? CardItemPosition.MIDDLE : CardItemPosition.BOTTOM);
+		setPadding(0, collapsed ? 0 : getResources().getDimensionPixelSize(R.dimen.content_padding_small), 0, 0);
 		boolean nearbyPointFound = getNearbyAdapter().hasData();
 		AndroidUiHelper.updateVisibility(cardContent, !collapsed && isDataSourceAvailable());
 		AndroidUiHelper.updateVisibility(showAllBtn, !collapsed && nearbyPointFound);
@@ -169,6 +176,22 @@ public class NearbyPlacesCard extends FrameLayout implements DownloadItemsAdapte
 		AndroidUiHelper.updateVisibility(emptyView, !collapsed && isDataSourceAvailable() && !nearbyPointFound && !isLoadingItems);
 		if (!collapsed && !nearbyPointFound && !isLoadingItems) {
 			populateDownloadItems();
+		}
+	}
+
+	public boolean isCollapsed() {
+		return collapsed;
+	}
+
+	public void setCollapseListener(@Nullable Runnable collapseListener) {
+		this.collapseListener = collapseListener;
+	}
+
+	/** Whether the closed row below belongs to the same card. */
+	public void setJoinsNext(boolean joinsNext) {
+		if (this.joinsNext != joinsNext) {
+			this.joinsNext = joinsNext;
+			updateExpandState();
 		}
 	}
 
@@ -271,6 +294,9 @@ public class NearbyPlacesCard extends FrameLayout implements DownloadItemsAdapte
 		titleContainer.setOnClickListener(v -> {
 			collapsed = !collapsed;
 			onNearbyPlacesCollapseChanged();
+			if (collapseListener != null) {
+				collapseListener.run();
+			}
 		});
 		if (loadItemsOnInit) {
 			onNearbyPlacesCollapseChanged();

@@ -2506,6 +2506,10 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		if (mapActivity != null) {
 			if (fragment instanceof MapRouteInfoMenuFragment) {
 				cancelButtonsAnimations();
+				if (mapActivity.isChangingConfigurations()) {
+					// Turning the phone: the screen comes back, so the trip must not change
+					return;
+				}
 				mapActivity.getMapPositionManager().setMapPositionShiftedX(false);
 				mapActivity.refreshMap();
 				AndroidUiHelper.updateVisibility(mapActivity.findViewById(R.id.map_right_widgets_panel), !isSelectFromMap());

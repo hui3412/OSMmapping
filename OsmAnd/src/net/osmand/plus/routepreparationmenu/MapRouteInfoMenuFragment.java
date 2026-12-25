@@ -183,6 +183,7 @@ public class MapRouteInfoMenuFragment extends ContextMenuFragment
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null) {
 			mapActivity.getWidgetsVisibilityHelper().hideWidgets();
+			mapActivity.getMapPositionManager().setMapPositionShiftedX(!isPortrait());
 		}
 		menu.onResume();
 	}
