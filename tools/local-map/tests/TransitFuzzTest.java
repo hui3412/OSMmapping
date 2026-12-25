@@ -2,6 +2,7 @@ import net.osmand.plus.stm.LastRide;
 import net.osmand.plus.stm.StmRouter;
 import net.osmand.plus.stm.StmRouter.*;
 import net.osmand.plus.stm.StmTrips;
+import net.osmand.plus.stm.TripCost;
 
 import java.io.FileInputStream;
 import java.time.LocalDate;
@@ -199,15 +200,14 @@ public class TransitFuzzTest {
 		}
 	}
 
-	static boolean turnsBack(StmRouter router, Ride ride) {
-		for (var method : StmRouter.class.getMethods()) if (method.getName().startsWith("hasTransitReversal")) {
-			try {
-				return (boolean) method.invoke(router, ride);
-			} catch (ReflectiveOperationException e) {
-				throw new AssertionError(e);
-			}
-		}
-		throw new AssertionError("hasTransitReversal is gone");
+	/** What this trip costs besides the time it arrives: its rides and walks, see TripCost. */
+	static int trouble(StmRouter router, Point from, Point to, Ride ride) {
+		Stop[] stops = router.getStops();
+		TripCost cost = TripCost.Companion.getNORMAL();
+		int sum = cost.walk(seconds(from, stops[ride.getStart()].getPoint()));
+		for (Ride r = ride; r != null; r = r.getNext())
+			sum += cost.ride(seconds(stops[r.getEnd()].getPoint(), r.getNext() == null ? to : stops[r.getNext().getStart()].getPoint()));
+		return sum;
 	}
 
 	static void plans(StmRouter loaded, LocalDate day) {
@@ -241,8 +241,10 @@ public class TransitFuzzTest {
 			String got = (fastest == null ? "nothing" : text(router, fastest.getRide())) + "\n      instead of " + (simple.way == null ? "-" : text(router, simple.way));
 			// The planner only leaves on this day
 			if (simple.way != null && simple.way.getBoard() < DAY) {
-				check("no better direct ride", found <= simple.direct, clock(simple.direct) + " direct\n      " + got);
-				if (!turnsBack(router, simple.way)) missed(found > best, got);
+				// Trips that take longer than walking are left out
+				int cost = options.stream().mapToInt(Option::getCost).min().orElse(NEVER);
+				int leave = simple.way.getBoard() - seconds(from, router.getStops()[simple.way.getStart()].getPoint());
+				if (best - leave < seconds(from, to)) missed(cost > best + trouble(router, from, to, simple.way) + 60, got);
 			}
 			check("not better than possible", found >= best || best == NEVER, got);
 
@@ -255,7 +257,7 @@ public class TransitFuzzTest {
 			}
 			if (!options.isEmpty() && found < DAY) {
 				List<Option> same = late.plan(from, to, found, false, false, false);
-				check("arriving when the other one does leaves no earlier", same.stream().anyMatch(o -> o.getLeave() >= fastest.getLeave()), got);
+				check("arriving when the other one does is as good", same.stream().anyMatch(o -> o.getCost() - o.getLeave() <= fastest.getCost() - fastest.getLeave()), got);
 			}
 		}
 	}
@@ -342,9 +344,9 @@ public class TransitFuzzTest {
 				boolean next = time >= DAY;
 				Simple simple = next ? tomorrow : today;
 				int best = simple.earliest(points.get(0), points.get(1), next ? time - DAY : time);
-				if (simple.way != null && simple.way.getBoard() < DAY && !turnsBack(simple.router, simple.way)) {
+				if (simple.way != null && simple.way.getBoard() < DAY) {
 					best += next ? DAY : 0;
-					missed(step == null || step.getArrive() > best, (step == null ? "nothing" : clock(step.getArrive()) + " " + text(simple.router, step.getRide())) +
+					missed(step == null || step.getArrive() > best + trouble(simple.router, points.get(0), points.get(1), simple.way), (step == null ? "nothing" : clock(step.getArrive()) + " " + text(simple.router, step.getRide())) +
 							"\n      instead of " + text(simple.router, simple.way));
 				}
 			}

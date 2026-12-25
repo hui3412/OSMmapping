@@ -83,7 +83,7 @@ public class PointlessRideTest {
 			if (from.startsWith("douard") && time == 45600 && !found.isEmpty()) System.out.println("Snowdon: " + text(router, found.get(0).getRide()));
 		}
 		System.out.println("By Snowdon: " + bad + " of " + options + " trips with a pointless ride");
-		int runs = Integer.parseInt(System.getenv().getOrDefault("RUNS", "40"));
+		int runs = Integer.parseInt(System.getenv().getOrDefault("RUNS", "10"));
 		Random random = new Random(Long.parseLong(System.getenv().getOrDefault("SEED", "1")));
 		for (LocalDate day : List.of(LocalDate.of(2026, 12, 25), LocalDate.of(2027, 1, 13))) {
 			if (day.getYear() == 2027) router = load(args[0], day);

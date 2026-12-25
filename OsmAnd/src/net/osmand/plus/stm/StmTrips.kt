@@ -31,7 +31,10 @@ internal class StmTrips(
 	/** One leg: a ride with its transfers, or only a walk when [ride] is null. The times of [ride] count from [day]. */
 	class Step(val from: Int, val to: Int, val leave: Int, val arrive: Int, val ride: StmRouter.Ride?, val day: Int)
 
-	private class Profile(val leave: IntArray, val finish: IntArray, val rides: Array<StmRouter.Ride>)
+	private class Profile(val leave: IntArray, val finish: IntArray, val rides: Array<StmRouter.Ride>) {
+		/** The earliest arrival of this trip and all later ones. A later one may arrive a little earlier, with more changes. */
+		val soonest = finish.copyOf().also { for (i in it.size - 2 downTo 0) it[i] = minOf(it[i], it[i + 1]) }
+	}
 
 	/** What does not depend on the places. */
 	private class Day(val router: StmRouter, val events: LongArray, val linkTo: Array<IntArray>, val linkTime: Array<IntArray>)
@@ -131,7 +134,7 @@ internal class StmTrips(
 	/** From where a ride ends to the next place, without the time to park. */
 	fun exit(stop: StmRouter.Stop, to: Int, last: Boolean) = seconds(stop.point, points[to], if (last) endSpeed else walkSpeed)
 
-	/** Departures of [day] from every place to [to], none of which is beaten by leaving later or arriving earlier. */
+	/** Departures of [day] from every place to [to], none of which is beaten by one that leaves later and costs less, see [TripCost]. */
 	private fun profiles(day: Int, to: Int, lastLeg: Boolean): Array<Profile?>? {
 		val last = lastLeg && endVehicle
 		profiles[Triple(day, to, last)]?.let { return it }
@@ -161,60 +164,64 @@ internal class StmTrips(
 			val pattern = trip.pattern
 			val i = (event and 65535L).toInt()
 			var ride = best[id]
+			var cost = ride?.cost ?: Int.MAX_VALUE
 			var finish = ride?.finish ?: Int.MAX_VALUE
 			var off = ride?.to ?: -1
 			var next = ride?.next
 			if (pattern.drop(i + 1)) {
 				val arrival = trip.times[2 * i + 2]
 				val target = pattern.stop(i + 1)
-				if (exits[target] <= exitCap && arrival + exits[target] + exitBuffer <= finish) {
-					finish = arrival + exits[target] + exitBuffer
-					off = i + 1
-					next = null
+				if (exits[target] <= exitCap) {
+					val there = arrival + exits[target] + exitBuffer
+					val all = there + TripCost.NORMAL.ride(if (last) 0 else exits[target])
+					if (all <= cost) {
+						cost = all
+						finish = there
+						off = i + 1
+						next = null
+					}
 				}
 				val links = data.linkTo[target]
-				// Fewer rides when it arrives at the same time, as in StmRouter
-				var legs = next?.legs ?: 0
 				for (n in links.indices) {
-					val onward = after(departures[links[n]] ?: continue, arrival + data.linkTime[target][n]) ?: continue
-					if ((onward.finish < finish || onward.finish == finish && onward.legs < legs) &&
-						onward.trip !== trip && !router.turnsBack(pattern, i + 1, 3, onward) &&
-						!router.isPointless(stops[target], arrival, onward, walkSpeed, transferBuffer)) {
+					val time = data.linkTime[target][n]
+					val onward = after(departures[links[n]] ?: continue, arrival + time) ?: continue
+					val all = onward.cost + TripCost.NORMAL.ride(time - transferBuffer)
+					if (all < cost) {
+						cost = all
 						finish = onward.finish
-						legs = onward.legs
 						off = i + 1
 						next = onward
 					}
 				}
 			}
 			if (off < 0) continue
-			ride = StmRouter.Ride(trip, i, off, next, finish)
+			ride = StmRouter.Ride(trip, i, off, next, finish, cost)
 			best[id] = ride
 			if (pattern.path[i] < 0) continue
 			val start = ride.start
 			val list = departures[start] ?: ArrayList<StmRouter.Ride>().also { departures[start] = it }
-			if (list.isEmpty() || list.last().finish > finish) list.add(ride)
+			if (list.isEmpty() || list.last().cost > cost) list.add(ride)
 			if (wanted[start]) {
 				val kept = boardings.getOrPut(start) { ArrayList() }
-				if ((kept.isEmpty() || kept.last().finish > finish) && !router.hasTransitReversal(ride)) kept.add(ride)
+				if (kept.isEmpty() || kept.last().cost > cost) kept.add(ride)
 			}
 		}
 		val result = arrayOfNulls<Profile>(points.size)
 		for (from in origins) {
 			val buffer = if (from == 0 && startVehicle) vehicleBuffer else 0
-			val options = ArrayList<Pair<Int, StmRouter.Ride>>()
+			val walked = from != 0 || !startVehicle
+			val options = ArrayList<StmRouter.Option>()
 			for ((stop, seconds) in access[from]) for (ride in boardings[stop] ?: continue) {
 				val leave = ride.board - seconds - buffer
 				// The night belongs to both days, a ride at 23:55 may be slower than one at 00:05
-				if (leave in 0 until StmBoard.NIGHT_END) options.add(leave to ride)
+				if (leave in 0 until StmBoard.NIGHT_END) options.add(StmRouter.Option(leave, ride, ride.cost + if (walked) TripCost.NORMAL.walk(seconds) else 0))
 			}
-			options.sortWith(compareByDescending<Pair<Int, StmRouter.Ride>> { it.first }.thenBy { it.second.finish }
-				.thenBy { generateSequence(it.second) { leg -> leg.next }.count() })
-			val kept = ArrayList<Pair<Int, StmRouter.Ride>>()
-			for (option in options) if (kept.isEmpty() || option.second.finish < kept.last().second.finish) kept.add(option)
+			options.sortWith(compareByDescending<StmRouter.Option> { it.leave }.thenBy { it.cost })
+			val kept = ArrayList<StmRouter.Option>()
+			for (option in options) if (kept.isEmpty() || option.cost < kept.last().cost) kept.add(option)
 			kept.reverse()
-			result[from] = Profile(IntArray(kept.size) { kept[it].first }, IntArray(kept.size) { kept[it].second.finish },
-				Array(kept.size) { kept[it].second })
+			result[from] = Profile(IntArray(kept.size) { kept[it].leave }, IntArray(kept.size) { kept[it].ride.finish },
+				Array(kept.size) { kept[it].ride })
 		}
 		profiles[Triple(day, to, last)] = result
 		onScan()
@@ -232,7 +239,7 @@ internal class StmTrips(
 		return if (lo == 0) null else list[lo - 1]
 	}
 
-	/** Leaves at [time] or later and arrives as early as possible. Null when nothing goes there in the next days. */
+	/** The best way when leaving at [time] or later. Null when nothing goes there in the next days. */
 	fun forward(from: Int, to: Int, last: Boolean, time: Int): Step? {
 		val walk = walk(points[from], points[to])
 		val close = walk <= SHORT_WALK
@@ -260,8 +267,10 @@ internal class StmTrips(
 		for (day in first downTo first - 1) {
 			if (close && deadline - walk >= (day + 1) * DAY) break
 			val profile = profiles(day, to, last)?.get(from) ?: continue
-			var at = java.util.Arrays.binarySearch(profile.finish, deadline - day * DAY)
+			var at = java.util.Arrays.binarySearch(profile.soonest, deadline - day * DAY)
 			if (at < 0) at = -at - 2
+			// Of equal ones the last
+			while (at >= 0 && at < profile.soonest.lastIndex && profile.soonest[at + 1] == profile.soonest[at]) at++
 			if (at < 0) continue
 			ride = Step(from, to, profile.leave[at] + day * DAY, profile.finish[at] + day * DAY, profile.rides[at], day)
 			break

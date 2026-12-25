@@ -1,8 +1,9 @@
 # What is shown under Settings > About > What's new. Newest version first: the version number on its own line,
 # then one short line for each change. Lines that start with # are not shown.
 5671
-Trips no longer add a pointless bus or a ride back and forth where walking to the next métro is enough
-The simplest trip comes first when one more change saves less than 3 minutes
+Public transport trips are planned in a new way: time, changes and walking count together
+No more riding back and forth, pointless buses, or many ways to the same bus
+A choice with one more bus when it saves you a long walk
 The trip you choose is outlined at the top, and shown only once
 Rides of one stop say 1 stop
 5670

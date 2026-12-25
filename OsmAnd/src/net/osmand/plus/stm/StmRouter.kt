@@ -45,15 +45,15 @@ internal class StmRouter(
 	class Trip(val pattern: Pattern, val times: IntArray, val estimated: Boolean) {
 		var best: Ride? = null
 	}
-	class Ride(val trip: Trip, val from: Int, val to: Int, val next: Ride?, val finish: Int) {
+	/** [cost] is what the planner compares, see [TripCost]. */
+	class Ride @JvmOverloads constructor(val trip: Trip, val from: Int, val to: Int, val next: Ride?, val finish: Int, val cost: Int = finish) {
 		val board get() = trip.times[2*from+1]
 		val arrival get() = trip.times[2*to]
 		val start get() = trip.pattern.stop(from)
 		val end get() = trip.pattern.stop(to)
-		/** The number of rides from here on. */
-		val legs: Int = 1 + (next?.legs ?: 0)
 	}
-	class Option(val leave: Int, val ride: Ride) {
+	/** [cost] adds the way to the first ride to that of the ride. */
+	class Option(val leave: Int, val ride: Ride, val cost: Int = ride.cost) {
 		val duration get() = ride.finish - leave
 		var otherOptions = false
 		fun vehicleSeconds(start: Boolean, end: Boolean): Int {
@@ -184,7 +184,7 @@ internal class StmRouter(
 		}
 	}
 
-	// Each stop keeps only departures improving arrival, in reverse time order.
+	// Each stop keeps only departures with a lower cost than all later ones, in reverse time order.
 	private fun transfer(stop: Stop, earliest: Int): Ride? {
 		val list = stop.departures
 		var lo = 0
@@ -216,10 +216,9 @@ internal class StmRouter(
 			}
 		}
 		java.util.Arrays.sort(events, 0, count)
-		// One change more must save some minutes to come first
-		val rank = compareBy<Option> { EACH_RIDE * it.ride.legs + if (arriveBy) -it.leave else if (efficient) it.duration else it.ride.finish }
+		// Waiting at the start costs nothing when it does not matter when to leave
+		val rank = compareBy<Option> { if (arriveBy) it.cost - it.ride.finish - it.leave else if (efficient) it.cost - it.leave else it.cost }
 			.thenBy { it.duration }.thenBy { it.ride.finish }
-			.thenBy { generateSequence(it.ride) { leg -> leg.next }.count() }
 			.thenBy { stops[it.ride.start].access }
 		val size = limit.coerceIn(5, 100)
 		val standard = linkedMapOf<Trip, Option>()
@@ -227,7 +226,7 @@ internal class StmRouter(
 		val shorter = linkedMapOf<Trip, Option>()
 		// Reuse the sorted timetable. Only a changed final leg requires another
 		// backwards scan, since the best onward connection depends on the exit.
-		fun scan(exitMinutes: Int) {
+		fun scan(exitMinutes: Int, costs: TripCost = TripCost.NORMAL, easy: MutableMap<Trip, Option>? = null) {
 			for (stop in stops) stop.departures.clear()
 			for (trip in trips) trip.best = null
 			val exitCap = exitMinutes * 60
@@ -243,39 +242,45 @@ internal class StmRouter(
 				val arrival = trip.times[2*i+2]
 				val target = stops[trip.pattern.stop(i+1)]
 				val best = trip.best
+				var cost = best?.cost ?: Int.MAX_VALUE
 				var finish = best?.finish ?: Int.MAX_VALUE
 				var to = best?.to ?: -1
 				var next = best?.next
-				if (trip.pattern.drop(i+1) && target.exit <= exitCap && arrival+target.exit+exitBuffer <= finish) {
-					finish = arrival+target.exit+exitBuffer
-					to = i+1
-					next = null
-				}
-				// When it arrives at the same time, a trip with fewer rides is better: not a bus where walking to the
-				// next métro platform is enough
-				var legs = next?.legs ?: 0
-				if (trip.pattern.drop(i+1)) for (link in target.links) {
-					val onward = transfer(stops[link.first], arrival+link.second) ?: continue
-					// Not turning back here leaves the next best way on. Short rides are looked at when all of it is known.
-					if ((onward.finish < finish || onward.finish == finish && onward.legs < legs) &&
-						onward.trip !== trip && !turnsBack(trip.pattern, i+1, 3, onward) &&
-						!isPointless(target, arrival, onward, walkingSpeed, bufferSeconds)) {
-						finish = onward.finish
-						legs = onward.legs
-						to = i+1
-						next = onward
+				if (trip.pattern.drop(i+1)) {
+					val there = arrival + target.exit + exitBuffer
+					if (target.exit <= exitCap && there <= deadline) {
+						val all = there + costs.ride(if (varyEnd) 0 else target.exit)
+						if (all <= cost) {
+							cost = all
+							finish = there
+							to = i+1
+							next = null
+						}
+					}
+					for (link in target.links) {
+						val onward = transfer(stops[link.first], arrival+link.second) ?: continue
+						val all = onward.cost + costs.ride(link.second - bufferSeconds)
+						if (all < cost) {
+							cost = all
+							finish = onward.finish
+							to = i+1
+							next = onward
+						}
 					}
 				}
-				if (to < 0 || finish > deadline) continue
-				val ride = Ride(trip, i, to, next, finish)
+				if (to < 0) continue
+				val ride = Ride(trip, i, to, next, finish, cost)
 				trip.best = ride
 				if (trip.pattern.path[i] < 0) continue
 				val stop = stops[ride.start]
-				if ((stop.departures.lastOrNull()?.finish ?: Int.MAX_VALUE) > finish) stop.departures.add(ride)
+				if ((stop.departures.lastOrNull()?.cost ?: Int.MAX_VALUE) > cost) stop.departures.add(ride)
 				val leave = ride.board - stop.access - entryBuffer
 				if (stop.access > (if (varyStart) 1500 else 900) || leave < earliest || leave >= latest) continue
-				if (hasTransitReversal(ride) || comesBack(ride, leave + entryBuffer)) continue
-				val option = Option(leave, ride)
+				val option = Option(leave, ride, cost + if (varyStart) 0 else costs.walk(stop.access))
+				if (easy != null) {
+					keep(easy, option)
+					continue
+				}
 				if (exitMinutes == 15 && stop.access <= 900) keep(standard, option)
 				if (!varyStart && !varyEnd) continue
 				val last = if (varyEnd) generateSequence(ride) { it.next }.last() else ride
@@ -285,17 +290,26 @@ internal class StmRouter(
 			}
 		}
 		scan(15)
-		val balanced = standard.values.sortedWith(rank).take(size)
-		if (!varyStart && !varyEnd) return balanced
+		// On foot all the way is a choice too, for whoever has no vehicle at either end
+		val onFoot = if (varyStart || varyEnd) null else walk(origin, destination)
+		fun sensible(pool: Map<Trip, Option>) = TripCost.sensible(pool.values, onFoot, { it.ride.finish }, ::walked).sortedWith(rank)
+		val balanced = sensible(standard)
+		if (!varyStart && !varyEnd) {
+			// One more bus instead of a long walk is another choice
+			val easy = linkedMapOf<Trip, Option>()
+			scan(15, TripCost.LESS_WALKING, easy)
+			val easier = TripCost.easier(sensible(easy), balanced, ::walked).map { Option(it.leave, it.ride, usualCost(it)) }
+			return (balanced + easier).sortedWith(rank).take(size)
+		}
 		if (varyEnd) {
 			scan(25)
 			scan(7)
 		}
 		val result = ArrayList<Option>()
 		val used = hashSetOf<Trip>()
-		val regular = balanced.iterator()
-		val far = longer.values.sortedWith(rank)
-		val near = shorter.values.sortedWith(rank)
+		val regular = balanced.take(size).iterator()
+		val far = sensible(longer)
+		val near = sensible(shorter)
 		val extended = far.iterator()
 		val nearby = near.iterator()
 		fun addNext(pool: Iterator<Option>) {
@@ -309,7 +323,7 @@ internal class StmRouter(
 		}
 		// Keep only genuine time / vehicle-time trade-offs in the recommendations.
 		// Compare the minutes shown on screen so rounding cannot fake an improvement.
-		val candidates = (balanced + near.take(2 * size) + far.take(2 * size)).distinct()
+		val candidates = (balanced.take(size) + near.take(2 * size) + far.take(2 * size)).distinct()
 		val best = recommendations(candidates, varyStart, varyEnd, rank)
 		for (option in best) {
 			result.add(option)
@@ -325,6 +339,17 @@ internal class StmRouter(
 		if (arriveBy) result.subList(best.size, result.size).sortWith(rank)
 		for (option in result) option.otherOptions = option !in best
 		return result
+	}
+
+	/** Seconds from one place to the next, without the time to park and change. */
+	private fun walks(option: Option): List<Int> {
+		val rides = generateSequence(option.ride) { it.next }.toList()
+		return listOf(stops[option.ride.start].access) + rides.zipWithNext { a, b -> walk(stops[a.end].point, stops[b.start].point) } + stops[rides.last().end].exit
+	}
+	private fun walked(option: Option) = walks(option).sum()
+	private fun usualCost(option: Option): Int {
+		val walks = walks(option)
+		return option.ride.finish + TripCost.NORMAL.walk(walks.first()) + walks.drop(1).sumOf { TripCost.NORMAL.ride(it) }
 	}
 
 	internal fun recommendations(pool: List<Option>, start: Boolean, end: Boolean,
@@ -343,73 +368,6 @@ internal class StmRouter(
 		return listOfNotNull(first, second)
 	}
 
-	// Reject immediate tram-like turnbacks without treating every short feeder as a detour.
-	internal fun hasTransitReversal(first: Ride): Boolean {
-		var leg = first
-		while (true) {
-			val onward = leg.next ?: return false
-			if (turnsBack(leg.trip.pattern, leg.to, leg.to - leg.from, onward)) return true
-			leg = onward
-		}
-	}
-
-	/**
-	 * Whether a later ride of [onward] can be reached on foot in time from [stop], so that all before it is for nothing:
-	 * a bus for 135 m to change métro lines, or one stop the wrong way and back.
-	 */
-	internal fun isPointless(stop: Stop, arrival: Int, onward: Ride, speed: Double, buffer: Int): Boolean {
-		var ride = onward.next
-		while (ride != null) {
-			val start = stops[ride.start]
-			val distance = stop.point.distance(start.point)
-			if (distance <= (if (stop.rail || start.rail) 450 else 250) &&
-				arrival + ceil(distance * 1.25 / speed).toInt() + buffer <= ride.board) return true
-			ride = ride.next
-		}
-		return false
-	}
-
-	/** The same for what comes before a ride that starts about as near to the start of the trip as [first]. */
-	private fun comesBack(first: Ride, leave: Int): Boolean {
-		val near = stops[first.start].access + NOT_MUCH_FURTHER
-		var ride = first.next
-		while (ride != null) {
-			val access = stops[ride.start].access
-			if (access <= near && leave + access <= ride.board) return true
-			ride = ride.next
-		}
-		return false
-	}
-
-	/** Getting off at [to] after riding [count] stops, and going back with [onward]. */
-	internal fun turnsBack(a: Pattern, to: Int, count: Int, onward: Ride): Boolean {
-		val b = onward.trip.pattern
-		if (a.type == "subway" && b.type == "subway" && a.agency == b.agency && a.line == b.line) {
-			// Opposite platforms can have separate IDs. Compare the stations on
-			// either side of the transfer, not just the platform at the change.
-			val previous = stops[a.stop(to - 1)]
-			val following = stops[b.stop(onward.from + 1)]
-			if (previous === following || previous.point.distance(following.point) < 180 ||
-				previous.name.substringBefore(" · ") == following.name.substringBefore(" · ")) return true
-		}
-		if (a.type == "bus" && b.type == "bus") {
-			val before = stops[a.stop(to-1)].point
-			val exit = stops[a.stop(to)].point
-			val enter = stops[onward.start].point
-			val after = stops[b.stop(onward.from+1)].point
-			val dx = (exit.lon-before.lon)*78000
-			val dy = (exit.lat-before.lat)*111200
-			val dot = dx*(after.lon-enter.lon)*78000 + dy*(after.lat-enter.lat)*111200
-			val scale = before.distance(exit)*enter.distance(after)
-			val same = a.line == b.line && a.agency == b.agency
-			if (same && a.head != b.head && a.head in listOf("Est","Ouest","Nord","Sud")
-				&& b.head in listOf("Est","Ouest","Nord","Sud")) return true
-			if (scale > 0 && dot < -0.75*scale &&
-				(same || (count <= 2 && before.distance(after) < 150))) return true
-		}
-		return false
-	}
-
 	fun nextDeparture(ride: Ride): Pair<Int, Boolean>? {
 		var estimated = false
 		var best = Int.MAX_VALUE
@@ -426,12 +384,5 @@ internal class StmRouter(
 			}
 		}
 		return if (best == Int.MAX_VALUE) null else best to estimated
-	}
-
-	private companion object {
-		/** Seconds of walking that a ride is not worth. */
-		const val NOT_MUCH_FURTHER = 120
-		/** Seconds that one more ride has to save. */
-		const val EACH_RIDE = 180
 	}
 }
