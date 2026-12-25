@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:orientation="vertical">
+
+	<include layout="@layout/global_preference_toolbar" />
+
+	<LinearLayout
+		android:id="@+id/places_head"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:orientation="vertical">
+
+		<LinearLayout
+			android:id="@+id/places_field"
+			android:layout_width="match_parent"
+			android:layout_height="48dp"
+			android:layout_marginHorizontal="@dimen/content_padding"
+			android:gravity="center_vertical"
+			android:paddingHorizontal="12dp">
+
+			<androidx.appcompat.widget.AppCompatImageView
+				android:layout_width="20dp"
+				android:layout_height="20dp"
+				android:importantForAccessibility="no"
+				app:srcCompat="@drawable/ic_action_search_dark"
+				app:tint="?android:textColorSecondary" />
+
+			<EditText
+				android:id="@+id/places_query"
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:background="@null"
+				android:hint="@string/places_search"
+				android:imeOptions="actionSearch|flagNoExtractUi"
+				android:inputType="text"
+				android:maxLines="1"
+				android:paddingStart="8dp"
+				android:paddingEnd="0dp"
+				android:textColor="?android:textColorPrimary"
+				android:textColorHint="?android:textColorSecondary"
+				android:textSize="@dimen/default_list_text_size" />
+
+		</LinearLayout>
+
+		<LinearLayout
+			android:id="@+id/places_order"
+			android:layout_width="match_parent"
+			android:layout_height="48dp"
+			android:layout_marginHorizontal="@dimen/content_padding"
+			android:layout_marginVertical="8dp"
+			android:padding="2dp">
+
+			<TextView
+				android:id="@+id/places_most"
+				android:layout_width="0dp"
+				android:layout_height="match_parent"
+				android:layout_weight="1"
+				android:gravity="center"
+				android:text="@string/places_most"
+				android:textSize="15sp" />
+
+			<TextView
+				android:id="@+id/places_recent"
+				android:layout_width="0dp"
+				android:layout_height="match_parent"
+				android:layout_weight="1"
+				android:gravity="center"
+				android:text="@string/places_recent"
+				android:textSize="15sp" />
+
+		</LinearLayout>
+
+	</LinearLayout>
+
+</LinearLayout>

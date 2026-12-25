@@ -122,7 +122,7 @@ class BacktrackExport(private val activity: MapActivity, private val night: Bool
 				return helper.store.stays().map { it.copy(name = name(it.lat, it.lon, it.name)) }
 			}
 
-			override fun cars() = helper.store.cars()
+			override fun cars() = helper.store.allParked()
 			override fun dotCount() = helper.store.dotCount()
 			override fun dotsAfter(time: Long) = helper.store.dotsAfter(time, 5000)
 		}

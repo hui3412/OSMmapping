@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="parked_bike">Parked bike</string>
+	<string name="parked_bike_walk">Walk to bike</string>
+	<string name="park_bike_here">Park bike here</string>
+	<string name="parked_bike_saved">Bike saved</string>
+	<string name="parked_forget">Forget</string>
+	<string name="meter">Parking meter</string>
+	<string name="meter_set">Set parking meter</string>
+	<string name="meter_until">Paid until</string>
+	<string name="meter_ends">Meter ends %1$s</string>
+	<string name="meter_ended">Meter ended %1$s</string>
+	<string name="meter_ended_now">Parking meter ended</string>
+	<string name="meter_found">Found it</string>
+	<string name="meter_silent">No reminder: notifications are off for this app</string>
+	<plurals name="meter_ends_in">
+		<item quantity="one">Parking meter ends in %1$d min</item>
+		<item quantity="other">Parking meter ends in %1$d min</item>
+	</plurals>
+	<plurals name="visited">
+		<item quantity="one">Visited once</item>
+		<item quantity="other">Visited %1$d times</item>
+	</plurals>
+	<plurals name="visited_near">
+		<item quantity="one">Near here once</item>
+		<item quantity="other">Near here %1$d times</item>
+	</plurals>
+	<string name="visited_today">last today</string>
+	<string name="visited_yesterday">last yesterday</string>
+	<string name="visited_on">last on %1$s</string>
+	<string name="places_search">Search places</string>
+	<string name="places_most">Most visited</string>
+	<string name="places_recent">Recent</string>
+	<string name="places_none">No place with that name</string>
+	<string name="places_rest">%1$d more. Search to find them.</string>
+</resources>

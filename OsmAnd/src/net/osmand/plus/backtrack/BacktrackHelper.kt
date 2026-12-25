@@ -63,6 +63,14 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 	var car: ParkedCar? = null
 		private set
 
+	/** Where the bike is, if the user saved it. */
+	@Volatile
+	var bike: ParkedCar? = null
+		private set
+
+	private val meters = MeterAlarms(app, store)
+	val link = ParkingLink(app, this)
+
 	/** The day chosen in the timeline, or null for the usual dots. */
 	@Volatile
 	var day: ShownDay? = null
@@ -81,11 +89,16 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 			store.state(STAYS)?.let { stays.load(it) }
 			store.state(PARKING)?.let { parking.load(it) }
 			lastDot = store.lastDot()
-			car = store.car()
+			car = store.parked(false)
+			bike = store.parked(true)
 			parking.car = car
+			// Android forgets alarms when the phone is turned off
+			meters.plan(false, car)
+			meters.plan(true, bike)
 			clean()
 			changed()
 		}
+		app.runInUIThread { app.favoritesHelper.addListener(link) }
 	}
 
 	/** Runs on the thread of the history. An error there, e.g. a full disk, must not end the app. */
@@ -221,6 +234,7 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 	/** Call when the app comes to the front: Android only lets location recording start from there. */
 	fun startIfNeeded() {
 		lookForCar(null)
+		link.sync()
 		listenForRestart()
 		if (isMissing() && canRecord(app)) start()
 	}
@@ -238,7 +252,7 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		}
 	}
 
-	/** The phone or the app was restarted, and the app is not open. */
+	/** The phone or the app was restarted, and the app is not open. The parking meter was planned again already. */
 	fun startAfterRestart() {
 		if (isMissing() && !(canRecord(app) && canStartInBackground(app) && start())) BacktrackService.showPaused(app)
 	}
@@ -246,7 +260,9 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 	/** Otherwise the phone would start the whole app each time it is turned on, for nothing. */
 	private fun listenForRestart() = background {
 		val receiver = ComponentName(app, BacktrackRestartReceiver::class.java)
-		val state = if (settings.BACKTRACK_ON.get()) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+		val now = System.currentTimeMillis()
+		val metered = listOfNotNull(car, bike).any { it.meter > now }
+		val state = if (settings.BACKTRACK_ON.get() || metered) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 			else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
 		val packages = app.packageManager
 		if (packages.getComponentEnabledSetting(receiver) != state) {
@@ -268,11 +284,16 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		parking.car = null
 		jumps.reset()
 		car = null
+		bike = null
+		meters.plan(false, null)
+		meters.plan(true, null)
 		lastDot = null
 		lastFix = null
 		BacktrackExport.deleteFiles(app)
 		store.clear()
+		store.saveState(mapOf(ParkingLink.JOINED to "1"))
 		app.runInUIThread {
+			link.onHistoryCleared()
 			showDay(null)
 			done()
 		}
@@ -292,7 +313,7 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		}
 	}
 
-	// Parked car
+	// Parked car and bike
 
 	/** Indoors there may be no new position after a drive, so also decide when the user looks. */
 	fun lookForCar(done: (() -> Unit)?) {
@@ -304,28 +325,63 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		}
 	}
 
-	private fun park(spot: ParkedCar) {
+	/** Whether the car on the map is this one of OsmAnd's "Parking position". */
+	fun isCarAt(lat: Double, lon: Double) = car?.let { Geo.distance(it.lat, it.lon, lat, lon) <= 20 } == true
+
+	fun parked(bike: Boolean) = if (bike) this.bike else car
+
+	private fun park(spot: ParkedCar) = keep(MeterRules.kept(parked(spot.bike), spot, System.currentTimeMillis()))
+
+	private fun keep(spot: ParkedCar) {
 		store.park(spot)
-		parking.car = spot
-		car = spot
+		show(spot.bike, spot)
+	}
+
+	/** The spot is in the database already. */
+	private fun show(bike: Boolean, spot: ParkedCar?) {
+		if (bike) this.bike = spot else {
+			car = spot
+			parking.car = spot
+			app.runInUIThread { link.sync() }
+		}
+		meters.plan(bike, spot)
+		listenForRestart()
 		app.osmandMap?.refreshMap()
 	}
 
-	fun parkHere(lat: Double, lon: Double, done: () -> Unit) = background {
-		val spot = ParkedCar(System.currentTimeMillis(), lat, lon, true)
-		park(spot)
+	fun parkHere(lat: Double, lon: Double, bike: Boolean, done: () -> Unit) = background {
+		park(ParkedCar(System.currentTimeMillis(), lat, lon, true, bike = bike))
 		// The drive that just ended must not save it a second time
-		parking.set(spot)
+		if (!bike) parking.set(car)
 		app.runInUIThread(done)
 	}
 
-	fun unpark(done: () -> Unit) = background {
-		store.unpark()
-		parking.set(null)
-		car = null
-		app.osmandMap?.refreshMap()
+	/** The car was saved in OsmAnd's "Parking position". */
+	fun adopt(spot: ParkedCar) = background {
+		keep(spot)
+		parking.set(spot)
+	}
+
+	fun unpark(bike: Boolean, done: () -> Unit) = background {
+		store.unpark(bike)
+		if (!bike) parking.set(null)
+		show(bike, null)
 		app.runInUIThread(done)
 	}
+
+	/** Sets when the paid time of [spot] ends, or 0 for no meter. */
+	fun setMeter(spot: ParkedCar, end: Long, done: () -> Unit) = background {
+		// Not when it was forgotten or saved elsewhere in the meantime
+		val now = parked(spot.bike)
+		if (now != null && now.time == spot.time) {
+			val changed = now.copy(meter = end)
+			store.setMeter(changed)
+			show(spot.bike, changed)
+		}
+		app.runInUIThread(done)
+	}
+
+	fun checkMeter(bike: Boolean) = background { parked(bike)?.let { meters.check(it) } }
 
 	// Showing
 

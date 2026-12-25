@@ -1,7 +1,11 @@
 package net.osmand.plus.backtrack
 
+import android.app.TimePickerDialog
 import android.content.Context
+import android.content.DialogInterface
+import android.text.format.DateFormat
 import android.text.format.DateUtils
+import androidx.core.app.NotificationManagerCompat
 import net.osmand.data.LatLon
 import net.osmand.data.PointDescription
 import net.osmand.plus.OsmAndLocationProvider
@@ -15,7 +19,9 @@ import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.settings.controllers.BatteryOptimizationController
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.OsmAndFormatter
+import net.osmand.plus.utils.UiUtilities
 import net.osmand.util.MapUtils
+import java.util.Calendar
 
 /** What the backtrack buttons do. Shared by the settings page and the menu. */
 object BacktrackActions {
@@ -74,7 +80,7 @@ object BacktrackActions {
 		BatteryOptimizationController.askShowDialog(activity, false) { helper.startIfNeeded() }
 	}
 
-	// Parked car
+	// Parked car and bike
 
 	/** When and how far, e.g. "Today 14:05 · 350 m away". */
 	fun describe(app: OsmandApplication, context: Context, car: ParkedCar): String {
@@ -84,26 +90,73 @@ object BacktrackActions {
 			context.getString(R.string.backtrack_away, OsmAndFormatter.getFormattedDistance(distance, app))
 	}
 
-	fun walkToCar(activity: MapActivity, car: ParkedCar) {
+	fun name(context: Context, spot: ParkedCar): String = context.getString(if (spot.bike) R.string.parked_bike else R.string.backtrack_car)
+
+	fun walkTo(activity: MapActivity, car: ParkedCar) {
 		val app = activity.app
 		val targets = app.targetPointsHelper
 		targets.clearAllIntermediatePoints(false)
 		targets.navigateToPoint(LatLon(car.lat, car.lon), false, -1,
-			PointDescription(PointDescription.POINT_TYPE_LOCATION, activity.getString(R.string.backtrack_car)))
+			PointDescription(PointDescription.POINT_TYPE_LOCATION, name(activity, car)))
 		activity.fragmentsHelper.dismissSettingsScreens()
 		activity.mapActions.enterRoutePlanningModeGivenGpx(null, ApplicationMode.PEDESTRIAN, null, null, false, true,
 			MapRouteInfoMenu.DEFAULT_MENU_STATE, null)
 		OsmAndLocationProvider.requestFineLocationPermissionIfNeeded(activity)
 	}
 
-	fun parkHere(activity: MapActivity, done: () -> Unit) {
+	fun parkHere(activity: MapActivity, bike: Boolean, done: () -> Unit) {
 		val app = activity.app
 		val here = app.locationProvider.lastKnownLocation
 		if (here == null || here.hasAccuracy() && here.accuracy > 150) return app.showToastMessage(R.string.backtrack_no_position)
-		BacktrackHelper.get(app).parkHere(here.latitude, here.longitude) {
-			app.showShortToastMessage(R.string.backtrack_parked_here)
+		BacktrackHelper.get(app).parkHere(here.latitude, here.longitude, bike) {
+			app.showShortToastMessage(if (bike) R.string.parked_bike_saved else R.string.backtrack_parked_here)
 			done()
 		}
+	}
+
+	/** Saves the bike at a place of the map and shows it there. */
+	@JvmStatic
+	fun parkBike(activity: MapActivity, lat: Double, lon: Double) {
+		val helper = BacktrackHelper.get(activity.app)
+		helper.parkHere(lat, lon, true) {
+			activity.app.showShortToastMessage(R.string.parked_bike_saved)
+			helper.bike?.let { showPage(activity, it) }
+		}
+	}
+
+	fun showPage(activity: MapActivity, spot: ParkedCar) {
+		if (!AndroidUtils.isActivityNotDestroyed(activity)) return
+		activity.contextMenu.show(LatLon(spot.lat, spot.lon),
+			PointDescription(PointDescription.POINT_TYPE_LOCATION, name(activity, spot)), spot)
+	}
+
+	// Parking meter
+
+	/** "Meter ends 14:30", with the day when that is another one. */
+	fun meterText(context: Context, spot: ParkedCar): String {
+		if (spot.meter == 0L) return context.getString(R.string.meter_set)
+		val clock = if (DateUtils.isToday(spot.meter)) DateUtils.formatDateTime(context, spot.meter, DateUtils.FORMAT_SHOW_TIME)
+			else moment(context, spot.meter)
+		return context.getString(if (spot.meter > System.currentTimeMillis()) R.string.meter_ends else R.string.meter_ended, clock)
+	}
+
+	/** Said where it matters, because Android asks only once. */
+	fun meterNote(context: Context, spot: ParkedCar): String? = if (spot.meter > System.currentTimeMillis() &&
+		!NotificationManagerCompat.from(context).areNotificationsEnabled()) context.getString(R.string.meter_silent) else null
+
+	fun chooseMeter(activity: MapActivity, night: Boolean, spot: ParkedCar, done: () -> Unit) {
+		val now = System.currentTimeMillis()
+		val shown = Calendar.getInstance().apply { timeInMillis = if (spot.meter > now) spot.meter else now + DateUtils.HOUR_IN_MILLIS }
+		val helper = BacktrackHelper.get(activity.app)
+		val dialog = TimePickerDialog(UiUtilities.getThemedContext(activity, night), { _, hour, minute ->
+			helper.setMeter(spot, MeterRules.next(System.currentTimeMillis(), hour, minute), done)
+			AndroidUtils.requestNotificationPermissionIfNeeded(activity)
+		}, shown.get(Calendar.HOUR_OF_DAY), shown.get(Calendar.MINUTE), DateFormat.is24HourFormat(activity))
+		dialog.setTitle(R.string.meter_until)
+		if (spot.meter > 0) dialog.setButton(DialogInterface.BUTTON_NEUTRAL, activity.getString(R.string.shared_string_remove)) { _, _ ->
+			helper.setMeter(spot, 0, done)
+		}
+		dialog.show()
 	}
 
 	// Showing on the map

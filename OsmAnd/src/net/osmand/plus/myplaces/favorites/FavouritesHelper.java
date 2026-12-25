@@ -30,6 +30,7 @@ import net.osmand.plus.myplaces.favorites.FavoriteDeletionsJournal.ReadResult;
 import net.osmand.plus.myplaces.favorites.add.AddFavoriteOptions;
 import net.osmand.plus.myplaces.favorites.add.AddFavoriteResult;
 import net.osmand.plus.myplaces.favorites.dialogs.FavoriteSortModesHelper;
+import net.osmand.plus.backtrack.BacktrackHelper;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.parking.ParkingPositionPlugin;
 import net.osmand.plus.track.helpers.GpxDisplayGroup;
@@ -567,6 +568,7 @@ public class FavouritesHelper {
 			point.setIconId(specialType.getIconId(app));
 			addFavourite(point);
 		}
+		BacktrackHelper.get(app).getLink().sync();
 	}
 
 	public void setSpecialPoint(@NonNull LatLon latLon, SpecialPointType specialType, @Nullable String address) {

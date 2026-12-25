@@ -6,6 +6,7 @@ import java.util.TimeZone
 /** Where the export reads from. Dots come in portions, so that a long history does not have to fit in memory. */
 interface BacktrackSource {
 	fun stays(): List<Stay>
+	/** Those of the bike too. */
 	fun cars(): List<ParkedCar>
 	fun dotCount(): Long
 	/** The next dots after this time, oldest first. Empty at the end. */
@@ -37,7 +38,10 @@ class BacktrackJson(private val out: Appendable, private val zone: TimeZone = Ti
 			out.append(if (index == 0) "\n" else ",\n")
 			out.append("{\"time\": \"").append(time(car.time)).append("\", \"lat\": ").append(degrees(car.lat))
 			out.append(", \"lon\": ").append(degrees(car.lon))
-			out.append(", \"saved_by\": \"").append(if (car.manual) "user" else "app").append("\"}")
+			out.append(", \"saved_by\": \"").append(if (car.manual) "user" else "app").append('"')
+			if (car.bike) out.append(", \"vehicle\": \"bike\"")
+			if (car.meter > 0) out.append(", \"meter_ends\": \"").append(time(car.meter)).append('"')
+			out.append('}')
 		}
 		out.append("\n],\n\"dots_by_day\": [")
 		val finished = dots(source, total, progress)
@@ -119,7 +123,8 @@ class BacktrackJson(private val out: Appendable, private val zone: TimeZone = Ti
 		const val DAY = 86_400L
 		const val ABOUT = "Location history of one person, recorded by their phone and exported by them. All times are in " +
 			"the time zone given in 'timezone', also for places in another one. 'stays' are places where they stayed for several minutes, with arrival, departure and the address or " +
-			"name if known. 'parking_spots' are where their car was left; the last one may be where it is now. " +
+			"name if known. 'parking_spots' are where their car was left, or their bike when 'vehicle' says so; the last one of each may be where it is " +
+			"now, and 'meter_ends' is when the paid parking time ended. " +
 			"'dots_by_day' are positions along the way as [time, latitude, longitude], one each time they had moved some " +
 			"distance. A gap in time with no stay means that they did not move or that nothing was recorded. Positions can " +
 			"be off by 10 to 100 metres."

@@ -11,11 +11,14 @@ import android.widget.TextView
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 import net.osmand.plus.R
+import net.osmand.plus.activities.MapActivity
 import net.osmand.plus.settings.fragments.BaseSettingsFragment
 import net.osmand.plus.settings.fragments.SettingsCards
+import net.osmand.plus.settings.fragments.SettingsScreenType
 import net.osmand.plus.utils.ColorUtilities
 import net.osmand.plus.utils.OsmAndFormatter
 import net.osmand.plus.utils.UiUtilities
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Calendar
@@ -34,7 +37,7 @@ class TimelineFragment : BaseSettingsFragment() {
 	private fun isOnMap() = helper.day?.from == start(day)
 
 	override fun onCreate(savedInstanceState: Bundle?) {
-		savedInstanceState?.getString(DAY)?.let { day = LocalDate.parse(it) }
+		(savedInstanceState ?: arguments)?.getString(DAY)?.let { day = LocalDate.parse(it) }
 		super.onCreate(savedInstanceState)
 	}
 
@@ -182,7 +185,15 @@ class TimelineFragment : BaseSettingsFragment() {
 		return true
 	}
 
-	private companion object {
-		const val DAY = "timeline_day"
+	companion object {
+		private const val DAY = "timeline_day"
+
+		/** Opens the day of this moment. */
+		fun show(activity: MapActivity, time: Long) {
+			val day = Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).toLocalDate()
+			// The same page may still be open below the map
+			activity.fragmentsHelper.dismissSettingsScreens()
+			showInstance(activity, SettingsScreenType.BACKTRACK_TIMELINE, null, Bundle().apply { putString(DAY, day.toString()) }, null)
+		}
 	}
 }
