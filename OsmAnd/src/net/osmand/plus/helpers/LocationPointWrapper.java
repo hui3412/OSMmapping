@@ -44,6 +44,10 @@ public class LocationPointWrapper {
 		this.announce = announce;
 	}
 
+	public int getRouteIndex() {
+		return routeIndex;
+	}
+
 	public float getDeviationDistance() {
 		return deviationDistance;
 	}

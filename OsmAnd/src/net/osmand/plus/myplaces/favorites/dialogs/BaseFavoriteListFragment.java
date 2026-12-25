@@ -39,6 +39,7 @@ import net.osmand.plus.myplaces.favorites.dialogs.FavoriteFoldersAdapter.Favorit
 import net.osmand.plus.myplaces.favorites.dialogs.FavoriteMenu.FavoriteActionListener;
 import net.osmand.plus.myplaces.favorites.dialogs.SortFavoriteViewHolder.SortFavoriteListener;
 import net.osmand.plus.myplaces.tracks.ItemsSelectionHelper;
+import net.osmand.plus.settings.enums.FavoriteListSortMode;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.InsetTarget;
@@ -145,6 +146,27 @@ public abstract class BaseFavoriteListFragment extends BaseFullScreenFragment
 		collection.replace(InsetTarget.createScrollable(R.id.recycler_view));
 		collection.removeType(Type.ROOT_INSET);
 		return collection;
+	}
+
+	/** The order of a folder and the switch above it. */
+	@NonNull
+	protected NearestFirst<FavoriteListSortMode> getOrder(@NonNull String sortId) {
+		return new NearestFirst<>(settings.FAVORITES_NEAREST.get(), app.getFavoriteSortModesHelper().requireSortMode(sortId),
+				FavoriteListSortMode.NEAREST, FavoriteListSortMode.getDefaultSortMode());
+	}
+
+	protected void saveOrder(@NonNull String sortId, @NonNull NearestFirst<FavoriteListSortMode> order) {
+		settings.FAVORITES_NEAREST.set(order.getOn());
+		FavoriteSortModesHelper helper = app.getFavoriteSortModesHelper();
+		if (helper.requireSortMode(sortId) != order.getUsual()) {
+			helper.setSortMode(sortId, order.getUsual());
+			helper.syncSettings();
+		}
+	}
+
+	@Override
+	public boolean hasNearestSwitch() {
+		return true;
 	}
 
 	protected abstract FavoriteAdapterListener getFavoriteFolderListener();
