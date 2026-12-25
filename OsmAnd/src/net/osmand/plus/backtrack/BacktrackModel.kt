@@ -14,8 +14,11 @@ data class Stay(val arrival: Long, val departure: Long, val lat: Double, val lon
 	val duration get() = departure - arrival
 }
 
-/** Where the car was left. */
-data class ParkedCar(val time: Long, val lat: Double, val lon: Double, val manual: Boolean)
+/** Where the car, or the bike, was left. [meter] is when the paid time ends, or 0. */
+data class ParkedCar(val time: Long, val lat: Double, val lon: Double, val manual: Boolean, val meter: Long = 0,
+	val bike: Boolean = false) {
+	fun isNear(other: ParkedCar, metres: Double) = Geo.distance(lat, lon, other.lat, other.lon) <= metres
+}
 
 /** One position from the phone. Speed is in m/s, or negative when the phone did not say. */
 class Fix(val time: Long, val lat: Double, val lon: Double, val accuracy: Float, val speed: Float = -1f) {

@@ -57,7 +57,8 @@ class BacktrackReader(private val into: Target) {
 			into.add(Stay(time(json, "arrival"), time(json, "departure"), lat, lon, false,
 				if (json.has("name")) json.getString("name") else null))
 		} else {
-			into.add(ParkedCar(time(json, "time"), lat, lon, json.getString("saved_by") == "user"))
+			into.add(ParkedCar(time(json, "time"), lat, lon, json.getString("saved_by") == "user",
+				if (json.has("meter_ends")) time(json, "meter_ends") else 0, json.optString("vehicle") == "bike"))
 		}
 	}
 

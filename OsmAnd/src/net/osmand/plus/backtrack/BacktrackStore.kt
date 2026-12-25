@@ -16,7 +16,7 @@ import net.osmand.util.MapUtils
  *
  * To draw years of dots quickly, "cells" keeps only the newest dot of each map tile at a few zoom levels.
  */
-class BacktrackStore(context: Context) : SQLiteOpenHelper(context, "backtrack.db", null, 2) {
+class BacktrackStore(context: Context) : SQLiteOpenHelper(context, "backtrack.db", null, 3) {
 
 	init {
 		// Lets the map read while a position is written
@@ -26,6 +26,7 @@ class BacktrackStore(context: Context) : SQLiteOpenHelper(context, "backtrack.db
 	override fun onCreate(db: SQLiteDatabase) {
 		db.execSQL("CREATE TABLE dots (time INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL)")
 		createVersion2(db)
+		createVersion3(db)
 	}
 
 	override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -36,6 +37,7 @@ class BacktrackStore(context: Context) : SQLiteOpenHelper(context, "backtrack.db
 				while (it.moveToNext()) addCells(insert, dot(it))
 			}
 		}
+		if (oldVersion < 3) createVersion3(db)
 	}
 
 	private fun createVersion2(db: SQLiteDatabase) {
@@ -47,6 +49,13 @@ class BacktrackStore(context: Context) : SQLiteOpenHelper(context, "backtrack.db
 		db.execSQL("CREATE TABLE cars (time INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL, " +
 			"manual INTEGER NOT NULL, gone INTEGER NOT NULL)")
 		db.execSQL("CREATE TABLE state (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
+	}
+
+	/** Only adds: nothing that is there already changes. */
+	private fun createVersion3(db: SQLiteDatabase) {
+		db.execSQL("ALTER TABLE cars ADD COLUMN meter INTEGER NOT NULL DEFAULT 0")
+		db.execSQL("CREATE TABLE bikes (time INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL, " +
+			"manual INTEGER NOT NULL, gone INTEGER NOT NULL, meter INTEGER NOT NULL DEFAULT 0)")
 	}
 
 	// Dots
@@ -124,6 +133,9 @@ class BacktrackStore(context: Context) : SQLiteOpenHelper(context, "backtrack.db
 
 	fun stays(from: Long, to: Long): List<Stay> = stays("WHERE arrival < ? AND departure >= ? ORDER BY arrival", to, from)
 
+	fun staysIn(left: Double, top: Double, right: Double, bottom: Double): List<Stay> =
+		stays("WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? ORDER BY arrival", bottom, top, left, right)
+
 	fun namelessStays(): List<Stay> = stays("WHERE name IS NULL ORDER BY arrival")
 
 	/** Adds a stay, or replaces the one with the same arrival but keeps its name. */
@@ -147,33 +159,42 @@ class BacktrackStore(context: Context) : SQLiteOpenHelper(context, "backtrack.db
 		for (stay in stays) db.update("stays", values, "arrival = ? AND name IS NULL", arrayOf("${stay.arrival}"))
 	}
 
-	// Parked cars
+	// Parked car and bike. Each has its own table, so that one never takes the place of the other.
 
-	private fun cars(where: String): List<ParkedCar> =
-		readableDatabase.rawQuery("SELECT time, lat, lon, manual FROM cars $where", null).use {
-			val cars = ArrayList<ParkedCar>()
-			while (it.moveToNext()) cars.add(ParkedCar(it.getLong(0), it.getDouble(1), it.getDouble(2), it.getInt(3) != 0))
-			cars
+	private fun table(bike: Boolean) = if (bike) "bikes" else "cars"
+
+	private fun parked(bike: Boolean, where: String): List<ParkedCar> =
+		readableDatabase.rawQuery("SELECT time, lat, lon, manual, meter FROM ${table(bike)} $where", null).use {
+			val spots = ArrayList<ParkedCar>()
+			while (it.moveToNext()) spots.add(ParkedCar(it.getLong(0), it.getDouble(1), it.getDouble(2), it.getInt(3) != 0,
+				it.getLong(4), bike))
+			spots
 		}
 
-	/** All of them, oldest first. */
-	fun cars(): List<ParkedCar> = cars("ORDER BY time")
+	/** All spots of the car and the bike, oldest first. */
+	fun allParked(): List<ParkedCar> = (parked(false, "") + parked(true, "")).sortedBy { it.time }
 
 	/** The one that is still there. */
-	fun car(): ParkedCar? = cars("WHERE gone = 0 ORDER BY time DESC LIMIT 1").firstOrNull()
+	fun parked(bike: Boolean): ParkedCar? = parked(bike, "WHERE gone = 0 ORDER BY time DESC LIMIT 1").firstOrNull()
 
-	fun park(car: ParkedCar) = change { db ->
-		db.execSQL("UPDATE cars SET gone = 1 WHERE gone = 0")
-		db.insertWithOnConflict("cars", null, ContentValues().apply {
-			put("time", car.time)
-			put("lat", car.lat)
-			put("lon", car.lon)
-			put("manual", if (car.manual) 1 else 0)
+	/** The newest one, also when it is gone. */
+	fun lastParked(bike: Boolean): ParkedCar? = parked(bike, "ORDER BY time DESC LIMIT 1").firstOrNull()
+
+	fun park(spot: ParkedCar) = change { db ->
+		db.execSQL("UPDATE ${table(spot.bike)} SET gone = 1 WHERE gone = 0")
+		db.insertWithOnConflict(table(spot.bike), null, ContentValues().apply {
+			put("time", spot.time)
+			put("lat", spot.lat)
+			put("lon", spot.lon)
+			put("manual", if (spot.manual) 1 else 0)
 			put("gone", 0)
+			put("meter", spot.meter)
 		}, SQLiteDatabase.CONFLICT_REPLACE)
 	}
 
-	fun unpark() = change { it.execSQL("UPDATE cars SET gone = 1 WHERE gone = 0") }
+	fun unpark(bike: Boolean) = change { it.execSQL("UPDATE ${table(bike)} SET gone = 1 WHERE gone = 0") }
+
+	fun setMeter(spot: ParkedCar) = change { it.execSQL("UPDATE ${table(spot.bike)} SET meter = ${spot.meter} WHERE time = ${spot.time}") }
 
 	// What the detectors know so far, so that they go on after Android ended the app
 
@@ -200,8 +221,10 @@ class BacktrackStore(context: Context) : SQLiteOpenHelper(context, "backtrack.db
 			val stays = db.compileStatement("INSERT INTO stays (arrival, departure, lat, lon, open, name) " +
 				"SELECT ?1, ?2, ?3, ?4, 0, ?5 " + missing("stays", "arrival"))
 			// Where the car is now is not known from an old file
-			val cars = db.compileStatement("INSERT INTO cars (time, lat, lon, manual, gone) SELECT ?1, ?2, ?3, ?4, 1 " +
-				missing("cars", "time"))
+			fun parked(table: String) = db.compileStatement("INSERT INTO $table (time, lat, lon, manual, gone, meter) " +
+				"SELECT ?1, ?2, ?3, ?4, 1, ?5 " + missing(table, "time"))
+			val cars = parked("cars")
+			val bikes = parked("bikes")
 			read(object : BacktrackReader.Target {
 				override fun add(dot: BacktrackDot) {
 					dots.bindLong(1, dot.time)
@@ -222,11 +245,13 @@ class BacktrackStore(context: Context) : SQLiteOpenHelper(context, "backtrack.db
 				}
 
 				override fun add(car: ParkedCar) {
-					cars.bindLong(1, car.time)
-					cars.bindDouble(2, car.lat)
-					cars.bindDouble(3, car.lon)
-					cars.bindLong(4, if (car.manual) 1 else 0)
-					added += cars.executeUpdateDelete()
+					val insert = if (car.bike) bikes else cars
+					insert.bindLong(1, car.time)
+					insert.bindDouble(2, car.lat)
+					insert.bindDouble(3, car.lon)
+					insert.bindLong(4, if (car.manual) 1 else 0)
+					insert.bindLong(5, car.meter)
+					added += insert.executeUpdateDelete()
 				}
 			})
 		}
@@ -240,12 +265,12 @@ class BacktrackStore(context: Context) : SQLiteOpenHelper(context, "backtrack.db
 		db.delete("dots", "time < ?", limit)
 		db.delete("cells", "time < ?", limit)
 		db.delete("stays", "departure < ?", limit)
-		// The car may have been parked for a long time
-		db.delete("cars", "time < ? AND gone = 1", limit)
+		// The car or bike may have been parked for a long time
+		for (table in listOf("cars", "bikes")) db.delete(table, "time < ? AND gone = 1", limit)
 	}
 
 	fun clear() {
-		change { db -> for (table in listOf("dots", "cells", "stays", "cars", "state")) db.delete(table, null, null) }
+		change { db -> for (table in listOf("dots", "cells", "stays", "cars", "bikes", "state")) db.delete(table, null, null) }
 		// Gives the space back, so that nothing stays behind in the file
 		try {
 			writableDatabase.execSQL("VACUUM")
