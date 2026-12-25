@@ -463,7 +463,7 @@ public class MapHudLayout extends FrameLayout {
 		} else if (id == R.id.map_search_panel) {
 			position.setMoveDescendantsVertical();
 			position.setPositionVertical(POS_BOTTOM);
-			position.setPositionHorizontal(POS_FULL_WIDTH);
+			position.setPositionHorizontal(portrait ? POS_FULL_WIDTH : POS_LEFT);
 			position.setNonMoveable();
 		} else if (id == R.id.widget_top_bar) {
 			position.setMoveDescendantsVertical();

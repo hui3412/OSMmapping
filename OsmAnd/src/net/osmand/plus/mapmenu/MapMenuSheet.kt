@@ -79,8 +79,9 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			view.setPadding(0, 0, 0, insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom)
 			insets
 		}
+		savedInstanceState?.getString(PAGE)?.let { page = Page.valueOf(it) }
 		render(scroll)
-		backToMain = object : OnBackPressedCallback(false) {
+		backToMain = object : OnBackPressedCallback(page != Page.MAIN) {
 			override fun handleOnBackPressed() = openPage(Page.MAIN, scroll)
 		}
 		dialog.setContentView(scroll)
@@ -92,6 +93,11 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			}
 		}
 		return dialog
+	}
+
+	override fun onSaveInstanceState(outState: Bundle) {
+		outState.putString(PAGE, page.name)
+		super.onSaveInstanceState(outState)
 	}
 
 	override fun onStart() {
@@ -490,6 +496,7 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 
 	companion object {
 		const val TAG = "MapMenuSheet"
+		private const val PAGE = "page"
 
 		private val NO_ADAPTER = object : OnDataChangeUiAdapter {
 			override fun onDataSetChanged() = Unit

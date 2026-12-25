@@ -43,6 +43,8 @@ How the map itself is drawn has been left alone so far.
 - **Map screen:** `mapmenu/MapSearchPanel.kt` is the bottom card (search, directions, menu). It is placed by
   `views/controls/MapHudLayout.java`, and `views/layers/MapControlsLayer.java` decides when it shows. It hides during
   navigation and route planning, when OsmAnd's separate buttons return. Layers, location and compass are top right.
+  `map_hud_layout.xml` exists three times (`layout`, `layout-land`, `layout-sw600dp`): a view the code looks up must be
+  in all of them, or the app crashes when the phone is turned.
 - **Menu:** `mapmenu/MapMenuSheet.kt` replaces the side drawer. `MapActivity.openDrawer()` opens it (also by swiping in
   from the screen edge). Rows come from `MapActivityActions.createNormalOptionsMenu()`, so hidden and reordered items
   still work. *Library* groups favorites, markers, tracks, notes and edits. *Extras* holds everything added by plugins.

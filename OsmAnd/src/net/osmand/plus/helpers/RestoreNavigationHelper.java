@@ -16,10 +16,12 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.measurementtool.GpxApproximationParams;
 import net.osmand.plus.routing.GPXRouteParams.GPXRouteParamsBuilder;
 import net.osmand.plus.routing.RoutingHelper;
+import net.osmand.plus.routing.TransportRoutingHelper;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.shared.gpx.GpxFile;
+import net.osmand.util.Algorithms;
 
 import org.apache.commons.logging.Log;
 
@@ -48,12 +50,20 @@ public class RestoreNavigationHelper {
 	public void checkRestoreRoutingMode() {
 		// This situation could be when navigation suddenly crashed and after restarting
 		// it tries to continue the last route
-		if (settings.FOLLOW_THE_ROUTE.get() && !routingHelper.isRouteCalculated() && !routingHelper.isRouteBeingCalculated()) {
+		if (settings.FOLLOW_THE_ROUTE.get() && !routingHelper.isRouteCalculated() && !routingHelper.isRouteBeingCalculated()
+				&& !hasTransitTrip()) {
 			LOG.info("Try to restore route - proceed");
 			restoreRoutingMode();
 		} else {
 			LOG.info("Try to restore route - nothing to restore");
 		}
+	}
+
+	/** A transit trip never counts as a calculated route. It is still there after the screen was turned. */
+	private boolean hasTransitTrip() {
+		TransportRoutingHelper transit = app.getTransportRoutingHelper();
+		return routingHelper.isPublicTransportMode()
+				&& (transit.isRouteBeingCalculated() || !Algorithms.isEmpty(transit.getRoutes()));
 	}
 
 	public void restoreRoutingMode() {
