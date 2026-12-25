@@ -41,6 +41,7 @@ class GetOffService : Service(), LocationListener {
 	private var rules: GetOffRules? = null
 	private var interval = 0L
 	private var shown = ""
+	private var savedAt = 0L
 
 	private val tick = object : Runnable {
 		override fun run() {
@@ -48,13 +49,20 @@ class GetOffService : Service(), LocationListener {
 			handler.postDelayed(this, TICK)
 			current.onTime(System.currentTimeMillis() / 1000)?.let { alert(it) }
 			after(current)
+			if (!current.finished && SystemClock.elapsedRealtime() - savedAt >= SAVE_EVERY) save()
 		}
+	}
+
+	private fun save() {
+		savedAt = SystemClock.elapsedRealtime()
+		GetOffReminder.save(app)
 	}
 
 	override fun onBind(intent: Intent?): IBinder? = null
 
 	override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-		val current = if (intent?.action == ACTION_STOP) null else GetOffReminder.rules
+		// Without an intent Android has started it again after ending the app
+		val current = if (intent == null) GetOffReminder.restore(app) else if (intent.action == ACTION_STOP) null else GetOffReminder.rules
 		try {
 			// Always go to the foreground first: Android ends an app that starts this service and doesn't
 			val notification = ongoing(current)
@@ -65,6 +73,7 @@ class GetOffService : Service(), LocationListener {
 			}
 		} catch (e: Exception) {
 			log.error("Get-off reminder cannot run in the background", e)
+			if (current != null) popUp(getString(R.string.get_off_reminder), getString(R.string.get_off_stopped))
 			stopSelf()
 			return START_NOT_STICKY
 		}
@@ -76,7 +85,7 @@ class GetOffService : Service(), LocationListener {
 		stayAwake()
 		handler.removeCallbacks(tick)
 		handler.post(tick)
-		return START_NOT_STICKY
+		return START_STICKY
 	}
 
 	/** Without this the timetable part would sleep with the phone, exactly when there are no positions to wake it. */
@@ -175,9 +184,19 @@ class GetOffService : Service(), LocationListener {
 	}
 
 	private fun alert(alert: GetOffRules.Alert) {
+		// Not a second time when the app is ended now
+		save()
 		val times = if (alert.stopsAhead > 0) 1 else 3
 		vibrate(times)
 		if (app.settings.GET_OFF_SOUND.get()) beep(times)
+		val goal = title(alert.stop, alert.change)
+		val soon = getString(if (app.settings.GET_OFF_EARLY.get() == "stops_1") R.string.get_off_next else R.string.get_off_soon)
+		if (alert.stopsAhead == 0) popUp(goal, soon)
+		else popUp(resources.getQuantityString(R.plurals.get_off_in_stops, alert.stopsAhead, alert.stopsAhead), goal)
+	}
+
+	/** On top of the screen, also when it is locked. */
+	private fun popUp(title: String, text: String) {
 		if (Build.VERSION.SDK_INT >= 26) {
 			// Vibration and beeps are made here, so that one and three can be told apart
 			notifications.createNotificationChannel(NotificationChannel(ALERTS, getString(R.string.get_off_reminder),
@@ -187,13 +206,10 @@ class GetOffService : Service(), LocationListener {
 				setSound(null, null)
 			})
 		}
-		val goal = title(alert.stop, alert.change)
-		val soon = getString(if (app.settings.GET_OFF_EARLY.get() == "stops_1") R.string.get_off_next else R.string.get_off_soon)
 		val builder = NotificationCompat.Builder(this, ALERTS)
 			.setSmallIcon(R.drawable.ic_action_bus_dark)
-			.setContentTitle(if (alert.stopsAhead == 0) goal else resources.getQuantityString(R.plurals.get_off_in_stops,
-				alert.stopsAhead, alert.stopsAhead))
-			.setContentText(if (alert.stopsAhead == 0) soon else goal)
+			.setContentTitle(title)
+			.setContentText(text)
 			.setContentIntent(openMap())
 			.setPriority(NotificationCompat.PRIORITY_MAX)
 			.setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -239,6 +255,7 @@ class GetOffService : Service(), LocationListener {
 		private const val ALERT_ID = 14
 		private const val ACTION_STOP = "stop_get_off"
 		private const val TICK = 5000L
+		private const val SAVE_EVERY = 60_000L
 		private const val MAX_TIME = 8 * 3600_000L
 
 		private const val ALERTS = "get_off_alerts"

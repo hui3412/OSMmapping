@@ -1,6 +1,7 @@
 import net.osmand.plus.stm.GetOffRules;
 import net.osmand.plus.stm.GetOffRules.*;
 
+import java.io.*;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -58,7 +59,14 @@ public class GetOffRulesTest {
 		return new GetOffRules(List.of(legs), new Early(unit, amount), T0, null);
 	}
 
-	public static void main(String[] args) {
+	/** As when Android ends the app and starts the service again. */
+	static GetOffRules again(GetOffRules rules) throws Exception {
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		new ObjectOutputStream(out).writeObject(rules);
+		return (GetOffRules) new ObjectInputStream(new ByteArrayInputStream(out.toByteArray())).readObject();
+	}
+
+	public static void main(String[] args) throws Exception {
 		// Bus, 5 stops 500 m apart, 10 m/s, departs at T0+300
 		double[] bus = {0, 500, 1000, 1500, 2000};
 		long[] busTimes = {T0 + 300, T0 + 350, T0 + 400, T0 + 450, T0 + 500};
@@ -172,6 +180,68 @@ public class GetOffRulesTest {
 			if (r.onFix(new Fix(path.get(i), 10f, 10f, T0 + i * 3, true)) != null) step = i;
 		}
 		check("bending line", step > 70 && step < 95, step);
+
+		// Ten minutes in traffic, then the positions stop: it still has 80 s to go
+		r = rules(Unit.STOPS, 1, leg(false, busTimes, 60, 600, bus));
+		ride(r, 0, 700, 10, T0 + 300);
+		for (t = T0 + 375; t <= T0 + 975; t += 5) r.onFix(fix(702, t, 0));
+		t = wait(r, T0 + 980, T0 + 1500);
+		check("traffic, then no positions", t >= T0 + 1035 && t <= T0 + 1065, t - T0);
+
+		// The line comes back along the same street. Two minutes at a stop do not move the bus to the way back.
+		List<Point> loop = new ArrayList<>();
+		for (int i = 0; i <= 150; i++) loop.add(at(i * 20));
+		for (int i = 149; i >= 25; i--) loop.add(new Point(LAT + i * 20 / 111200.0, LON + 0.0001));
+		r = rules(Unit.STOPS, 1, new Leg(List.of(new Stop("A", at(0)), new Stop("B", at(1500)), new Stop("C", at(3000)),
+				new Stop("D", new Point(LAT + 500 / 111200.0, LON + 0.0001))), null, 600, false, 0, 0, loop));
+		m = ride(r, 0, 600, 10, T0);
+		got = -1;
+		for (t = T0 + 65; t < T0 + 200; t += 5) if (r.onFix(new Fix(new Point(LAT + 600 / 111200.0, LON + 0.0001), 10f, 0f, t, true)) != null) got = t;
+		check("waits where the line passes twice", m == -1 && got == -1, got);
+
+		// An earlier métro than planned: up on the street before the reminder, then home
+		r = rules(Unit.STOPS, 1, leg(true, metroTimes, 120, 240, metro));
+		for (t = T0; t <= T0 + 60; t += 5) r.onFix(fix(-100 + (t - T0) * 1.3, t, 1.3));
+		got = -1;
+		for (t = T0 + 65; t < T0 + 465; t += 5) if (r.onTime(t) != null) got = t;
+		for (; t < T0 + 600; t += 8) if (r.onFix(fix(3650 + (t - T0 - 465), t, 1.3)) != null) got = t;
+		check("earlier métro: ends without a word", got == -1 && r.getFinished(), got);
+
+		// The same, and then a bus
+		long[] afterMetro = {T0 + 900, T0 + 950, T0 + 1000, T0 + 1050};
+		r = rules(Unit.STOPS, 1, leg(true, metroTimes, 120, 240, metro), leg(false, afterMetro, 60, 900, 3700, 4200, 4700, 5200));
+		for (t = T0; t <= T0 + 60; t += 5) r.onFix(fix(-100 + (t - T0) * 1.3, t, 1.3));
+		for (t = T0 + 65; t < T0 + 465; t += 5) r.onTime(t);
+		for (; t < T0 + 600; t += 8) r.onFix(fix(3690, t, 0.5));
+		check("earlier métro: the bus is next", !r.getFinished() && r.getStopName().equals("S5200"), r.getStopName());
+		m = ride(r, 3700, 5200, 10, T0 + 600);
+		check("earlier métro: alert on the bus", m >= 4700 && m <= 4800, m);
+
+		// Walked past the first bus and took the second one
+		r = rules(Unit.STOPS, 1, new Leg(List.of(new Stop("X", at(-2000)), new Stop("Y", at(-600))),
+				new long[]{T0 + 300, T0 + 500}, 200, false, 60, 600, Collections.emptyList()),
+			leg(false, later, 60, 600, 0, 900, 1800));
+		m = ride(r, 0, 1800, 10, T0 + 400);
+		check("first bus left out: alert on the second", m >= 900 && m <= 1000 && !r.getChanges(), m);
+
+		// Positions come back when only two stops are left
+		r = new GetOffRules(List.of(leg(false, busTimes, 60, 600, bus)), new Early(Unit.STOPS, 1), T0, new Early(Unit.STOPS, 3));
+		ride(r, 0, 300, 10, T0 + 300);
+		Alert two = r.onFix(fix(1100, T0 + 380, 10));
+		check("says how many stops are left", two != null && two.getStopsAhead() == 2, two == null ? null : two.getStopsAhead());
+
+		// The number of stops goes down in a tunnel
+		r = rules(Unit.STOPS, 1, leg(false, busTimes, 60, 600, bus));
+		ride(r, 0, 300, 10, T0 + 300);
+		r.onTime(T0 + 420);
+		check("stops left without positions", Integer.valueOf(2).equals(r.getStopsLeft()), r.getStopsLeft());
+
+		// Ended by Android between the two warnings
+		r = new GetOffRules(List.of(leg(false, busTimes, 60, 600, bus)), new Early(Unit.STOPS, 1), T0, new Early(Unit.STOPS, 3));
+		m = ride(r, 0, 2000, 10, T0 + 300);
+		r = again(r);
+		double n = ride(r, m + 50, 2000, 10, T0 + 300 + (long) (m + 50) / 10);
+		check("goes on after a restart", m == 550 && n >= 1500 && n <= 1600, m + ", " + n);
 
 		if (failed > 0) throw new AssertionError(failed + " failed");
 		System.out.println("All passed");

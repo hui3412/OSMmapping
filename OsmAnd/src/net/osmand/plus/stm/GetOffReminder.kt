@@ -20,6 +20,9 @@ import net.osmand.plus.utils.ColorUtilities
 import net.osmand.plus.utils.OsmAndFormatter
 import net.osmand.plus.utils.UiUtilities
 import net.osmand.router.TransportRouteResult
+import java.io.File
+import java.io.ObjectInputStream
+import java.io.ObjectOutputStream
 import java.time.LocalTime
 import java.time.ZoneId
 
@@ -86,6 +89,7 @@ object GetOffReminder {
 		}
 		if (problem != 0) {
 			if (!navigation) app.showShortToastMessage(problem)
+			else if (problem == R.string.get_off_too_early) app.showToastMessage(R.string.get_off_not_yet)
 			return
 		}
 		AndroidUtils.requestNotificationPermissionIfNeeded(activity)
@@ -102,6 +106,7 @@ object GetOffReminder {
 			route = null
 			if (!navigation) app.showShortToastMessage(R.string.get_off_failed)
 		}
+		save(app)
 		changed(app)
 	}
 
@@ -115,7 +120,37 @@ object GetOffReminder {
 		rules = null
 		route = null
 		withNavigation = false
+		file(app).delete()
 		changed(app)
+	}
+
+	// Android can end the app in the middle of a trip, and starts only the service again
+
+	private fun file(app: OsmandApplication) = File(app.noBackupFilesDir, "get_off_trip")
+
+	internal fun save(app: OsmandApplication) {
+		val current = rules ?: return
+		try {
+			val fresh = File(app.noBackupFilesDir, "get_off_trip.new")
+			ObjectOutputStream(fresh.outputStream().buffered()).use { it.writeObject(current) }
+			fresh.renameTo(file(app))
+		} catch (e: Exception) {
+			log.error("Get-off reminder cannot be saved", e)
+		}
+	}
+
+	/** The trip that was being followed when the app was ended, or null. */
+	internal fun restore(app: OsmandApplication): GetOffRules? {
+		rules?.let { return it }
+		if (!file(app).exists()) return null
+		try {
+			rules = ObjectInputStream(file(app).inputStream().buffered()).use { it.readObject() } as GetOffRules
+			changed(app)
+		} catch (e: Exception) {
+			// From another version of the app
+			log.error("Get-off reminder cannot go on", e)
+		}
+		return rules
 	}
 
 	private fun changed(app: OsmandApplication) = app.runInUIThread { listeners.toList().forEach { it.run() } }

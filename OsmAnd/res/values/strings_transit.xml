@@ -29,6 +29,8 @@
 	<string name="get_off_soon">Coming up</string>
 	<string name="get_off_will_vibrate">Your phone vibrates before the stop</string>
 	<string name="get_off_too_early">Turn this on closer to the time you leave</string>
+	<string name="get_off_not_yet">Too early for the get-off reminder. Turn it on closer to the time you leave.</string>
+	<string name="get_off_stopped">It stopped. Open your trip to turn it on again.</string>
 	<string name="get_off_over">This trip is over</string>
 	<string name="get_off_failed">The reminder could not start</string>
 	<string name="get_off_minutes">%1$d min before</string>
