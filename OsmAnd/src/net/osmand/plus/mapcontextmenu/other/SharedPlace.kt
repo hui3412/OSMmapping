@@ -30,7 +30,7 @@ sealed class SharedPlace {
 			var short: ShortLink? = null
 			var search: Search? = null
 			for (match in LINK.findAll(text)) {
-				when (val place = readLink(match.value) ?: readLink(match.value.trimEnd('.', ',', ';', ')', '>', '"', '\'')) ?: continue) {
+				when (val place = readLink(withoutPunctuation(match.value)) ?: continue) {
 					is Point -> return Point(place.lat, place.lon, place.zoom, place.name ?: name)
 					is ShortLink -> if (short == null) short = ShortLink(place.url, name, place.canFollow)
 					is Search -> if (search == null) search = place
@@ -60,6 +60,17 @@ sealed class SharedPlace {
 				if (lat.toDouble() != 0.0 || lon.toDouble() != 0.0) return Point(lat.toDouble(), lon.toDouble(), place.zoom, clean(query))
 			}
 			return Search(query)
+		}
+
+		/** The end of a sentence is not part of the link. A bracket is, when it was opened in it: "geo:0,0?q=45.5,-73.5(Name)". */
+		private fun withoutPunctuation(link: String): String {
+			var end = link.length
+			while (end > 0) {
+				val last = link[end - 1]
+				val part = link.substring(0, end)
+				if (last in ".,;:!?>\"'" || last == ')' && part.count { it == ')' } > part.count { it == '(' }) end-- else break
+			}
+			return link.substring(0, end)
 		}
 
 		private fun googleName(link: String) = GOOGLE_NAME.find(link)?.let {

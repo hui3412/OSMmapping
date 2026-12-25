@@ -13,11 +13,11 @@ private const val T0 = 1_772_380_800_000L // 2026-03-01T16:00:00Z
 private const val MIN = 60_000L
 private const val NEEDED = 10 * MIN
 
-private var failures = 0
+private val failures = ArrayList<String>()
 
 private fun check(name: String, ok: Boolean, detail: Any? = "") {
 	println((if (ok) "ok    " else "FAIL  ") + name + if (ok) "" else ": $detail")
-	if (!ok) failures++
+	if (!ok) failures.add("$name: $detail")
 }
 
 /** Moves on a flat map in metres and makes a position every [step]. */
@@ -360,6 +360,6 @@ fun main() {
 	visits()
 	timeline()
 	export()
-	if (failures > 0) throw AssertionError("$failures failed")
+	if (failures.isNotEmpty()) throw AssertionError("Failed: " + failures.joinToString("; "))
 	println("All passed")
 }

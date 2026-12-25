@@ -50,6 +50,9 @@ fun main() {
 	// Texts around the link
 	point("Chez Paul\n12 rue Rachel\nhttps://maps.google.com/?q=45.5017,-73.5673", 45.5017, -73.5673, "Chez Paul")
 	point("(https://maps.google.com/?q=45.5017,-73.5673).", 45.5017, -73.5673)
+	point("Here: geo:0,0?q=45.5017,-73.5673(Chez+Paul).", 45.5017, -73.5673, "Chez Paul")
+	point("(geo:0,0?q=45.5017,-73.5673(Chez+Paul))", 45.5017, -73.5673, "Chez Paul")
+	short("(https://maps.app.goo.gl/AbCdEf123).", null, true)
 	search("12 rue Rachel, Montréal", "12 rue Rachel, Montréal")
 	// Short links
 	short("Chez Paul\nhttps://maps.app.goo.gl/AbCdEf123", "Chez Paul", true)
