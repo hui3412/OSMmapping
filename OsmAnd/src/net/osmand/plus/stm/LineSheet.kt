@@ -38,6 +38,9 @@ import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
 import net.osmand.plus.mapmenu.MapSheetDialog
+import net.osmand.plus.routepreparationmenu.ChooseRouteFragment
+import net.osmand.plus.routepreparationmenu.MapRouteInfoMenuFragment
+import net.osmand.plus.search.dialogs.QuickSearchDialogFragment
 import net.osmand.plus.settings.enums.ThemeUsageContext
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.ColorUtilities
@@ -168,6 +171,8 @@ class LineSheet : BottomSheetDialogFragment() {
 		app.mapViewTrackingUtilities.isMapLinkedToLocation = false
 		// What this was opened from would cover the map. It comes back afterwards.
 		for (tag in BELOW) below(tag)?.dialog?.hide()
+		if (requireArguments().getBoolean(SEARCH)) search()?.takeIf { !it.isSearchHidden }?.hide()
+		for (tag in SCREENS) map.supportFragmentManager.findFragmentByTag(tag)?.view?.visibility = View.INVISIBLE
 		map.contextMenu.setBaseFragmentVisibility(false)
 		model.changed = { update() }
 		update()
@@ -190,6 +195,8 @@ class LineSheet : BottomSheetDialogFragment() {
 	private fun goBack(map: MapActivity) {
 		if (map.isFinishing || map.isDestroyed) return
 		for (tag in BELOW) below(tag)?.dialog?.show()
+		showScreens(map)
+		if (requireArguments().getBoolean(SEARCH)) search()?.show()
 		val before = model.before ?: return
 		val page = map.contextMenu.isVisible
 		if (page || !model.moved) {
@@ -201,6 +208,12 @@ class LineSheet : BottomSheetDialogFragment() {
 	}
 
 	private fun below(tag: String) = map?.supportFragmentManager?.findFragmentByTag(tag) as? DialogFragment
+
+	private fun search() = below(QuickSearchDialogFragment.TAG) as? QuickSearchDialogFragment
+
+	private fun showScreens(map: MapActivity) {
+		for (tag in SCREENS) map.supportFragmentManager.findFragmentByTag(tag)?.view?.visibility = View.VISIBLE
+	}
 
 	private fun layer() = map?.mapView?.getLayerByClass(LineLayer::class.java)
 
@@ -316,6 +329,9 @@ class LineSheet : BottomSheetDialogFragment() {
 		val app = app
 		leaving = true
 		for (tag in BELOW) below(tag)?.dismissAllowingStateLoss()
+		if (requireArguments().getBoolean(SEARCH)) search()?.closeSearch()
+		showScreens(map)
+		(map.supportFragmentManager.findFragmentByTag(ChooseRouteFragment.TAG) as? ChooseRouteFragment)?.dismiss(true)
 		dismissAllowingStateLoss()
 		map.contextMenu.close()
 		app.targetPointsHelper.navigateToPoint(LatLon(stop.point.lat, stop.point.lon), true, -1,
@@ -596,6 +612,8 @@ class LineSheet : BottomSheetDialogFragment() {
 		/** About 250 m. */
 		private const val AROUND_LAT = 0.0022
 		private const val AROUND_LON = 0.0032
+		/** The route and its steps. */
+		private val SCREENS = listOf(MapRouteInfoMenuFragment.TAG, ChooseRouteFragment.TAG)
 		private val BELOW = listOf(NearbySheet.TAG, StopTimesSheet.TAG)
 
 		// Kept in the arguments, which come back after the phone was turned or the app was closed by Android
@@ -605,6 +623,7 @@ class LineSheet : BottomSheetDialogFragment() {
 		private const val TIME = "time"
 		private const val OPENED = "opened"
 		private const val EARLIER = "earlier"
+		private const val SEARCH = "search"
 
 		private fun Bundle.fill(day: LocalDate, key: String, stop: Int, time: Int) {
 			putLong(DAY, day.toEpochDay())
@@ -614,7 +633,7 @@ class LineSheet : BottomSheetDialogFragment() {
 		}
 
 		/** [day] is the one of the timetable that [departure] comes from. */
-		internal fun show(activity: MapActivity, day: LocalDate, line: StmBoard.Line, departure: StmBoard.Departure) {
+		internal fun show(activity: MapActivity, day: LocalDate, line: StmBoard.Line, departure: StmBoard.Departure, fromSearch: Boolean = false) {
 			val manager = activity.supportFragmentManager
 			if (manager.isStateSaved) return
 			val shown = manager.findFragmentByTag(TAG) as? LineSheet
@@ -629,6 +648,11 @@ class LineSheet : BottomSheetDialogFragment() {
 			}
 			LineSheet().apply {
 				arguments = Bundle().apply { fill(day, line.key, departure.stop, departure.time) }
+				// Then the whole line is what counts
+				if (fromSearch) requireArguments().run {
+					putBoolean(SEARCH, true)
+					putBoolean(EARLIER, true)
+				}
 			}.showNow(manager, TAG)
 		}
 	}

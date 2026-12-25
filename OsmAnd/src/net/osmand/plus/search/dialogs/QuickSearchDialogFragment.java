@@ -566,6 +566,9 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 					runSearchFirstTime = false;
 					runSearch();
 				}
+				if (mainSearchFragment != null) {
+					mainSearchFragment.showLines();
+				}
 			}
 		});
 

@@ -61,7 +61,6 @@
 	<string name="avoid_all_subway">Avoid the whole métro</string>
 	<string name="avoid_all_rem">Avoid the REM</string>
 	<string name="avoid_all_train">Avoid all trains</string>
-	<string name="avoid_options">Avoid this line</string>
 	<string name="avoid_nothing_left">No trip without what you avoid</string>
 	<string name="avoid_clear">Use everything again</string>
 

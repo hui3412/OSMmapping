@@ -1,6 +1,8 @@
 # What is shown under Settings > About > What's new. Newest version first: the version number on its own line,
 # then one short line for each change. Lines that start with # are not shown.
 5671
+Search a bus, métro, REM or train line by its number to see its whole route
+In a trip, the menu of a bus also has View bus route
 Public transport trips are planned in a new way: time, changes and walking count together
 No more riding back and forth, pointless buses, or many ways to the same bus
 A choice with one more bus when it saves you a long walk

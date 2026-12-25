@@ -5,6 +5,8 @@ import android.os.Bundle;
 
 import androidx.annotation.NonNull;
 
+import net.osmand.plus.stm.LineSearchRows;
+
 public class QuickSearchMainListFragment extends QuickSearchListFragment {
 
 	private final DataSetObserver listObserver = new DataSetObserver() {
@@ -14,6 +16,7 @@ public class QuickSearchMainListFragment extends QuickSearchListFragment {
 		}
 	};
 	private QuickSearchListAdapter observedAdapter;
+	private LineSearchRows lineRows;
 
 	@Override
 	@NonNull
@@ -26,6 +29,23 @@ public class QuickSearchMainListFragment extends QuickSearchListFragment {
 		super.onActivityCreated(savedInstanceState);
 		observedAdapter = getListAdapter();
 		observedAdapter.registerDataSetObserver(listObserver);
+		lineRows = new LineSearchRows(requireContext(), nightMode);
+		getListView().addHeaderView(lineRows, null, false);
+		// the text may be there before the list, as after turning the phone
+		getListView().post(() -> {
+			if (isAdded() && getView() != null) {
+				showLines();
+			}
+		});
+	}
+
+	/** Bus, metro and train lines that fit the typed text. */
+	void showLines() {
+		if (lineRows != null) {
+			QuickSearchDialogFragment dialog = getDialogFragment();
+			boolean lines = !dialog.getSearchType().isTargetPoint() && !dialog.isAddressSearch();
+			lineRows.show(getMapActivity(), lines ? dialog.getText() : "");
+		}
 	}
 
 	@Override
@@ -35,6 +55,7 @@ public class QuickSearchMainListFragment extends QuickSearchListFragment {
 		if (observedAdapter != null) {
 			observedAdapter.unregisterDataSetObserver(listObserver);
 			observedAdapter = null;
+			lineRows = null;
 		}
 		super.onDestroyView();
 	}

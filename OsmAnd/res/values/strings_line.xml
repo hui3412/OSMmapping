@@ -6,6 +6,10 @@
 	<string name="line_next_run">Next, %1$s</string>
 	<string name="line_drop_off_only">Drop-off only</string>
 	<string name="line_boarding_only">Boarding only</string>
+	<string name="line_options">View or avoid this line</string>
+	<string name="line_view_bus">View bus route</string>
+	<string name="line_view_subway">View métro line</string>
+	<string name="line_view">View train line</string>
 	<string name="line_gone">These times have changed. Open the stop again.</string>
 	<plurals name="line_earlier_stops">
 		<item quantity="one">%1$d earlier stop</item>

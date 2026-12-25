@@ -58,6 +58,8 @@ class ScheduledLeg(val board: Int, val arrival: Int, val waiting: Int, val nextD
 	/** The next departure after a stop. It is not in [nextDeparture], so that nobody expects the user to leave a stop early. */
 	internal var following: Pair<Int, Boolean>? = nextDeparture
 	internal var lastRide: LastRide? = null
+	/** Opens the page of the whole line at this departure. */
+	internal var openLine: ((MapActivity) -> Unit)? = null
 	/** "Last 24 tonight", when the trip depends on it. */
 	val warning: String? get() = lastRide?.text
 	/** For a change right before this ride. */
@@ -78,6 +80,14 @@ class ScheduledLeg(val board: Int, val arrival: Int, val waiting: Int, val nextD
 	fun arrivalTime(): String = time(arrival)
 	/** Any time that follows from this ride. */
 	fun time(seconds: Int): String = (if (estimated) "≈ " else "") + StmPlanner.clock(seconds)
+}
+
+/** Does not keep the timetable. */
+internal fun lineOpener(day: LocalDate, ride: StmRouter.Ride): (MapActivity) -> Unit {
+	val pattern = ride.trip.pattern
+	val departure = StmBoard.Departure(ride.trip.times[2 * ride.from + 1], ride.trip.estimated, ride.start)
+	val line = StmBoard.Line(pattern.agency, pattern.type, pattern.line, pattern.ref, StmBoard.shortHead(pattern.head), listOf(departure))
+	return { LineSheet.show(it, day, line, departure) }
 }
 
 class ScheduledResult(cfg: TransportRoutingConfiguration, val leave: Int, val finish: Int,
@@ -272,6 +282,7 @@ object StmPlanner {
 					segment.lastRide = LastRide.find(router, leg, search.date, now.toLocalDateTime())
 					if (!first) segment.tight = finder.find(leg, segment.waiting, segment.nextDeparture?.first)
 					segment.route = line(router, pattern)
+					segment.openLine = lineOpener(search.date, leg)
 					segment.start = leg.from
 					segment.end = leg.to
 					segment.depTime = -1

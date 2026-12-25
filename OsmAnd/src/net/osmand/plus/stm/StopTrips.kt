@@ -143,6 +143,7 @@ internal object StopTrips {
 					leg.before = visits
 					visits = ArrayList()
 					leg.route = StmPlanner.line(router, ride.trip.pattern)
+					leg.openLine = lineOpener(moment.date.plusDays(step.day.toLong()), ride)
 					leg.start = ride.from
 					leg.end = ride.to
 					leg.depTime = -1

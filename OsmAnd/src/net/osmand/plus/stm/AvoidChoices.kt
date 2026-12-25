@@ -133,7 +133,7 @@ object AvoidChoices {
 	/** Opens the menu with a long press on [view], and with a tap when [tap]. */
 	@JvmStatic
 	fun attach(view: View, activity: MapActivity?, segment: TransportRouteResultSegment, night: Boolean, tap: Boolean) {
-		if (activity == null || !canAvoid(segment)) return
+		if (activity == null || segment !is ScheduledLeg) return
 		view.setOnLongClickListener {
 			showMenu(it, activity, segment, night)
 			true
@@ -149,13 +149,13 @@ object AvoidChoices {
 	fun addButton(rows: ViewGroup, activity: MapActivity?, segment: TransportRouteResultSegment, night: Boolean) {
 		// The line with the badge, not what opens below it
 		val row = ((rows.getChildAt(rows.childCount - 1) as? ViewGroup)?.getChildAt(0) as? ViewGroup)?.getChildAt(0) as? LinearLayout ?: return
-		if (activity == null || !canAvoid(segment)) return
+		if (activity == null || segment !is ScheduledLeg) return
 		val context = row.context
 		row.addView(ImageView(context).apply {
 			setImageDrawable(activity.app.uiUtilities.getPaintedIcon(R.drawable.ic_overflow_menu_white,
 				ColorUtilities.getDefaultIconColor(context, night)))
 			scaleType = ImageView.ScaleType.CENTER
-			contentDescription = context.getString(R.string.avoid_options)
+			contentDescription = context.getString(R.string.line_options)
 			setBackgroundResource(AndroidUtils.resolveAttribute(context, android.R.attr.selectableItemBackgroundBorderless))
 			setOnClickListener { showMenu(it, activity, segment, night) }
 		}, LinearLayout.LayoutParams(AndroidUtils.dpToPx(context, 44f), AndroidUtils.dpToPx(context, 48f)).apply { gravity = Gravity.CENTER_VERTICAL })
@@ -175,6 +175,17 @@ object AvoidChoices {
 			save(app, avoid(read(app.settings)))
 			true
 		}
+		(segment as? ScheduledLeg)?.openLine?.let { open ->
+			menu.menu.add(when (type.key) {
+				"bus" -> R.string.line_view_bus
+				"subway" -> R.string.line_view_subway
+				else -> R.string.line_view
+			}).setOnMenuItemClickListener {
+				open(activity)
+				true
+			}
+		}
+		if (!canAvoid(segment)) return menu.show()
 		// The branches of the REM share the track
 		if (type.key != "light_rail") add(app.getString(R.string.avoid_line, AvoidedRides.name(ref))) { it.withLine(ref, true) }
 		add(app.getString(type.avoidAll)) { it.withType(type.key, true) }
