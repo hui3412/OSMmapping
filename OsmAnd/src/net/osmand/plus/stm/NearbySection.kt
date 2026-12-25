@@ -296,9 +296,9 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 			}, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
 			addView(LinearLayout(context).apply {
 				orientation = VERTICAL
-				gravity = Gravity.END
-				addView(StmStyle.due(context, night, due))
-				addView(line(time, 13f, ColorUtilities.getSecondaryTextColor(context, night)))
+				// Both are as wide as the wider one
+				addView(StmStyle.due(context, night, due).apply { gravity = Gravity.END })
+				addView(line(time, 13f, ColorUtilities.getSecondaryTextColor(context, night)).apply { gravity = Gravity.END })
 			})
 		}
 	}
