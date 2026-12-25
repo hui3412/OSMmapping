@@ -211,6 +211,10 @@ public class QuickSearchListAdapter extends ArrayAdapter<QuickSearchListItem> {
 		notifyDataSetChanged();
 	}
 
+	public boolean hasSearchMoreItem() {
+		return hasSearchMoreItem;
+	}
+
 	@Override
 	public boolean isEnabled(int position) {
 		if (position < 0 || position >= getCount()) {
@@ -827,6 +831,7 @@ public class QuickSearchListAdapter extends ArrayAdapter<QuickSearchListItem> {
 	@Override
 	public void clear() {
 		super.clear();
+		hasSearchMoreItem = false;
 		setPoiUIFilter(null);
 	}
 }

@@ -18,6 +18,7 @@ import net.osmand.data.FavouritePoint;
 import net.osmand.data.LatLon;
 import net.osmand.data.MapObject;
 import net.osmand.data.PointDescription;
+import net.osmand.data.QuadRect;
 import net.osmand.data.Street;
 import net.osmand.map.OsmandRegions;
 import net.osmand.map.WorldRegion;
@@ -40,6 +41,7 @@ import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.poi.NominatimPoiFilter;
 import net.osmand.plus.poi.PoiFiltersHelper;
 import net.osmand.plus.poi.PoiUIFilter;
+import net.osmand.plus.resources.BinaryMapReaderResource;
 import net.osmand.plus.resources.ResourceManager.ResourceListener;
 import net.osmand.plus.search.history.HistoryEntry;
 import net.osmand.plus.search.history.SearchHistoryHelper;
@@ -65,6 +67,7 @@ import net.osmand.search.core.SearchSettings;
 import net.osmand.shared.gpx.GpxDataItem;
 import net.osmand.shared.gpx.primitives.WptPt;
 import net.osmand.util.Algorithms;
+import net.osmand.util.MapUtils;
 import net.osmand.util.SearchAlgorithms;
 
 import java.io.IOException;
@@ -192,6 +195,23 @@ public class QuickSearchHelper implements ResourceListener {
 	@NonNull
 	public List<String> getMapsWithoutSpatialSearch() {
 		return app.getSettings().USE_SPATIAL_TEXT_SEARCH.get() ? mapsWithoutSpatialSearch : Collections.emptyList();
+	}
+
+	/** False when nothing can be found around the search location because its map is not on the phone. */
+	public boolean isMapAroundInstalled() {
+		LatLon location = core.getSearchSettings().getOriginalLocation();
+		if (location == null) {
+			return true;
+		}
+		QuadRect rect = MapUtils.calculate31Bbox(location.getLatitude(), location.getLongitude(), 1000);
+		for (BinaryMapReaderResource resource : app.getResourceManager().getFileReaders()) {
+			BinaryMapIndexReader reader = resource.getShallowReader();
+			if (reader != null && !reader.isBasemap()
+					&& reader.containsPoiData((int) rect.left, (int) rect.top, (int) rect.right, (int) rect.bottom)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public void refreshCustomPoiFilters() {

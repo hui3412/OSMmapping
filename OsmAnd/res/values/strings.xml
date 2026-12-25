@@ -83,6 +83,7 @@
 	<string name="library_markers_descr">Temporary pins, for places to visit next</string>
 	<string name="library_tracks_descr">Routes you recorded or imported</string>
 	<string name="library_all">All my places</string>
+	<string name="search_download_map">Download the map of this area</string>
 	<string name="library_all_descr">Everything above, in tabs</string>
 	<string name="additional_features">Additional features</string>
 	<string name="extra_profile">Edit settings for this profile</string>

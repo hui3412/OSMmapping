@@ -133,6 +133,12 @@ public class SearchHistoryHelper {
 		addNewItemToHistory(latitude, longitude, name, source, null);
 	}
 
+	/** A better name for the same place. It stays where it is in the list. */
+	void setDisplayName(@NonNull HistoryEntry entry, @NonNull String displayName) {
+		entry.setDisplayName(displayName);
+		dbHelper.update(entry);
+	}
+
 	public void addNewItemToHistory(AbstractPoiType poiType, HistorySource source) {
 		addNewItemToHistory(new HistoryEntry(0, 0, createPointDescription(poiType), source));
 	}

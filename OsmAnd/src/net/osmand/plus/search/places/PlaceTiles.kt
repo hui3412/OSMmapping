@@ -10,6 +10,7 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
 import net.osmand.StateChangedListener
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
@@ -25,6 +26,7 @@ class PlacesHeader(private val search: QuickSearchDialogFragment, inflater: Layo
 	private val app = parent.context.applicationContext as OsmandApplication
 	val view: View = inflater.inflate(R.layout.places_header, parent, false)
 	private val tiles: PlaceTilesView = view.findViewById(R.id.places_tiles)
+	private val loading: View = view.findViewById(R.id.places_loading)
 
 	// the setting keeps only a weak reference
 	private val changed = StateChangedListener<String> { app.runInUIThread { reload() } }
@@ -61,7 +63,14 @@ class PlacesHeader(private val search: QuickSearchDialogFragment, inflater: Layo
 	}
 
 	/** Reads the buttons again, also because a saved filter may have a new name or be gone. */
-	fun reload() = PlaceCatalog.loadButtons(app) { tiles.show(it) }
+	fun reload() {
+		// only the first time and only when the app is still starting is there nothing to show yet
+		loading.isVisible = PlaceCatalog.lastButtons().isEmpty() && app.isApplicationInitializing
+		PlaceCatalog.loadButtons(app) {
+			loading.isVisible = false
+			tiles.show(it)
+		}
+	}
 }
 
 /** Round buttons in one row if they fit, else in two rows that scroll sideways together. */

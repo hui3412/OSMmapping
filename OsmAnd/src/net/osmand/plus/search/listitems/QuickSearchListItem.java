@@ -22,6 +22,7 @@ import net.osmand.plus.R;
 import net.osmand.plus.helpers.AmenityExtensionsHelper;
 import net.osmand.plus.helpers.MapMarkerDialogHelper;
 import net.osmand.plus.search.QuickSearchHelper.SearchHistoryAPI.HistorySearchResult;
+import net.osmand.plus.search.history.CoordinateText;
 import net.osmand.plus.search.history.HistoryEntry;
 import net.osmand.plus.mapcontextmenu.controllers.AmenityMenuController;
 import net.osmand.plus.mapcontextmenu.controllers.NetworkRouteDrawable;
@@ -198,6 +199,12 @@ public class QuickSearchListItem {
 				PointDescription pd = historyEntry.getName();
 				return pd.getSimpleName(app, false);
 			case LOCATION:
+				if (searchResult instanceof HistorySearchResult historyResult) {
+					String address = historyResult.getHistoryEntry().getDisplayName();
+					if (!Algorithms.isEmpty(address) && !CoordinateText.isCoordinates(address)) {
+						return address;
+					}
+				}
 				LatLon latLon = searchResult.location;
 				return PointDescription.getLocationNamePlain(app, latLon.getLatitude(), latLon.getLongitude());
 			case POI:
