@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Buttons at the top of Search -->
+	<string name="places_find_nearby">Find nearby</string>
+	<string name="places_water">Water</string>
+	<string name="places_toilets">Toilets</string>
+	<string name="places_food">Food</string>
+	<string name="places_groceries">Groceries</string>
+	<string name="places_gas">Gas</string>
+	<string name="places_charging">Charging</string>
+	<string name="places_parking">Parking</string>
+	<string name="places_bike_repair">Bike repair</string>
+	<string name="places_pharmacy">Pharmacy</string>
+	<string name="places_atm">ATM</string>
+
+	<!-- Choosing the buttons -->
+	<string name="places_edit_buttons">Edit buttons</string>
+	<string name="places_shown">Shown</string>
+	<string name="places_add">Add</string>
+	<string name="places_add_other">Another place…</string>
+	<string name="places_add_name">Add %1$s</string>
+	<string name="places_remove_name">Remove %1$s</string>
+	<string name="places_move_name">Move %1$s</string>
+
+	<!-- All places -->
+	<string name="places_all">All places</string>
+	<string name="places_my_filters">My filters</string>
+	<string name="places_more">More</string>
+	<string name="places_group_food">Food and drink</string>
+	<string name="places_group_shopping">Shopping</string>
+	<string name="places_group_transport">Transport</string>
+	<string name="places_group_car">Car</string>
+	<string name="places_group_bike">Bike</string>
+	<string name="places_group_outdoors">Outdoors</string>
+	<string name="places_group_health">Health</string>
+	<string name="places_group_money">Money</string>
+	<string name="places_group_services">Services</string>
+	<string name="places_group_education">Education</string>
+	<string name="places_group_culture">Culture and sights</string>
+	<string name="places_group_sports">Sports</string>
+	<string name="places_group_sleep">Sleep</string>
+	<string name="places_group_emergency">Emergency</string>
+	<string name="places_group_other">Other</string>
+</resources>

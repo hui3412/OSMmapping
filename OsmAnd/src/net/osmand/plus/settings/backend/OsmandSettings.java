@@ -3372,6 +3372,10 @@ public class OsmandSettings {
 	public final ListStringPreference INACTIVE_POI_FILTERS = (ListStringPreference)
 			new ListStringPreference(this, "inactive_poi_filters", null, ",,").makeProfile().cache();
 
+	// buttons at the top of Search, in their order; null shows the normal ones
+	public final ListStringPreference PLACE_BUTTONS = (ListStringPreference)
+			new ListStringPreference(this, "place_buttons", null, ",,").makeGlobal().makeShared();
+
 	public final ContextMenuItemsPreference DRAWER_ITEMS =
 			(ContextMenuItemsPreference) new ContextMenuItemsPreference(this, "drawer_items", DRAWER_ITEM_ID_SCHEME, DrawerMenuItemsSettings.getDrawerDefaultInstance())
 					.makeProfile().cache();

@@ -82,6 +82,8 @@ import net.osmand.plus.search.listitems.QuickSearchListItemType;
 import net.osmand.plus.search.listitems.QuickSearchMoreListItem;
 import net.osmand.plus.search.listitems.QuickSearchMoreListItem.SearchMoreItemOnClickListener;
 import net.osmand.plus.search.listitems.QuickSearchSimpleButtonListItem;
+import net.osmand.plus.search.places.PlaceCatalog;
+import net.osmand.plus.search.places.PlacePicker;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.enums.HistorySource;
@@ -111,7 +113,7 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
 public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment implements OsmAndCompassListener,
-		OsmAndLocationListener, DownloadEvents, OnPreferenceChanged {
+		OsmAndLocationListener, DownloadEvents, OnPreferenceChanged, PlacePicker {
 
 	private static final org.apache.commons.logging.Log LOG = PlatformUtil.getLog(QuickSearchDialogFragment.class);
 
@@ -3258,6 +3260,15 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			return;
 		}
 		showFilter(filter);
+	}
+
+	@Override
+	public void onPlacePicked(@NonNull String id) {
+		PoiUIFilter filter = PlaceCatalog.Companion.filter(app, id);
+		if (filter != null) {
+			hideKeyboard();
+			showFilter(filter);
+		}
 	}
 
 	private void showFilter(@NonNull PoiUIFilter filter) {
