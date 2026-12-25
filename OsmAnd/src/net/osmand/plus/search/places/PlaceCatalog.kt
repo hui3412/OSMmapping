@@ -237,6 +237,7 @@ object PlaceButtons {
 	fun color(id: String): Int? = when (id) {
 		"std_drinking_water" -> 0xFF1E9BE8
 		"std_toilets" -> 0xFF7D6AC8
+		"std_cafe_and_restaurant" -> 0xFFF0801A
 		"std_shop_food" -> 0xFFD99A00
 		"std_fuel" -> 0xFF4A6FA5
 		"std_charging_station" -> 0xFF2FA34A
