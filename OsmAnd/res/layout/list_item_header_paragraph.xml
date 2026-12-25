@@ -20,7 +20,7 @@
         android:layout_gravity="center_vertical"
         android:layout_marginHorizontal="@dimen/content_padding"
         android:layout_weight="1"
-        android:textColor="@color/preference_category_title"
+        android:textColor="?android:textColorSecondary"
         tools:text="@string/shared_string_groups" />
 
 </LinearLayout>

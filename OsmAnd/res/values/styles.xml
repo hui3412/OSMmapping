@@ -482,6 +482,28 @@
 		<item name="android:statusBarColor">@android:color/transparent</item>
 	</style>
 
+	<!-- Sheets over the map (MapSheetDialog), which leaves room for the bars of the phone itself -->
+	<style name="MapSheet" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+		<item name="bottomSheetStyle">@style/MapSheetCard</item>
+		<item name="android:navigationBarColor">@android:color/transparent</item>
+		<item name="paddingBottomSystemWindowInsets">false</item>
+		<item name="paddingLeftSystemWindowInsets">false</item>
+		<item name="paddingRightSystemWindowInsets">false</item>
+	</style>
+
+	<style name="MapSheetCard" parent="Widget.MaterialComponents.BottomSheet.Modal">
+		<item name="backgroundTint">?attr/activity_background_color</item>
+		<item name="shapeAppearanceOverlay">@style/MapSheetShape</item>
+	</style>
+
+	<style name="MapSheetShape" parent="">
+		<item name="cornerFamily">rounded</item>
+		<item name="cornerSizeTopLeft">20dp</item>
+		<item name="cornerSizeTopRight">20dp</item>
+		<item name="cornerSizeBottomLeft">0dp</item>
+		<item name="cornerSizeBottomRight">0dp</item>
+	</style>
+
 	<style name="Shape.BottomSheet">
 		<item name="cornerFamily">rounded</item>
 

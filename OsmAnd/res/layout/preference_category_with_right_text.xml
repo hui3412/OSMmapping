@@ -14,7 +14,7 @@
 			android:layout_width="0dp"
 			android:layout_weight="1"
 			android:layout_height="wrap_content"
-			android:textColor="@color/preference_category_title"
+			android:textColor="?android:textColorSecondary"
 			android:layout_gravity="center_vertical|start"
 			android:paddingLeft="@dimen/content_padding"
 			android:paddingRight="@dimen/content_padding"

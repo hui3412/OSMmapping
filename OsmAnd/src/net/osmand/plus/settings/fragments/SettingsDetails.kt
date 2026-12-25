@@ -54,7 +54,9 @@ class SettingsDetails {
 		row.preferenceManager.findPreference<Preference>(key)?.let { click(it) }
 	}
 
-	private fun isDetails(row: Preference) = row.key?.startsWith("details_") == true
+	fun isOpen(row: Preference) = row.key in open
+
+	fun isDetails(row: Preference) = row.key?.startsWith("details_") == true
 
 	private fun rows(screen: PreferenceGroup, index: Int) = (index + 1 until screen.preferenceCount)
 		.map { screen.getPreference(it) }
@@ -62,6 +64,6 @@ class SettingsDetails {
 			&& it.layoutResource != R.layout.list_item_divider && it.layoutResource != R.layout.card_bottom_divider }
 
 	private fun updateArrow(row: Preference) {
-		row.setIcon(if (row.key in open) R.drawable.ic_action_arrow_up else R.drawable.ic_action_arrow_down)
+		row.setIcon(if (isOpen(row)) R.drawable.ic_action_arrow_up else R.drawable.ic_action_arrow_down)
 	}
 }

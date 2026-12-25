@@ -32,7 +32,7 @@
 			android:letterSpacing="@dimen/description_letter_spacing"
 			android:maxLines="1"
 			android:textSize="@dimen/default_desc_text_size"
-			android:textColor="@color/preference_category_title"
+			android:textColor="?android:textColorSecondary"
 			app:typefaceWeight="medium"
 			tools:text="Quick actions" />
 

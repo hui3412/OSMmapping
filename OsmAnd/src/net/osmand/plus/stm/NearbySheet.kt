@@ -1,7 +1,6 @@
 package net.osmand.plus.stm
 
 import android.app.Dialog
-import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
@@ -11,15 +10,13 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
-import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import net.osmand.data.PointDescription
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
+import net.osmand.plus.mapmenu.MapSheetDialog
 import net.osmand.plus.settings.enums.ThemeUsageContext
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.ColorUtilities
@@ -35,9 +32,7 @@ class NearbySheet : BottomSheetDialogFragment() {
 
 	override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
 		night = app.daynightHelper.isNightMode(ThemeUsageContext.OVER_MAP)
-		val dialog = BottomSheetDialog(requireContext(), theme)
-		dialog.behavior.peekHeight = (resources.displayMetrics.heightPixels * 0.62f).toInt()
-		dialog.behavior.maxWidth = dp(560)
+		val dialog = MapSheetDialog(requireContext(), night)
 		content = LinearLayout(requireContext()).apply {
 			orientation = LinearLayout.VERTICAL
 			setPadding(0, 0, 0, dp(24))
@@ -46,23 +41,9 @@ class NearbySheet : BottomSheetDialogFragment() {
 			addView(content)
 			isFillViewport = true
 			minimumHeight = dialog.behavior.peekHeight
-			background = GradientDrawable().apply {
-				setColor(ColorUtilities.getActivityBgColor(requireContext(), night))
-				val r = dp(20).toFloat()
-				cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-			}
-		}
-		ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
-			view.setPadding(0, 0, 0, insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom)
-			insets
 		}
 		message(R.string.nearby_loading)
-		dialog.setContentView(scroll)
-		dialog.setOnShowListener {
-			(scroll.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
-			// Lying down, a part of the height is too little
-			if (resources.displayMetrics.run { widthPixels > heightPixels }) dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
-		}
+		dialog.setSheet(scroll)
 		return dialog
 	}
 

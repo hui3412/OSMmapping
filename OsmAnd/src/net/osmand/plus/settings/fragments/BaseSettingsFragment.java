@@ -460,6 +460,10 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 		if (titleView != null) {
 			titleView.setSingleLine(false);
 		}
+		if (settingsDetails.isDetails(preference)) {
+			ViewCompat.setStateDescription(holder.itemView, getString(settingsDetails.isOpen(preference)
+					? R.string.access_expanded_list : R.string.access_collapsed_list));
+		}
 		boolean enabled = preference.isEnabled();
 		View cb = holder.itemView.findViewById(R.id.switchWidget);
 		if (cb == null) {

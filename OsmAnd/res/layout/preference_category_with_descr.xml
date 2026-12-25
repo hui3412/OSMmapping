@@ -36,7 +36,7 @@
 			android:letterSpacing="@dimen/description_letter_spacing"
 			android:paddingTop="@dimen/list_header_settings_top_margin"
 			android:singleLine="true"
-			android:textColor="@color/preference_category_title"
+			android:textColor="?android:textColorSecondary"
 			android:textSize="@dimen/default_desc_text_size"
 			app:typefaceWeight="medium"
 			tools:text="@string/plugin_settings" />

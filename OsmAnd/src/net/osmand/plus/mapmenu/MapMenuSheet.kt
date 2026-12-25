@@ -16,11 +16,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
-import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import net.osmand.aidlapi.OsmAndCustomizationConstants.*
 import net.osmand.data.LatLon
@@ -69,29 +67,17 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 	private enum class Page { MAIN, LIBRARY, EXTRAS }
 
 	override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-		val dialog = BottomSheetDialog(requireContext(), theme)
-		dialog.behavior.skipCollapsed = false
-		dialog.behavior.peekHeight = (resources.displayMetrics.heightPixels * 0.62f).toInt()
-		dialog.behavior.maxWidth = dp(560)
+		night = app.daynightHelper.isNightMode(ThemeUsageContext.OVER_MAP)
+		val dialog = MapSheetDialog(requireContext(), night)
 		content = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
 		val scroll = NestedScrollView(requireContext()).apply { addView(content) }
-		ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
-			view.setPadding(0, 0, 0, insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom)
-			insets
-		}
 		savedInstanceState?.getString(PAGE)?.let { page = Page.valueOf(it) }
 		render(scroll)
 		backToMain = object : OnBackPressedCallback(page != Page.MAIN) {
 			override fun handleOnBackPressed() = openPage(Page.MAIN, scroll)
 		}
-		dialog.setContentView(scroll)
+		dialog.setSheet(scroll)
 		dialog.onBackPressedDispatcher.addCallback(this, backToMain)
-		dialog.setOnShowListener {
-			(scroll.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
-			if (resources.displayMetrics.run { widthPixels > heightPixels }) {
-				dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
-			}
-		}
 		return dialog
 	}
 
@@ -134,11 +120,7 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 	private fun render(scroll: NestedScrollView) {
 		val activity = activityOrNull ?: return
 		night = app.daynightHelper.isNightMode(ThemeUsageContext.OVER_MAP)
-		scroll.background = GradientDrawable().apply {
-			setColor(ColorUtilities.getActivityBgColor(requireContext(), night))
-			val r = dp(20).toFloat()
-			cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-		}
+		(dialog as? MapSheetDialog)?.setNight(night)
 		content.removeAllViews()
 		content.setPadding(0, 0, 0, dp(24))
 		val handleColor = if (night) R.color.text_color_tertiary_dark else R.color.text_color_tertiary_light
@@ -464,10 +446,12 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			background = pressable(rounded(if (on) accent else ColorUtilities.getListBgColor(context, night), 20))
 			isSelected = on
 			contentDescription = title
+			// White cannot be read on a light profile colour such as yellow
+			val ink = if (ColorUtils.calculateContrast(Color.WHITE, accent or Color.BLACK) < 2.5) Color.BLACK else Color.WHITE
 			addView(ImageView(context).apply {
-				setImageDrawable(app.uiUtilities.getPaintedIcon(icon, if (on) Color.WHITE else accent))
+				setImageDrawable(app.uiUtilities.getPaintedIcon(icon, if (on) ink else accent))
 			}, LinearLayout.LayoutParams(dp(20), dp(20)))
-			addView(text(title, 15f, if (on) Color.WHITE else primary()).apply { setPaddingRelative(dp(8), 0, 0, 0) })
+			addView(text(title, 15f, if (on) ink else primary()).apply { setPaddingRelative(dp(8), 0, 0, 0) })
 			setOnClickListener { click() }
 		}
 
