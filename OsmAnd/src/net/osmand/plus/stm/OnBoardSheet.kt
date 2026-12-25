@@ -76,7 +76,7 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 	override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
 		night = app.daynightHelper.isNightMode(ThemeUsageContext.OVER_MAP)
 		val dialog = BottomSheetDialog(requireContext(), theme)
-		dialog.behavior.peekHeight = (resources.displayMetrics.heightPixels * 0.62f).toInt()
+		dialog.behavior.peekHeight = (resources.displayMetrics.heightPixels * 0.75f).toInt()
 		dialog.behavior.maxWidth = dp(560)
 		content = LinearLayout(requireContext()).apply {
 			orientation = LinearLayout.VERTICAL
@@ -151,7 +151,7 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 	private fun look() {
 		page(R.string.on_board, null)
 		kept.page = { look() }
-		content.addView(text(getString(R.string.on_board_finding), 17f, secondary()).apply { setPadding(dp(20), dp(16), dp(20), 0) })
+		content.addView(text(getString(R.string.on_board_finding), 17f, secondary()).apply { setPadding(dp(16), dp(16), dp(16), 0) })
 		card().addView(link(R.string.on_board_choose) { chooseLine { look() } })
 		begun = SystemClock.elapsedRealtime()
 		collecting = true
@@ -221,7 +221,7 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 
 	private fun failed() {
 		page(R.string.on_board, null)
-		content.addView(text(getString(R.string.on_board_failed), 17f, secondary()).apply { setPadding(dp(20), dp(16), dp(20), 0) })
+		content.addView(text(getString(R.string.on_board_failed), 17f, secondary()).apply { setPadding(dp(16), dp(16), dp(16), 0) })
 	}
 
 	private fun ridesNow() = kept.guesses.mapNotNull { it.at(OnBoard.seconds(it.day)) }
@@ -239,7 +239,7 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 		nextStops = rides.map { it.next }
 		content.postDelayed(moveOn, 5000)
 		content.addView(text(getString(if (rides.isEmpty()) R.string.on_board_not_found else R.string.on_board_which), 15f, secondary())
-			.apply { setPadding(dp(20), dp(2), dp(20), 0) })
+			.apply { setPadding(dp(16), 0, dp(16), 0) })
 		if (rides.isNotEmpty()) rides(rides) { confirm(it) }
 		val more = card()
 		if (rides.isNotEmpty()) more.addView(link(R.string.on_board_fix) {
@@ -304,7 +304,7 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 			val groups = ArrayList<Triple<View, View, List<View>>>()
 			for ((title, group) in listOf(R.string.on_board_near to lines.filter { it.near }, R.string.on_board_all to lines.filter { !it.near })) {
 				if (group.isEmpty()) continue
-				val name = text(getString(title), 13f, secondary()).apply { setPadding(dp(20), dp(16), dp(20), 0) }
+				val name = text(getString(title), 13f, secondary()).apply { setPadding(dp(16), dp(12), dp(16), 0) }
 				content.addView(name)
 				val card = card(4)
 				val views = group.map { line ->
@@ -414,7 +414,7 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 			LinearLayout.LayoutParams(dp(36), dp(5)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(6) })
 		content.addView(LinearLayout(requireContext()).apply {
 			gravity = Gravity.CENTER_VERTICAL
-			setPadding(if (before == null) dp(20) else dp(4), dp(6), dp(20), 0)
+			setPadding(if (before == null) dp(16) else dp(4), 0, dp(16), 0)
 			if (before != null) addView(ImageView(context).apply {
 				setImageDrawable(app.uiUtilities.getPaintedIcon(AndroidUtils.getNavigationIconResId(context),
 					ColorUtilities.getActiveColor(context, night)))
@@ -447,7 +447,7 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 	private fun row(badge: View, title: String, detail: String?, action: () -> Unit) = LinearLayout(requireContext()).apply {
 		gravity = Gravity.CENTER_VERTICAL
 		minimumHeight = dp(if (detail == null) 48 else 60)
-		setPadding(dp(16), dp(6), dp(14), dp(6))
+		setPadding(dp(16), dp(4), dp(14), dp(4))
 		setBackgroundResource(AndroidUtils.resolveAttribute(context, android.R.attr.selectableItemBackground))
 		addView(FrameLayout(context).apply {
 			minimumWidth = dp(44)
@@ -458,7 +458,7 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 			orientation = LinearLayout.VERTICAL
 			setPaddingRelative(dp(12), 0, dp(10), 0)
 			addView(text(title, 17f, primary()))
-			if (detail != null) addView(text(detail, 15f, secondary()).apply { tag = DETAIL })
+			if (detail != null) addView(text(detail, 14f, secondary()).apply { tag = DETAIL })
 		}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 		addView(ImageView(context).apply { setImageResource(R.drawable.ic_settings_chevron) }, LinearLayout.LayoutParams(dp(16), dp(16)))
 		setOnClickListener { action() }
