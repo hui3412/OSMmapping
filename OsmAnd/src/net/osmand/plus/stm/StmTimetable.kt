@@ -63,10 +63,13 @@ internal object StmTimetable : ComponentCallbacks2 {
 	/** Finds departures in the background, loading the timetable first if needed. Answers on the UI thread; null means it failed. */
 	@Synchronized
 	fun nearby(app: OsmandApplication, lat: Double, lon: Double, answer: (NearbyDepartures?) -> Unit) {
-		listen(app)
-		releaseLater = false
+		if (!listening) {
+			listening = true
+			app.registerComponentCallbacks(this)
+		}
 		// One request at a time is enough, a load can take a few seconds
 		waiting.add(answer)
+		releaseLater = false
 		if (waiting.size > 1) return
 		request = worker.submit {
 			var result: NearbyDepartures? = null
@@ -92,13 +95,6 @@ internal object StmTimetable : ComponentCallbacks2 {
 		}
 	}
 
-	@Synchronized
-	private fun listen(app: OsmandApplication) {
-		if (listening) return
-		listening = true
-		app.registerComponentCallbacks(this)
-	}
-
 	/** Runs [work] with the current timetable and the seconds of its day, in the background. Answers on the UI thread; null means it failed. */
 	fun <T : Any> ask(app: OsmandApplication, work: (StmBoard, Int) -> T?, answer: (T?) -> Unit) {
 		worker.execute {
@@ -119,6 +115,36 @@ internal object StmTimetable : ComponentCallbacks2 {
 		}
 	}
 
+	private fun read(app: OsmandApplication, day: LocalDate): StmBoard? {
+		if (SystemClock.elapsedRealtime() < pausedUntil) return null
+		return loading.withLock {
+			board = null
+			val router = StmRouter()
+			load(app, router, day)
+			val loaded = StmBoard(router, day)
+			if (Thread.currentThread().isInterrupted) throw InterruptedException()
+			board = loaded
+			loaded
+		}
+	}
+
+	/** Frees the memory. It loads again when it is needed. */
+	@Synchronized
+	fun release() {
+		if (held) {
+			releaseLater = true
+			return
+		}
+		if (board == null && request == null && !releaseLater) return
+		releaseLater = false
+		request?.cancel(true)
+		request = null
+		waiting.clear()
+		// After a load that was too late to stop
+		worker.execute { board = null }
+		board = null
+	}
+
 	/**
 	 * Runs [work] with the timetable of today, which must only be read, in the background. Keeps it in memory until
 	 * [letGo], so that it is loaded once for several trips. Answers on the UI thread, but not after the result was
@@ -126,7 +152,10 @@ internal object StmTimetable : ComponentCallbacks2 {
 	 */
 	@Synchronized
 	fun <T : Any> hold(app: OsmandApplication, work: (StmRouter, LocalDate) -> T?, answer: (T?) -> Unit): Future<*> {
-		listen(app)
+		if (!listening) {
+			listening = true
+			app.registerComponentCallbacks(this)
+		}
 		if (!held) {
 			held = true
 			// Nobody else asked for it
@@ -156,36 +185,6 @@ internal object StmTimetable : ComponentCallbacks2 {
 		if (!held) return
 		held = false
 		if (releaseLater) release()
-	}
-
-	private fun read(app: OsmandApplication, day: LocalDate): StmBoard? = loading.withLock { readNow(app, day) }
-
-	private fun readNow(app: OsmandApplication, day: LocalDate): StmBoard? {
-		if (SystemClock.elapsedRealtime() < pausedUntil) return null
-		board = null
-		val router = StmRouter()
-		load(app, router, day)
-		val loaded = StmBoard(router, day)
-		if (Thread.currentThread().isInterrupted) throw InterruptedException()
-		board = loaded
-		return loaded
-	}
-
-	/** Frees the memory. It loads again when it is needed. */
-	@Synchronized
-	fun release() {
-		if (held) {
-			releaseLater = true
-			return
-		}
-		if (board == null && request == null && !releaseLater) return
-		releaseLater = false
-		request?.cancel(true)
-		request = null
-		waiting.clear()
-		// After a load that was too late to stop
-		worker.execute { board = null }
-		board = null
 	}
 
 	override fun onTrimMemory(level: Int) {
