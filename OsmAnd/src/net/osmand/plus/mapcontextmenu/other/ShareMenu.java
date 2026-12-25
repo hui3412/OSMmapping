@@ -24,8 +24,6 @@ import android.util.Pair;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
-import androidx.core.text.TextUtilsCompat;
-import androidx.core.view.ViewCompat;
 import androidx.fragment.app.FragmentActivity;
 
 import net.osmand.PlatformUtil;
@@ -46,7 +44,6 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Locale;
 
 public class ShareMenu extends BaseMenuController {
 
@@ -83,6 +80,7 @@ public class ShareMenu extends BaseMenuController {
 		list.add(ShareItem.ADDRESS);
 		list.add(ShareItem.NAME);
 		list.add(ShareItem.COORDINATES);
+		list.add(ShareItem.COPY_LINK);
 		list.add(ShareItem.GEO);
 		return list;
 	}
@@ -181,10 +179,9 @@ public class ShareMenu extends BaseMenuController {
 		if (!Algorithms.isEmpty(address) && !address.equals(title) && !address.equals(app.getString(R.string.no_address_found))) {
 			builder.append(address).append("\n");
 		}
-		builder.append(app.getString(R.string.shared_string_location)).append(": ");
-		if (TextUtilsCompat.getLayoutDirectionFromLocale(Locale.getDefault()) == ViewCompat.LAYOUT_DIRECTION_RTL) {
-			builder.append("\n");
-		}
+		// These open in the map app of whoever gets them. The other links have their own action.
+		builder.append("Apple Maps: ").append(MapLinks.apple(latLon.getLatitude(), latLon.getLongitude(), title)).append("\n");
+		builder.append("Google Maps: ").append(MapLinks.google(latLon.getLatitude(), latLon.getLongitude()));
 
 		geoUrl = "";
 		try {
@@ -211,9 +208,6 @@ public class ShareMenu extends BaseMenuController {
 			log.error("Failed to convert coordinates", e);
 		}
 
-		if (!Algorithms.isEmpty(geoUrl) && urlLink != null) {
-			builder.append(geoUrl).append("\n").append(urlLink);
-		}
 		sms = builder.toString();
 
 		coordinates = CoordinateFormatFormatter.formatPrimary(app, latLon.getLatitude(), latLon.getLongitude(), false);

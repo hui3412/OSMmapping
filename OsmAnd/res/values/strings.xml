@@ -31,6 +31,11 @@
 	<string name="map_menu_dark_map">Dark map</string>
 	<string name="map_search_panel">Search bar on the map</string>
 	<string name="map_search_panel_descr">Search, directions and the menu in one card. Turn off to use separate buttons.</string>
+	<string name="hours_holiday_today">holiday today</string>
+	<string name="shared_link_opening">Opening the link…</string>
+	<string name="shared_link_offline">This short link needs internet to open.</string>
+	<string name="shared_link_unknown">This short link cannot be opened here. Share the address instead.</string>
+	<string name="shared_link_failed">No place found in this link.</string>
 	<string name="settings_group_navigation">Navigation</string>
 	<string name="settings_group_map">Map</string>
 	<string name="settings_group_app">App</string>
@@ -4118,7 +4123,7 @@ You need to activate the sensor so OsmAnd can find it.</string>
     <string name="osm_edits_export_desc">Export as OSM notes, POIs, or both.</string>
     <string name="all_data">All data</string>
     <string name="osm_notes">OSM notes</string>
-    <string name="will_open_tomorrow_at">Opens tomorrow at</string>
+    <string name="will_open_tomorrow_at">Closed · opens tomorrow at</string>
     <string name="shared_string_without_name">Without name</string>
     <string name="what_is_here">What\'s here:</string>
     <string name="parked_at">parked at</string>
@@ -4127,11 +4132,11 @@ You need to activate the sensor so OsmAnd can find it.</string>
     <string name="context_menu_read_full_article">Read full article</string>
     <string name="context_menu_read_article">Read article</string>
     <string name="context_menu_points_of_group">All points of the group</string>
-    <string name="open_from">Open from</string>
+    <string name="open_from">Closed · opens at</string>
     <string name="open_till">Open until</string>
     <string name="will_close_at">Closes at</string>
-    <string name="will_open_at">Opens at</string>
-    <string name="will_open_on">Opens at</string>
+    <string name="will_open_at">Closed · opens at</string>
+    <string name="will_open_on">Closed · opens at</string>
     <string name="additional_actions">Additional actions</string>
     <!-- string name="release_3_0">
 • New: Support for global offline travel guides. Referenced locations are linked to the map. Initial data from Wikivoyage.\n\n

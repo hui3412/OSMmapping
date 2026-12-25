@@ -3,6 +3,7 @@ package net.osmand.plus.routepreparationmenu
 import android.content.Context
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
+import net.osmand.plus.mapcontextmenu.other.MapLinks
 import net.osmand.plus.mapcontextmenu.other.ShareMenu
 import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.stm.ScheduledLeg
@@ -15,7 +16,6 @@ import net.osmand.router.TransportRouteResult
 import java.time.Duration
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import java.util.Locale
 
 /** The current trip as a short text to paste in a message. Only copies it, nothing is sent. */
 object TripInfo {
@@ -122,19 +122,16 @@ object TripInfo {
 		else -> "(" + mode.toHumanString() + ")"
 	}
 
+	/** The links open Google Maps where it is installed, and any browser elsewhere. */
 	private fun links(app: OsmandApplication): String {
 		val here = app.locationProvider.lastKnownLocation ?: app.locationProvider.lastStaleKnownLocation
 		val target = app.targetPointsHelper.pointToNavigate
 		return join(
-			if (here == null) "" else app.getString(R.string.trip_here, link(here.latitude, here.longitude)),
+			if (here == null) "" else app.getString(R.string.trip_here, MapLinks.google(here.latitude, here.longitude)),
 			// Without a name, the map link is the only way to tell where
 			if (target == null || destination(app) != null) ""
-			else app.getString(R.string.trip_destination_link, link(target.latitude, target.longitude)))
+			else app.getString(R.string.trip_destination_link, MapLinks.google(target.latitude, target.longitude)))
 	}
-
-	/** Opens in any browser. */
-	private fun link(lat: Double, lon: Double) =
-		String.format(Locale.US, "https://www.openstreetmap.org/?mlat=%1$.5f&mlon=%2$.5f#map=17/%1$.5f/%2$.5f", lat, lon)
 
 	private fun join(vararg parts: String) = parts.filter { it.isNotEmpty() }.joinToString(" ")
 }

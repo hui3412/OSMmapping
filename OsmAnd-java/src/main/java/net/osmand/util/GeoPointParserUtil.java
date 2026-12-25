@@ -406,6 +406,9 @@ public class GeoPointParserUtil {
 		String ftidCellId = null;
 		String z = String.valueOf(GeoParsedPoint.NO_ZOOM);
 
+		if (!params.containsKey("q") && !Algorithms.isEmpty(params.get("query"))) {
+			params.put("q", params.get("query")); // https://www.google.com/maps/search/?api=1&query=
+		}
 		if (params.containsKey("q")) {
 			Matcher matcher = commaSeparatedPairPattern.matcher(params.get("q"));
 			if (matcher.matches()) {
@@ -441,20 +444,8 @@ public class GeoPointParserUtil {
 			opath = opath.replaceAll(postf, "");
 			return parseGoogleMapsPath(opath, params);
 		} else if (params.containsKey("destination") || params.containsKey("origin")) {
-			GeoParsedPoint origin = null;
-			if (params.containsKey("origin")) {
-				String[] coordinates = params.get("origin").split(",");
-				double lat = parseSilentDouble(coordinates[0]);
-				double lon = parseSilentDouble(coordinates[1]);
-				origin = new GeoParsedPoint(lat, lon);
-			}
-			GeoParsedPoint destination = null;
-			if (params.containsKey("destination")) {
-				String[] coordinates = params.get("destination").split(",");
-				double lat = parseSilentDouble(coordinates[0]);
-				double lon = parseSilentDouble(coordinates[1]);
-				destination = new GeoParsedPoint(lat, lon);
-			}
+			GeoParsedPoint origin = parsePlace(params.get("origin"), commaSeparatedPairPattern);
+			GeoParsedPoint destination = parsePlace(params.get("destination"), commaSeparatedPairPattern);
 			List<GeoParsedPoint> parsedPoints = new ArrayList<>();
 			parsedPoints.add(origin);
 			parsedPoints.add(destination);
@@ -466,6 +457,12 @@ public class GeoPointParserUtil {
 			Matcher m = p.matcher(fragment);
 			if (m.matches()) {
 				return Collections.singletonList(new GeoParsedPoint(m.group(1)));
+			}
+		}
+		if (path.startsWith("/maps/dir/")) {
+			GeoParsedPoint destination = parseGoogleDestination(uri.getRawPath(), commaSeparatedPairPattern);
+			if (destination != null) {
+				return Collections.singletonList(destination);
 			}
 		}
 		String DATA_PREFIX = "/data=";
@@ -507,6 +504,40 @@ public class GeoPointParserUtil {
 			}
 		}
 		return null;
+	}
+
+	/** Coordinates or an address. */
+	private static GeoParsedPoint parsePlace(String value, Pattern commaSeparatedPairPattern) {
+		if (Algorithms.isEmpty(value)) {
+			return null;
+		}
+		Matcher matcher = commaSeparatedPairPattern.matcher(value.replaceAll(",\\s+", ","));
+		return matcher.matches() ? new GeoParsedPoint(matcher.group(1), matcher.group(2)) : new GeoParsedPoint(value);
+	}
+
+	/** The last place of /maps/dir/A/B/@center/data=... The center is only what the map showed. */
+	private static GeoParsedPoint parseGoogleDestination(String rawPath, Pattern commaSeparatedPairPattern) {
+		String last = null;
+		for (String part : rawPath.substring("/maps/dir/".length()).split("/")) {
+			if (part.startsWith("@") || part.contains("=")) {
+				break;
+			}
+			if (!part.isEmpty()) {
+				last = URLDecoder.decode(part);
+			}
+		}
+		GeoParsedPoint place = parsePlace(last, commaSeparatedPairPattern);
+		if (place != null && place.isGeoAddress()) {
+			Matcher matcher = Pattern.compile("!2m2!1d(-?\\d+(?:\\.\\d+)?)!2d(-?\\d+(?:\\.\\d+)?)").matcher(rawPath);
+			GeoParsedPoint point = null;
+			while (matcher.find()) {
+				point = new GeoParsedPoint(Double.parseDouble(matcher.group(2)), Double.parseDouble(matcher.group(1)), last);
+			}
+			if (point != null) {
+				return point;
+			}
+		}
+		return place;
 	}
 
 	private static List<GeoParsedPoint> parseAmapUri(URI uri, String scheme, String host) {
@@ -631,6 +662,9 @@ public class GeoPointParserUtil {
 		if (params.containsKey("near")) {
 			label = params.get("near");
 		}
+		if (label == null) {
+			label = params.get("name"); // https://maps.apple.com/place?coordinate=...&name=...
+		}
 		if (params.containsKey("z")) {
 			z = params.get("z");
 		}
@@ -648,6 +682,12 @@ public class GeoPointParserUtil {
 				return Collections.singletonList(new GeoParsedPoint(matcher.group(1), matcher.group(2), z, label));
 			}
 		}
+		for (String key : new String[] {"coordinate", "destination", "daddr"}) {
+			GeoParsedPoint place = parsePlace(params.get(key), commaSeparatedPairPattern);
+			if (place != null && place.isGeoPoint()) {
+				return Collections.singletonList(new GeoParsedPoint(place.getLatitude(), place.getLongitude(), label));
+			}
+		}
 		// if no ll= or sll=, then just use the q string
 		if (params.containsKey("q")) {
 			return Collections.singletonList(new GeoParsedPoint(params.get("q")));
@@ -660,11 +700,9 @@ public class GeoPointParserUtil {
 		if (params.containsKey("saddr")) {
 			return Collections.singletonList(new GeoParsedPoint(params.get("saddr")));
 		}
-		//"coordinate": "50.4323371182397,30.515658259391785"
-		if (params.containsKey("coordinate")) {
-			String[] latlon = params.get("coordinate").split(",");
-			if (latlon.length > 1) {
-				return Collections.singletonList(new GeoParsedPoint(latlon[0], latlon[1]));
+		for (String key : new String[] {"destination", "query", "address"}) {
+			if (!Algorithms.isEmpty(params.get(key))) {
+				return Collections.singletonList(new GeoParsedPoint(params.get(key)));
 			}
 		}
 		return null;

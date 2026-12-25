@@ -58,6 +58,8 @@ import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.plus.mapmarkers.MapMarkersDialogFragment;
 import net.osmand.plus.mapmarkers.MapMarkersGroup;
 import net.osmand.plus.mapsource.EditMapSourceDialogFragment;
+import net.osmand.plus.mapcontextmenu.other.SharedPlace;
+import net.osmand.plus.mapcontextmenu.other.SharedPlaceOpener;
 import net.osmand.plus.myplaces.favorites.FavouritesHelper;
 import net.osmand.plus.notifications.GpxNotification;
 import net.osmand.plus.plugins.PluginsFragment;
@@ -67,9 +69,6 @@ import net.osmand.plus.plugins.osmedit.oauth.OsmOAuthHelper.OsmAuthorizationList
 import net.osmand.plus.routepreparationmenu.MapRouteInfoMenu;
 import net.osmand.plus.routepreparationmenu.RequiredMapsFragment;
 import net.osmand.plus.routing.RoutingHelperUtils;
-import net.osmand.plus.search.dialogs.QuickSearchDialogFragment;
-import net.osmand.plus.search.dialogs.QuickSearchDialogFragment.QuickSearchTab;
-import net.osmand.plus.search.dialogs.QuickSearchDialogFragment.QuickSearchType;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.backup.exporttype.ExportType;
@@ -950,7 +949,13 @@ public class IntentHelper {
 					app.showToastMessage(R.string.navigation_intent_invalid, schemeSpecificPart);
 				}
 			} else {
-				app.showToastMessage(R.string.navigation_intent_invalid, schemeSpecificPart);
+				// google.navigation:q=an address
+				Matcher address = Pattern.compile("(?:^|[?&])q=([^&]+)").matcher(schemeSpecificPart);
+				if (address.find()) {
+					mapActivity.getFragmentsHelper().showQuickSearch(address.group(1).replace('+', ' '));
+				} else {
+					app.showToastMessage(R.string.navigation_intent_invalid, schemeSpecificPart);
+				}
 			}
 			clearIntent(intent);
 		}
@@ -1006,17 +1011,17 @@ public class IntentHelper {
 
 	private boolean handleSendText(Intent intent) {
 		String sharedText = intent.getStringExtra(Intent.EXTRA_TEXT);
-		if (!Algorithms.isEmpty(sharedText)) {
-			return QuickSearchDialogFragment.showInstance(
-					mapActivity,
-					sharedText,
-					null,
-					QuickSearchType.REGULAR,
-					QuickSearchTab.CATEGORIES,
-					null
-			);
+		if (Algorithms.isEmpty(sharedText)) {
+			return false;
 		}
-		return false;
+		// Coming back from the recent apps gives the same text again
+		boolean seen = (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+		clearIntent(intent);
+		if (!seen) {
+			mapActivity.getFragmentsHelper().closeAllFragments();
+			SharedPlaceOpener.open(app, SharedPlace.Companion.read(sharedText));
+		}
+		return true;
 	}
 
 	private boolean isUriHierarchical(@NonNull Intent intent) {

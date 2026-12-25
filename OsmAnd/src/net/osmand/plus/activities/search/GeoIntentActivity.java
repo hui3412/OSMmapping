@@ -11,20 +11,15 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 
 import net.osmand.PlatformUtil;
-import net.osmand.data.PointDescription;
 import net.osmand.plus.OsmAndTaskManager;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.OsmandListActivity;
-import net.osmand.plus.settings.backend.OsmandSettings;
-import net.osmand.util.Algorithms;
-import net.osmand.util.GeoParsedPoint;
-import net.osmand.util.GeoPointParserUtil;
+import net.osmand.plus.mapcontextmenu.other.SharedPlace;
+import net.osmand.plus.mapcontextmenu.other.SharedPlaceOpener;
 
 import org.apache.commons.logging.Log;
-
-import java.util.List;
 
 public class GeoIntentActivity extends OsmandListActivity {
 
@@ -48,15 +43,20 @@ public class GeoIntentActivity extends OsmandListActivity {
 					getString(R.string.searching_address));
 			GeoIntentTask task = new GeoIntentTask(intent, progress);
 
-			progress.setOnCancelListener(dialog -> task.cancel(true));
+			progress.setOnCancelListener(dialog -> {
+				task.cancel(true);
+				finish();
+			});
 			progress.setCancelable(true);
 
 			OsmAndTaskManager.executeTask(task);
 			setIntent(null);
+		} else {
+			finish(); // there is nothing to show here
 		}
 	}
 
-	private class GeoIntentTask extends AsyncTask<Void, Void, List<GeoParsedPoint>> {
+	private class GeoIntentTask extends AsyncTask<Void, Void, SharedPlace> {
 
 		private final Intent intent;
 		private final ProgressDialog progress;
@@ -78,14 +78,14 @@ public class GeoIntentActivity extends OsmandListActivity {
 		 * @return
 		 */
 		@Override
-		protected List<GeoParsedPoint> doInBackground(Void... nothing) {
+		protected SharedPlace doInBackground(Void... nothing) {
 			try {
 				while (app.isApplicationInitializing()) {
 					Thread.sleep(200);
 				}
 				Uri uri = intent.getData();
 				if (uri != null) {
-					return GeoPointParserUtil.parsePoints(uri.toString());
+					return SharedPlace.Companion.readLink(uri.toString());
 				}
 			} catch (Exception e) {
 				LOG.error(e);
@@ -94,7 +94,7 @@ public class GeoIntentActivity extends OsmandListActivity {
 		}
 
 		@Override
-		protected void onPostExecute(List<GeoParsedPoint> points) {
+		protected void onPostExecute(SharedPlace place) {
 			if (progress != null && progress.isShowing()) {
 				try {
 					progress.dismiss();
@@ -102,22 +102,11 @@ public class GeoIntentActivity extends OsmandListActivity {
 					LOG.error(e);
 				}
 			}
-			if (Algorithms.isEmpty(points)) {
-				return;
-			}
 			try {
-				GeoParsedPoint point = points.get(0);
-				if (point != null && point.isGeoPoint()) {
-					PointDescription pd = new PointDescription(point.getLatitude(), point.getLongitude());
-					if (!Algorithms.isEmpty(point.getLabel())) {
-						pd.setName(point.getLabel());
-					}
-					settings.setMapLocationToShow(point.getLatitude(), point.getLongitude(),
-							settings.getLastKnownMapZoom(), pd);
+				if (place != null) {
+					SharedPlaceOpener.open(app, place);
 				} else {
-					Uri uri = intent.getData();
-					String searchString = point != null && point.isGeoAddress() ? point.getQuery() : uri.toString();
-					settings.setSearchRequestToShow(searchString);
+					app.showToastMessage(R.string.shared_link_failed);
 				}
 				MapActivity.launchMapActivityMoveToTop(GeoIntentActivity.this);
 				GeoIntentActivity.this.finish();

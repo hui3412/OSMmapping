@@ -1154,7 +1154,8 @@ public class MenuBuilder {
 	}
 
 	private void openUrl(@NonNull Context context, @NonNull String value) {
-		AndroidUtils.openUrl(context, value, isNightMode());
+		// Many websites are saved as "www.example.com", which no browser accepts
+		AndroidUtils.openUrl(context, value.contains(":/") ? value : "http://" + value, isNightMode());
 	}
 
 	@NonNull
