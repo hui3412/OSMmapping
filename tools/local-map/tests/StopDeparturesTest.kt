@@ -127,8 +127,8 @@ fun main(args: Array<String>) {
 	var other = 0
 	var opposite = 0
 	var single = 0
-	val some = stops.indices.filter { it % 7 == 0 }
-	for (index in some) {
+	val sample = stops.indices.filter { it % 7 == 0 }
+	for (index in sample) {
 		val stop = stops[index]
 		val code = stop.name.substringAfter(" · ", "")
 		val exact = board.atStop(stop(stop.point.lat, stop.point.lon, StmBoard.shortName(stop.name), codes = setOf(code)), 0)
@@ -140,8 +140,8 @@ fun main(args: Array<String>) {
 			if (own.groupBy { it.line }.any { (_, l) -> l.map { it.head.substringBefore(' ') }.toSet().size > 1 }) opposite++ else single++
 		}
 	}
-	println("\n${some.size} stops: $wrong not found by code, $other not by name; both directions at $opposite, one at $single")
-	check(wrong == 0 && other < some.size / 100)
+	println("\n${sample.size} stops: $wrong not found by code, $other not by name; both directions at $opposite, one at $single")
+	check(wrong == 0 && other < sample.size / 100)
 
 	// Tomorrow, read only for this place, is the same as the whole timetable of that day
 	println()

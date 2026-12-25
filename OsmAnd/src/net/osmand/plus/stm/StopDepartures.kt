@@ -183,21 +183,23 @@ private class StopDeparturesView(private val map: MapActivity, private val stop:
 		}
 		val count = if (showAll || rows.size <= MOST + 1) rows.size else MOST
 		for ((line, next) in rows.take(count)) {
-			addView(StmStyle.row(context, night, line, next, now).apply { setOnClickListener { open(line) } })
+			addView(StmStyle.row(context, night, line, next, now).apply {
+				setOnClickListener { found?.let { LineSheet.show(map, it.day, line, next[0]) } }
+			})
 		}
 		if (count < rows.size) addView(link(context.getString(R.string.departures_more, rows.size - count)) {
 			showAll = true
 			render()
 			relayout.run()
 		})
-		if (message == null) addView(link(context.getString(R.string.departures_all)) { open(null) })
+		if (message == null) addView(link(context.getString(R.string.departures_all)) { open() })
 		addView(View(context).apply {
 			setBackgroundColor(ColorUtilities.getColor(context, if (night) R.color.divider_color_dark else R.color.divider_color_light))
 		}, LayoutParams(LayoutParams.MATCH_PARENT, dp(1)))
 	}
 
-	private fun open(line: StmBoard.Line?) {
-		StopTimesSheet.show(map, stop, found?.place?.name ?: return, line)
+	private fun open() {
+		StopTimesSheet.show(map, stop, found?.place?.name ?: return, null)
 	}
 
 	private fun link(value: String, action: () -> Unit) = text(value, 15f, ColorUtilities.getActiveColor(context, night)).apply {

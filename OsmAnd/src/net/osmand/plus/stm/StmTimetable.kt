@@ -16,7 +16,7 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /** What is near a place right now. [places] is null when there is no stop around. */
-internal class NearbyDepartures(val places: List<StmBoard.Place>?, val now: Int)
+internal class NearbyDepartures(val places: List<StmBoard.Place>?, val now: Int, val day: LocalDate)
 
 /**
  * Keeps today's timetable in memory while a transit profile is on. There is only ever one copy: the nearby departures
@@ -78,7 +78,7 @@ internal object StmTimetable : ComponentCallbacks2 {
 				val current = board?.takeIf { it.covers(now) } ?: read(app, now.toLocalDate())
 				if (current != null) {
 					val seconds = current.seconds(now)
-					result = NearbyDepartures(current.nearby(StmRouter.Point(lat, lon), seconds), seconds)
+					result = NearbyDepartures(current.nearby(StmRouter.Point(lat, lon), seconds), seconds, current.day)
 				}
 			} catch (_: InterruptedException) {
 				return@submit
@@ -132,6 +132,10 @@ internal object StmTimetable : ComponentCallbacks2 {
 	 * Like [ask], for another day. Reads only the lines around [near], which is small, and keeps nothing of it.
 	 */
 	fun <T : Any> askDay(app: OsmandApplication, day: LocalDate, near: StmRouter.Point, work: (StmBoard) -> T?,
+		wanted: () -> Boolean, answer: (T?) -> Unit) = askDay(app, day, { StopMatch.around(it, near) }, work, wanted, answer)
+
+	/** Like [ask], for one day. Reads only the lines that [only] keeps when that day is not in memory. */
+	fun <T : Any> askDay(app: OsmandApplication, day: LocalDate, only: (StmRouter) -> (StmRouter.Pattern) -> Boolean, work: (StmBoard) -> T?,
 		wanted: () -> Boolean, answer: (T?) -> Unit) {
 		worker.execute {
 			if (!wanted()) return@execute
@@ -139,7 +143,7 @@ internal object StmTimetable : ComponentCallbacks2 {
 			try {
 				val known = board?.takeIf { it.day == day } ?: run {
 					val router = StmRouter()
-					router.only = StopMatch.around(router, near)
+					router.only = only(router)
 					load(app, router, day)
 					StmBoard(router, day)
 				}

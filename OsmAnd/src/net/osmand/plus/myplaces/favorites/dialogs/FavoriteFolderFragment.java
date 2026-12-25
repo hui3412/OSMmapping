@@ -315,8 +315,21 @@ public class FavoriteFolderFragment extends BaseFavoriteListFragment
 
 	@NonNull
 	public FavoriteListSortMode getTracksSortMode() {
-		FavoriteSortModesHelper sortModesHelper = app.getFavoriteSortModesHelper();
-		return sortModesHelper.requireSortMode(getSelectedFolderSortId());
+		return getOrder(getSelectedFolderSortId()).getOrder();
+	}
+
+	@Override
+	public boolean isNearestOn() {
+		return getOrder(getSelectedFolderSortId()).isNearest();
+	}
+
+	@Override
+	public void setNearestOn(boolean on) {
+		if (isAdded()) {
+			String sortId = getSelectedFolderSortId();
+			saveOrder(sortId, getOrder(sortId).switched(on));
+			updateContent();
+		}
 	}
 
 	@Override
@@ -324,9 +337,8 @@ public class FavoriteFolderFragment extends BaseFavoriteListFragment
 		if (sortSubFolders) {
 			//sortSubFolder(sortMode);
 		} else {
-			FavoriteSortModesHelper sortModesHelper = app.getFavoriteSortModesHelper();
-			sortModesHelper.setSortMode(getSelectedFolderSortId(), sortMode);
-			sortModesHelper.syncSettings();
+			String sortId = getSelectedFolderSortId();
+			saveOrder(sortId, getOrder(sortId).picked(sortMode));
 			updateContent();
 		}
 	}

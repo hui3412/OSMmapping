@@ -71,7 +71,7 @@ class NearbySheet : BottomSheetDialogFragment() {
 					places.isEmpty() -> message(R.string.nearby_nothing)
 					else -> {
 						header()
-						for (place in places) card(place, result.now)
+						for (place in places) card(place, result)
 					}
 				}
 			}
@@ -95,7 +95,7 @@ class NearbySheet : BottomSheetDialogFragment() {
 		content.addView(text(getString(id), 17f, secondary()).apply { setPadding(dp(16), dp(16), dp(16), 0) })
 	}
 
-	private fun card(place: StmBoard.Place, now: Int) {
+	private fun card(place: StmBoard.Place, near: NearbyDepartures) {
 		val card = LinearLayout(requireContext()).apply {
 			orientation = LinearLayout.VERTICAL
 			background = rounded(ColorUtilities.getListBgColor(context, night), 12)
@@ -116,7 +116,9 @@ class NearbySheet : BottomSheetDialogFragment() {
 				LinearLayout.LayoutParams(dp(16), dp(16)))
 			setOnClickListener { showOnMap(place) }
 		})
-		for (line in place.lines) card.addView(StmStyle.row(requireContext(), night, line, line.departures, now).apply { setOnClickListener { showOnMap(place) } })
+		for (line in place.lines) card.addView(StmStyle.row(requireContext(), night, line, line.departures, near.now).apply {
+			setOnClickListener { (activity as? MapActivity)?.let { LineSheet.show(it, near.day, line, line.departures[0]) } }
+		})
 		content.addView(card, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
 			.apply { setMargins(dp(16), dp(12), dp(16), 0) })
 	}
@@ -145,7 +147,7 @@ class NearbySheet : BottomSheetDialogFragment() {
 	}
 
 	companion object {
-		private const val TAG = "NearbySheet"
+		internal const val TAG = "NearbySheet"
 
 		fun show(activity: MapActivity) {
 			val manager = activity.supportFragmentManager

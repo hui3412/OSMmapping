@@ -5,6 +5,7 @@ import android.widget.TextView
 import net.osmand.data.LatLon
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
+import net.osmand.plus.parkwalk.ParkWalk
 import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.stm.OnBoard
 import net.osmand.plus.stm.ScheduledResult
@@ -70,7 +71,7 @@ class ModeTimes {
 			val from: LatLon? = app.targetPointsHelper.pointToStart?.latLon ?: times.position()
 			if (from != null && to != null) {
 				val stops = TripStop.current(app)
-				for (mode in modes) times.trip(mode, from, to, stops, planned = true)?.let { trips[mode] = it }
+				for (mode in modes) times.trip(mode, from, ParkWalk.endFor(app, mode) ?: to, stops, planned = true)?.let { trips[mode] = it }
 			}
 		}
 		val real = realSeconds(app, selected)
