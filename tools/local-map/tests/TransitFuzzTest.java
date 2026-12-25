@@ -345,7 +345,7 @@ public class TransitFuzzTest {
 							"\n      instead of " + text(simple.router, simple.way));
 				}
 			}
-			for (List<StmTrips.Step> trip : trips.leaving(order, stays, 75000, 5)) verify(trips, running, trip, points, stays, 75000);
+			for (List<StmTrips.Step> trip : trips.leaving(order, stays, 75000, 5, 100_800)) verify(trips, running, trip, points, stays, 75000);
 			for (List<StmTrips.Step> trip : trips.arriving(order, stays, 5000 + random.nextInt(80000), 5)) verify(trips, running, trip, points, stays, trip.get(0).getLeave());
 		}
 	}
