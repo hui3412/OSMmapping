@@ -82,11 +82,10 @@ public class RouteStatisticCard extends MapBaseCard {
 
 		// The same arrival as on the route screen, with the time at stops
 		int stays = StopStays.total(app);
-		String distance = OsmAndFormatter.getFormattedDistance(routingHelper.getLeftDistance(), app);
-		String arrival = OsmAndFormatter.getFormattedTimeShort(time + stays, true);
 		TextView distanceTv = view.findViewById(R.id.distance);
-		distanceTv.setText(distance + " · " + arrival);
-		distanceTv.setContentDescription(distance + ", " + app.getString(R.string.arrive_at_time, arrival));
+		distanceTv.setText(OsmAndFormatter.getFormattedDistance(routingHelper.getLeftDistance(), app));
+		TextView arrivalTv = view.findViewById(R.id.arrival);
+		arrivalTv.setText(app.getString(R.string.arrive_at_time, OsmAndFormatter.getFormattedTimeShort(time + stays, true)));
 		TextView included = view.findViewById(R.id.stops_included);
 		included.setText(app.getString(R.string.stops_included, StopStays.label(app, stays)));
 		included.setVisibility(stays > 0 ? View.VISIBLE : View.GONE);

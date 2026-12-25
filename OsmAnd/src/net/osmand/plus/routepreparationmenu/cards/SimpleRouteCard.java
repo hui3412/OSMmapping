@@ -10,6 +10,7 @@ import static net.osmand.plus.utils.OsmAndFormatter.getFormattedDuration;
 import static net.osmand.plus.utils.OsmAndFormatter.getFormattedTimeShort;
 
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -27,12 +28,10 @@ import net.osmand.plus.charts.OrderedLineDataSet;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.routepreparationmenu.EmissionHelper;
 import net.osmand.plus.routepreparationmenu.EmissionHelper.MotorType;
-import net.osmand.plus.routepreparationmenu.RouteScreenStyle;
 import net.osmand.plus.routepreparationmenu.TripInfo;
 import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.stops.StopStays;
 import net.osmand.plus.settings.backend.ApplicationMode;
-import net.osmand.plus.widgets.dialogbutton.DialogButton;
 import net.osmand.shared.gpx.GpxFile;
 import net.osmand.shared.gpx.GpxTrackAnalysis;
 
@@ -131,13 +130,11 @@ public class SimpleRouteCard extends MapBaseCard {
 	}
 
 	private void setupDetailsButton() {
-		DialogButton button = view.findViewById(R.id.details_button);
-		button.setOnClickListener(v -> notifyCardPressed());
-		RouteScreenStyle.applyButton(button.getButtonView(), false, nightMode);
+		view.findViewById(R.id.details_button).setOnClickListener(v -> notifyCardPressed());
 
-		DialogButton copyButton = view.findViewById(R.id.copy_trip_button);
+		ImageView copyButton = view.findViewById(R.id.copy_trip_button);
+		copyButton.setImageDrawable(getActiveIcon(R.drawable.ic_action_copy));
 		copyButton.setOnClickListener(v -> TripInfo.copy(mapActivity));
-		RouteScreenStyle.applyButton(copyButton.getButtonView(), false, nightMode);
 	}
 
 	private void setupFirstRow() {
@@ -146,11 +143,10 @@ public class SimpleRouteCard extends MapBaseCard {
 		duration.setText(getFormattedDuration(leftTime, app));
 
 		int stays = StopStays.total(app);
-		String distance = getFormattedDistance(routingHelper.getLeftDistance(), app);
-		String time = getFormattedTimeShort(leftTime + stays, true);
-		TextView distanceAndArrival = view.findViewById(R.id.distance_and_arrival);
-		distanceAndArrival.setText(distance + " · " + time);
-		distanceAndArrival.setContentDescription(distance + ", " + app.getString(R.string.arrive_at_time, time));
+		TextView distance = view.findViewById(R.id.distance);
+		distance.setText(getFormattedDistance(routingHelper.getLeftDistance(), app));
+		TextView arrival = view.findViewById(R.id.arrival);
+		arrival.setText(app.getString(R.string.arrive_at_time, getFormattedTimeShort(leftTime + stays, true)));
 		// The duration is only the time on the way
 		TextView included = view.findViewById(R.id.stops_included);
 		included.setText(app.getString(R.string.stops_included, StopStays.label(app, stays)));

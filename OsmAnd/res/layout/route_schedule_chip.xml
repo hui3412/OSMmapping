@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Opens the departure time and transit options of the timetable and mixed transport modes -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	xmlns:tools="http://schemas.android.com/tools"
+	android:id="@+id/schedule_button"
+	android:layout_width="wrap_content"
+	android:layout_height="match_parent"
+	android:gravity="center_vertical"
+	android:minWidth="@dimen/lm_row"
+	android:orientation="horizontal">
+
+	<androidx.appcompat.widget.AppCompatImageView
+		android:id="@+id/schedule_icon"
+		android:layout_width="20dp"
+		android:layout_height="20dp"
+		android:importantForAccessibility="no"
+		tools:src="@drawable/ic_action_time" />
+
+	<ProgressBar
+		android:id="@+id/schedule_progress"
+		style="?android:attr/progressBarStyleSmall"
+		android:layout_width="20dp"
+		android:layout_height="20dp"
+		android:importantForAccessibility="no"
+		android:visibility="gone" />
+
+	<net.osmand.plus.widgets.TextViewEx
+		android:id="@+id/schedule_description"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:layout_marginHorizontal="6dp"
+		android:maxLines="1"
+		android:textSize="@dimen/lm_text_secondary"
+		app:typefaceWeight="medium"
+		tools:text="Leave now" />
+
+	<androidx.appcompat.widget.AppCompatImageView
+		android:layout_width="16dp"
+		android:layout_height="16dp"
+		android:importantForAccessibility="no"
+		app:srcCompat="@drawable/ic_action_arrow_down"
+		app:tint="?attr/secondary_icon_color" />
+
+</LinearLayout>

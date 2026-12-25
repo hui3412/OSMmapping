@@ -7,13 +7,10 @@
 	<color name="route_screen_separator_dark">#48484A</color>
 
 	<!-- Starting height, MapRouteInfoMenuFragment adjusts it to the font size -->
-	<dimen name="route_screen_modes_height">78dp</dimen>
+	<dimen name="route_screen_modes_height">66dp</dimen>
 	<dimen name="route_screen_touch_size">44dp</dimen>
 	<dimen name="route_screen_main_button_height">50dp</dimen>
-	<dimen name="route_screen_row_height">52dp</dimen>
+	<dimen name="route_screen_row_height">48dp</dimen>
 	<dimen name="route_screen_row_divider_start">52dp</dimen>
 	<dimen name="route_screen_duration_text_size">28sp</dimen>
-	<!-- Arrival and distance, on the same line as the duration -->
-	<dimen name="route_screen_value_text_size">18sp</dimen>
-	<dimen name="route_screen_card_button_height">48dp</dimen>
 </resources>

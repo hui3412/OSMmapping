@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sizes shared by our own compact screens. Rows are minimum heights, so that large text still fits. -->
+<resources>
+	<dimen name="lm_row">48dp</dimen>
+	<dimen name="lm_row_two">60dp</dimen>
+	<dimen name="lm_gap">12dp</dimen>
+	<dimen name="lm_text_secondary">13sp</dimen>
+	<dimen name="lm_text_value">20sp</dimen>
+	<!-- Leave and arrival time at the top right of a trip -->
+	<dimen name="lm_text_second_value">17sp</dimen>
+	<!-- How long a trip takes, when several are compared -->
+	<dimen name="lm_text_trip">24sp</dimen>
+</resources>

@@ -2,6 +2,8 @@
 <resources>
 	<!-- Stops on the route screen -->
 	<string name="stops_add">Add stop</string>
+	<string name="stops_add_short">+ Stop</string>
+	<string name="step_length">then %1$s</string>
 	<string name="stops_edit_all">Edit all stops</string>
 	<string name="stops_remove">Remove %1$s</string>
 	<string name="stops_move">Move %1$s</string>

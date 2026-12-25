@@ -40,7 +40,7 @@ import kotlin.math.roundToInt
 
 /**
  * The stops and the destination in the grey From / To group of the route screen, in the order of the trip, with
- * "Add stop" and "Find best order" below. Without stops the normal To row stays, and only "Add stop" is added.
+ * "Add stop" and "Find best order" below. Without stops the normal To row stays, which has its own button to add one.
  */
 class StopRows(private val menu: MapRouteInfoMenu) {
 
@@ -60,26 +60,21 @@ class StopRows(private val menu: MapRouteInfoMenu) {
 		val destination = app.targetPointsHelper.pointToNavigate
 		val following = app.routingHelper.currentGPXRoute != null
 		group.removeAllViews()
-		AndroidUiHelper.updateVisibility(group, destination != null && !following)
-		if (destination == null || following) return
 		val stops = app.targetPointsHelper.intermediatePointsNavigation
+		val shown = destination != null && !following && stops.isNotEmpty()
+		AndroidUiHelper.updateVisibility(group, shown)
+		if (destination == null || !shown) return
 		val mode = app.routingHelper.appMode
 		val view = Builder(activity, group.context, night)
-		if (stops.isNotEmpty()) {
-			// The destination is one of the rows, so that it can be moved
-			AndroidUiHelper.updateVisibility(mainView.findViewById(R.id.ToLayout), false)
-			view.places(group, stops + destination)
-		}
+		// The destination is one of the rows, so that it can be moved
+		AndroidUiHelper.updateVisibility(mainView.findViewById(R.id.ToLayout), false)
+		view.places(group, stops + destination)
 		// The offline map transit of OsmAnd knows no stops
 		val known = !app.routingHelper.isPublicTransportMode || mode == ApplicationMode.TIMETABLE || mode == ApplicationMode.MIXED
-		if (!known && stops.isEmpty()) {
-			AndroidUiHelper.updateVisibility(group, false)
-			return
-		}
 		val sortable = OrderSearch.kindOf(mode) != null
 		val free = freeEnd == destination.latLon
-		view.actions(group, known, stops.isNotEmpty(), sortable && (stops.size > 1 || stops.size == 1 && free), free)
-		if (sortable && stops.isNotEmpty()) view.endSwitch(group, destination, free)
+		view.actions(group, known, sortable && (stops.size > 1 || stops.size == 1 && free), free)
+		if (sortable) view.endSwitch(group, destination, free)
 	}
 
 	fun onPause() {
@@ -283,7 +278,7 @@ class StopRows(private val menu: MapRouteInfoMenu) {
 		}
 
 		/** "Add stop", "Find best order" and the list of all points for everything else. */
-		fun actions(group: LinearLayout, add: Boolean, edit: Boolean, order: Boolean, free: Boolean) {
+		fun actions(group: LinearLayout, add: Boolean, order: Boolean, free: Boolean) {
 			val row = FrameLayout(context)
 			val line = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
 			row.addView(line, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -322,15 +317,13 @@ class StopRows(private val menu: MapRouteInfoMenu) {
 					line.addView(text, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
 				}
 			}
-			if (edit) {
-				val button = button(R.drawable.ic_action_edit_dark, context.getString(R.string.stops_edit_all))
-				ripple(button)
-				button.setOnClickListener {
-					menu.hide()
-					WaypointsFragment.showInstance(activity, true)
-				}
-				line.addView(button, LinearLayout.LayoutParams(dp(44f), ViewGroup.LayoutParams.MATCH_PARENT))
+			val button = button(R.drawable.ic_action_edit_dark, context.getString(R.string.stops_edit_all))
+			ripple(button)
+			button.setOnClickListener {
+				menu.hide()
+				WaypointsFragment.showInstance(activity, true)
 			}
+			line.addView(button, LinearLayout.LayoutParams(dp(44f), ViewGroup.LayoutParams.MATCH_PARENT))
 		}
 
 		fun endSwitch(group: LinearLayout, destination: TargetPoint, free: Boolean) {
