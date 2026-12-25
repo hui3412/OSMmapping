@@ -95,4 +95,17 @@
 
     </FrameLayout>
 
+    <!-- Starts in the empty margin of the block before it -->
+    <ImageButton
+        android:id="@+id/road_closed_button"
+        android:layout_width="48dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="-12dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/road_closed"
+        android:scaleType="center"
+        android:src="@drawable/ic_action_road_closed"
+        android:tint="?attr/active_color_basic"
+        android:visibility="gone" />
+
 </LinearLayout>

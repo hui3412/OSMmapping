@@ -172,6 +172,7 @@ class RouteRecalculationHelper {
 			}
 			// try remove false route-recalculated prompts by checking direction to second route node
 			boolean wrongMovementDirection = false;
+			boolean askedFor = routingHelper.getRoadClosed().takeAnnouncement();
 			List<Location> routeNodes = res.getImmutableAllLocations();
 			if (routeNodes != null && res.currentRoute + 1 < routeNodes.size()) {
 				wrongMovementDirection = SuppressedRecalculationPrompt.isRouteAgainstMovement(start, res);
@@ -189,7 +190,8 @@ class RouteRecalculationHelper {
 				if (newRoute) {
 					suppressedRecalculationPrompt.reset();
 					getVoiceRouter().newRouteIsCalculated(true);
-				} else if (suppressedRecalculationPrompt.shouldAnnounce(System.currentTimeMillis(), wrongMovementDirection)) {
+				} else if (suppressedRecalculationPrompt.shouldAnnounce(System.currentTimeMillis(), wrongMovementDirection)
+						|| askedFor) {
 					getVoiceRouter().newRouteIsCalculated(false);
 				}
 			}
@@ -325,6 +327,7 @@ class RouteRecalculationHelper {
 			params.fast = getSettings().FAST_ROUTE_MODE.getModeValue(mode);
 			params.mode = mode;
 			params.ctx = app;
+			params.closedRoads = routingHelper.getRoadClosed().getClosedRoads();
 			boolean updateProgress = false;
 			if (params.mode.getRouteService() == RouteService.OSMAND) {
 				params.calculationProgress = new RouteCalculationProgress();
@@ -504,6 +507,13 @@ class RouteRecalculationHelper {
 			}
 			RouteCalculationResult prev = routingHelper.getRoute();
 			OsmandApplication app = routingHelper.getApplication();
+			if (params.alternateResultListener == null && params.closedRoads != null
+					&& !routingHelper.getRoadClosed().acceptRoute(params.closedRoads, res)) {
+				if (!updateProgress) {
+					app.runInUIThread(() -> routingThreadHelper.onRouteCalculationFinish(params));
+				}
+				return; // the old route stays
+			}
 			if (res.isCalculated() || res.hasMissingMaps()) {
 				if (params.alternateResultListener != null) {
 					params.alternateResultListener.onRouteCalculated(res);

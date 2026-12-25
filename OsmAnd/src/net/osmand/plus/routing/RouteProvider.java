@@ -313,6 +313,7 @@ public class RouteProvider {
 		if (cf == null) {
 			return null;
 		}
+		cf.closedRoads = params.closedRoads;
 		PrecalculatedRouteDirection precalculated = null;
 		if (calcGPXRoute) {
 			ArrayList<Location> sublist = findStartAndEndLocationsFromRoute(params.gpxRoute.points,
@@ -326,7 +327,8 @@ public class RouteProvider {
 			//cf.planRoadDirection = 1;
 		}
 		// BUILD context
-		NativeOsmandLibrary lib = settings.SAFE_MODE.get() ? null : NativeOsmandLibrary.getLoadedLibrary();
+		// only the Java routing can close a piece of a road
+		NativeOsmandLibrary lib = settings.SAFE_MODE.get() || params.closedRoads != null ? null : NativeOsmandLibrary.getLoadedLibrary();
 		// check loaded files
 		int leftX = MapUtils.get31TileNumberX(params.start.getLongitude());
 		int rightX = leftX;
@@ -466,7 +468,7 @@ public class RouteProvider {
 				} catch(RuntimeException e) {
 					params.ctx.runInUIThread(() -> {
 						log.error("Runtime error: " + e.getMessage(), e);
-						if (!params.silent) {
+						if (!params.silent && params.closedRoads == null) { // RoadClosed tells when there is no way around
 							params.ctx.showToastMessage(R.string.complex_route_calculation_failed, e.getMessage());
 						}
 					});

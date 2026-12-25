@@ -84,6 +84,9 @@ public class RoutingConfiguration {
 
 	public int directionPointsRadius = 30; // 30 m
 
+	// pieces of road closed for this calculation only (Java routing), null when there are none
+	public ClosedRoads closedRoads;
+
 	// ! MAIN parameter to approximate (35m good for custom recorded tracks)
 	public float minPointApproximation = 50;
 

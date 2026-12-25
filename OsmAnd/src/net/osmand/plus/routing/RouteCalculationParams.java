@@ -5,6 +5,7 @@ import net.osmand.data.LatLon;
 import net.osmand.gpx.GPXFile;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.settings.backend.ApplicationMode;
+import net.osmand.router.ClosedRoads;
 import net.osmand.router.RouteCalculationProgress;
 import net.osmand.shared.gpx.GpxFile;
 
@@ -32,6 +33,8 @@ public class RouteCalculationParams {
 	public boolean initialCalculation;
 	public boolean silent; // never show messages, used by calculations the user did not ask for
 	public GpxFile gpxFile;
+
+	public ClosedRoads closedRoads; // stretches closed with "Road closed" on this trip
 
 	public RouteCalculationProgress calculationProgress;
 	public RouteCalculationProgressListener calculationProgressListener;

@@ -477,6 +477,11 @@ public class BinaryRoutePlanner {
 
 	private double calculateRouteSegmentTime(RoutingContext ctx, boolean reverseWaySearch, RouteSegment segment) {
 		final RouteDataObject road = segment.road;
+		// a route may leave the closed piece it starts on, but not enter one
+		if (ctx.config.closedRoads != null && segment.getParentRoute() != null
+				&& ctx.config.closedRoads.isClosed(road, segment.getSegmentStart(), segment.getSegmentEnd())) {
+			return -1;
+		}
 		// store <segment> in order to not have unique <segment, direction> in visitedSegments
 		short segmentInd = reverseWaySearch ? segment.getSegmentStart() : segment.getSegmentEnd();
 		short prevSegmentInd = !reverseWaySearch ? segment.getSegmentStart() : segment.getSegmentEnd();

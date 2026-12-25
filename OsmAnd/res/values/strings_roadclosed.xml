@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="road_closed">Road closed</string>
+	<string name="road_closed_descr">While navigating, go around the next stretch of road. It is forgotten when the trip ends.</string>
+	<string name="road_closed_going_around">Going around %1$s</string>
+	<string name="road_closed_no_way">No other way around %1$s</string>
+	<string name="road_closed_nothing_ahead">Nothing to go around before your next stop</string>
+	<string name="road_closed_road_ahead">the road ahead</string>
+</resources>
