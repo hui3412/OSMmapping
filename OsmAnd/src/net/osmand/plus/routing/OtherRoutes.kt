@@ -287,7 +287,7 @@ class OtherRoutes private constructor(private val app: OsmandApplication) {
 		private const val MOST_TRIES = 5
 		private const val MOST_SEARCHES = 3
 		/** Metres. */
-		private const val SAME_END = 100f
+		private const val SAME_END = 30f
 
 		/** Other calculations beside the navigation wait for this one. */
 		@JvmStatic
