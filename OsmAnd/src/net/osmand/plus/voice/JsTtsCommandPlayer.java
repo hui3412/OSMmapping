@@ -25,6 +25,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.io.SequenceInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
@@ -58,7 +59,9 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 
 	@Override
 	protected Reader openVoiceScript() throws IOException {
-		return new InputStreamReader(app.getAssets().open("voice/en/en_tts.js"), StandardCharsets.UTF_8);
+		// Our own wording comes second, so it replaces OsmAnd's
+		return new InputStreamReader(new SequenceInputStream(app.getAssets().open("voice/en/en_tts.js"),
+				app.getAssets().open("en_prompts.js")), StandardCharsets.UTF_8);
 	}
 
 	@NonNull
