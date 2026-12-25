@@ -1,0 +1,6 @@
+# What is shown under Settings > About > What's new. Newest version first: the version number on its own line,
+# then one short line for each change. Lines that start with # are not shown.
+5668
+Update the app from Settings > About
+Weekly backup to a folder you choose
+Report a problem yourself; nothing is sent on its own

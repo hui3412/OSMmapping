@@ -55,7 +55,6 @@ class BackupPageFragment : MainSettingsFragment() {
 			backup.problem == WeeklyBackup.Problem.FOLDER -> getString(R.string.weekly_backup_no_folder)
 			else -> backup.folderName
 		}
-		row("weekly_backup_now").isVisible = backup.folder != null
 		row("weekly_backup_now").isEnabled = !backup.running
 	}
 
@@ -86,7 +85,7 @@ class BackupPageFragment : MainSettingsFragment() {
 				showBackup()
 			}
 			"weekly_backup_folder" -> choose()
-			"weekly_backup_now" -> backup.backUpNow()
+			"weekly_backup_now" -> if (backup.folder == null) choose() else backup.backUpNow()
 			else -> return super.onPreferenceClick(preference)
 		}
 		return true
