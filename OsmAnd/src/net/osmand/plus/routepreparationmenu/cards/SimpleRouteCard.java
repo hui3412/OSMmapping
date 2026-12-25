@@ -147,12 +147,14 @@ public class SimpleRouteCard extends MapBaseCard {
 
 		int stays = StopStays.total(app);
 		String distance = getFormattedDistance(routingHelper.getLeftDistance(), app);
-		String arrival = app.getString(R.string.arrive_at_time, getFormattedTimeShort(leftTime + stays, true));
+		String time = getFormattedTimeShort(leftTime + stays, true);
 		TextView distanceAndArrival = view.findViewById(R.id.distance_and_arrival);
-		String text = app.getString(R.string.ltr_or_rtl_combine_via_bold_point, distance, arrival);
-		// The duration above is only the time on the way
-		distanceAndArrival.setText(stays == 0 ? text
-				: text + ", " + app.getString(R.string.stops_included, StopStays.label(app, stays)));
+		distanceAndArrival.setText(distance + " · " + time);
+		distanceAndArrival.setContentDescription(distance + ", " + app.getString(R.string.arrive_at_time, time));
+		// The duration is only the time on the way
+		TextView included = view.findViewById(R.id.stops_included);
+		included.setText(app.getString(R.string.stops_included, StopStays.label(app, stays)));
+		AndroidUiHelper.updateVisibility(included, stays > 0);
 	}
 
 	private void setupAttachToRoadsCard() {

@@ -199,6 +199,7 @@ public class PublicTransportCard extends MapBaseCard {
 		boolean badgesRowClickable = !routeInfoVisible && !routeButtonsVisible;
 		createRouteBadges(segments, badgesRowClickable);
 
+		view.findViewById(R.id.route_header).setVisibility(routeInfoVisible ? View.VISIBLE : View.GONE);
 		view.findViewById(R.id.route_info).setVisibility(routeInfoVisible ? View.VISIBLE : View.GONE);
 		view.findViewById(R.id.route_buttons).setVisibility(routeButtonsVisible ? View.VISIBLE : View.GONE);
 		if (badgesRowClickable) {
@@ -218,30 +219,27 @@ public class PublicTransportCard extends MapBaseCard {
 
 		TextView durationLine = view.findViewById(R.id.route_duration);
 		TextView fromLine = view.findViewById(R.id.from_line);
-		TextView wayLine = view.findViewById(R.id.way_line);
-		TextView intervalLine = view.findViewById(R.id.interval_line);
+		TextView timesText = view.findViewById(R.id.trip_times);
 
 		durationLine.setText(OsmAndFormatter.getFormattedDuration(getTravelTime(segments), app));
-		fromLine.setText(getFirstLineDescrSpan());
-		wayLine.setText(getSecondLineDescrSpan(segments));
+		CharSequence way = getSecondLineDescrSpan(segments);
 		if (routeResult instanceof ScheduledResult) {
 			ScheduledResult result = (ScheduledResult) routeResult;
 			String duration = StmPlanner.duration(result.getFinish() - result.getLeave());
 			durationLine.setText(duration);
-			// The duration has its own line above
-			fromLine.setText(result.summary().replace("  ·  " + duration, ""));
+			timesText.setText(StmPlanner.clock(result.getLeave()) + " → " + StmPlanner.clock(result.getFinish()));
 			ScheduledLeg first = (ScheduledLeg) segments.get(0);
 			ScheduledLeg last = (ScheduledLeg) segments.get(segments.size() - 1);
-			intervalLine.setText(net.osmand.plus.stm.StmStyle.warn(app, result.note(), segments));
 			if (first.getEntryMode() != net.osmand.plus.stm.AccessMode.WALK || last.getExitMode() != net.osmand.plus.stm.AccessMode.WALK) {
-				wayLine.setText((first.getStayOn() != null ? "" : first.getEntryMode().getLabel() + " "
-						+ StmPlanner.duration((int) first.walkTime) + "  •  ") + last.getExitMode().getLabel() + " " + StmPlanner.duration(last.getFinalWalk()));
+				way = (first.getStayOn() != null ? "" : first.getEntryMode().getLabel() + " "
+						+ StmPlanner.duration((int) first.walkTime) + " · ") + last.getExitMode().getLabel() + " " + StmPlanner.duration(last.getFinalWalk());
 			}
-			intervalLine.setVisibility(result.note().isEmpty() ? View.GONE : View.VISIBLE);
-		} else if (hasInterval(segments)) {
-			intervalLine.setText(getIntervalDescr(segments));
-			intervalLine.setVisibility(View.VISIBLE);
+			String leaveIn = result.getHome() >= 60 ? "Leave in " + StmPlanner.duration(result.getHome()) : "";
+			fromLine.setText(joined(leaveIn, way, net.osmand.plus.stm.StmStyle.warn(app, result.note(), segments)));
+		} else {
+			fromLine.setText(joined(getFirstLineDescrSpan(), way, hasInterval(segments) ? getIntervalDescr(segments) : ""));
 		}
+		timesText.setVisibility(routeResult instanceof ScheduledResult ? View.VISIBLE : View.GONE);
 
 		updateDepartureTimes();
 		updateButtons();
@@ -252,6 +250,17 @@ public class PublicTransportCard extends MapBaseCard {
 		if (transparentBackground) {
 			view.findViewById(R.id.routes_info_container).setBackground(null);
 		}
+	}
+
+	/** One line of facts. Keeps the colours and bold names in them. */
+	private CharSequence joined(CharSequence... parts) {
+		android.text.SpannableStringBuilder line = new android.text.SpannableStringBuilder();
+		for (CharSequence part : parts) {
+			if (part.length() == 0) continue;
+			if (line.length() > 0) line.append(" · ");
+			line.append(part);
+		}
+		return line;
 	}
 
 	private boolean hasInterval(List<TransportRouteResultSegment> segments) {
@@ -327,7 +336,7 @@ public class PublicTransportCard extends MapBaseCard {
 		String firstLine = Algorithms.capitalizeFirstLetter(app.getString(R.string.shared_string_from)) + " " + name;
 
 		if (segments.size() > 1) {
-			firstLine += "  •  " + app.getString(R.string.transfers_size, (segments.size() - 1));
+			firstLine += " · " + app.getString(R.string.transfers_size, (segments.size() - 1));
 		}
 
 		SpannableString firstLineDesc = new SpannableString(firstLine);
@@ -359,7 +368,7 @@ public class PublicTransportCard extends MapBaseCard {
 		String travelDistStr = OsmAndFormatter.getFormattedDistance(travelDist, app);
 
 		// The length of the whole trip says little when the timetable gives its duration
-		String secondLine = (routeResult instanceof ScheduledResult ? "" : travelDistStr + "  •  ") + app.getString(R.string.shared_string_walk) + " " + walkTimeStr + ", " + walkDistanceStr;
+		String secondLine = (routeResult instanceof ScheduledResult ? "" : travelDistStr + " · ") + app.getString(R.string.shared_string_walk) + " " + walkTimeStr + ", " + walkDistanceStr;
 
 		SpannableString secondLineDesc = new SpannableString(secondLine);
 

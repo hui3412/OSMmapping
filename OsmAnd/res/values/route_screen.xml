@@ -13,4 +13,7 @@
 	<dimen name="route_screen_row_height">52dp</dimen>
 	<dimen name="route_screen_row_divider_start">52dp</dimen>
 	<dimen name="route_screen_duration_text_size">28sp</dimen>
+	<!-- Arrival and distance, on the same line as the duration -->
+	<dimen name="route_screen_value_text_size">18sp</dimen>
+	<dimen name="route_screen_card_button_height">48dp</dimen>
 </resources>

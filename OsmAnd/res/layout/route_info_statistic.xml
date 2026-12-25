@@ -22,25 +22,45 @@
 			android:paddingTop="@dimen/content_padding_small"
 			android:paddingBottom="@dimen/content_padding_small_half">
 
-			<net.osmand.plus.widgets.TextViewEx
-				android:id="@+id/firstRow"
+			<LinearLayout
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:textAlignment="viewStart"
-				android:textColor="?android:textColorPrimary"
-				android:textSize="@dimen/route_screen_duration_text_size"
-				android:textStyle="bold"
-				tools:text="39 min" />
+				android:baselineAligned="true"
+				android:orientation="horizontal">
+
+				<net.osmand.plus.widgets.TextViewEx
+					android:id="@+id/firstRow"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_weight="1"
+					android:textAlignment="viewStart"
+					android:textColor="?android:textColorPrimary"
+					android:textSize="@dimen/route_screen_duration_text_size"
+					android:textStyle="bold"
+					tools:text="39 min" />
+
+				<TextView
+					android:id="@+id/distance_and_arrival"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginStart="@dimen/content_padding_small"
+					android:maxLines="1"
+					android:textColor="?android:textColorPrimary"
+					android:textSize="@dimen/route_screen_value_text_size"
+					android:textStyle="bold"
+					tools:text="34,2 km · 17:47" />
+
+			</LinearLayout>
 
 			<TextView
-				android:id="@+id/distance_and_arrival"
+				android:id="@+id/stops_included"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:layout_marginBottom="@dimen/text_margin_small"
 				android:textAlignment="viewStart"
 				android:textColor="?android:textColorSecondary"
-				android:textSize="@dimen/default_list_text_size"
-				tools:text="34,2 km • Arrive at 17:47" />
+				android:textSize="@dimen/default_desc_text_size"
+				android:visibility="gone"
+				tools:text="30 min at stops included" />
 
 			<LinearLayout
 				android:id="@+id/secondRow"
@@ -153,8 +173,8 @@
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:paddingHorizontal="@dimen/content_padding"
-			android:paddingTop="@dimen/content_padding_small"
-			android:paddingBottom="@dimen/content_padding">
+			android:paddingTop="@dimen/content_padding_half"
+			android:paddingBottom="@dimen/content_padding_small">
 
 			<LinearLayout
 				android:layout_width="match_parent"
