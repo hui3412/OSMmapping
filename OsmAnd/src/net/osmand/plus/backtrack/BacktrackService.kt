@@ -199,7 +199,7 @@ class BacktrackService : Service(), LocationListener {
 	companion object {
 		private val log = PlatformUtil.getLog(BacktrackService::class.java)
 		private const val NOTIFICATION_ID = 12
-		private const val PAUSED_ID = 13
+		private const val PAUSED_ID = 15
 		private const val ACTION_STOP = "stop_backtrack"
 		private const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 

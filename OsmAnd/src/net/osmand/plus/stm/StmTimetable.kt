@@ -32,7 +32,7 @@ internal object StmTimetable : ComponentCallbacks2 {
 	private const val WAIT_AFTER_LOW_MEMORY = 120_000L
 
 	@Volatile private var board: StmBoard? = null
-	/** Not before this moment, after Android asked for memory or a load failed. */
+	/** Not before this moment, after memory ran low while the app was in use or a load failed. */
 	@Volatile private var pausedUntil = 0L
 	private var request: Future<*>? = null
 	private val waiting = ArrayList<(NearbyDepartures?) -> Unit>()
@@ -126,7 +126,9 @@ internal object StmTimetable : ComponentCallbacks2 {
 
 	override fun onTrimMemory(level: Int) {
 		// Leaving the app for a moment is no reason to load everything again
-		if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND || level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) freeMemory()
+		if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) freeMemory()
+		// In the background nothing loads it, and it has to be there soon after coming back
+		else if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) release()
 	}
 
 	@Deprecated("Deprecated in Java")

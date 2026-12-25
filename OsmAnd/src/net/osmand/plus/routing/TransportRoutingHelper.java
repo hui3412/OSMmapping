@@ -835,6 +835,10 @@ public class TransportRoutingHelper {
 			} catch (Exception e) {
 				error = e.getMessage();
 				log.error(e);
+			} catch (OutOfMemoryError e) {
+				// A timetable is large. Without an answer the screen would wait forever.
+				error = routingHelper.getApplication().getString(R.string.public_transport_route_out_of_memory);
+				log.error("Not enough memory for the route", e);
 			}
 			OsmandApplication app = routingHelper.getApplication();
 			if (params.calculationProgress.isCancelled) {

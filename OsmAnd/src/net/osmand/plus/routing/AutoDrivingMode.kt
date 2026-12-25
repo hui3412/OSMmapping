@@ -17,7 +17,12 @@ internal class AutoDrivingMode(private val app: OsmandApplication) {
 	private val decision = AutoDrivingDecision()
 
 	fun update(location: Location?) {
-		if (location == null || !settings.AUTO_DRIVING.get()) return
+		if (location == null) return
+		if (!settings.AUTO_DRIVING.get()) {
+			// From now on the mode is the user's own choice
+			if (settings.AUTO_DRIVING_ACTIVE.get()) settings.AUTO_DRIVING_ACTIVE.set(false)
+			return
+		}
 		val routing = app.routingHelper
 		if (routing.isFollowingMode || routing.isRoutePlanningMode || routing.isRouteCalculated) return
 		val mode = settings.applicationMode
@@ -64,6 +69,8 @@ internal class AutoDrivingDecision {
 
 	private var fastSince = 0L
 	private var lastFast = 0L
+	/** The last time it was fast on a road. */
+	private var lastGood = 0L
 	private var waitForStop = false
 
 	fun declined() {
@@ -72,7 +79,8 @@ internal class AutoDrivingDecision {
 	}
 
 	fun next(now: Long, browsing: Boolean, fast: Boolean, onRoad: Boolean, needed: Long, stopTime: Long): Change? {
-		if (lastFast == 0L) lastFast = now
+		// Driving at the first position: the app was closed since it switched, so that trip is over
+		if (lastFast == 0L) lastFast = if (browsing) now else now - stopTime
 		if (fast) lastFast = now
 		if (now - lastFast > TRIP_OVER) waitForStop = false
 		if (!browsing) {
@@ -81,10 +89,11 @@ internal class AutoDrivingDecision {
 			return if (stopTime > 0 && now - lastFast >= stopTime) Change.BROWSE.also { lastFast = now } else null
 		}
 		if (!fast || !onRoad || waitForStop) {
-			// One slow or lost reading should not start the count again
-			if (now - lastFast > 5000 || waitForStop) fastSince = 0L
+			// One slow or lost reading should not start the count again, but a train that crosses a road should
+			if (now - lastGood > 5000 || waitForStop) fastSince = 0L
 			return null
 		}
+		lastGood = now
 		if (fastSince == 0L) fastSince = now
 		if (now - fastSince < needed) return null
 		fastSince = 0L

@@ -28,7 +28,7 @@ own history. `git show 290e94d` is every change made before the redesign (63 fil
 | "I'm on board": start a trip inside a bus, train or métro | `stm/OnBoard.kt` (state, planning), `stm/OnBoardSheet.kt`; no Android in `stm/RideFinder.kt` (guesses), `stm/OnBoardRide.kt`, `stm/OnBoardTrips.kt`; checks in `tools/local-map/tests/OnBoardTest.kt` |
 | E-bike profile and routing | `stm/TravelSettings.kt`, `settings/backend/ApplicationMode.java`, `routing/routing.xml` in the resources patch |
 | Driving tones, stop signs, speed alerts | `routing/DrivingTones.kt`, `routing/DrivingStopSigns.kt`, `activities/AdditionalFeatures.kt` |
-| Automatic driving mode from Browse map | `routing/AutoDrivingMode.kt`, `settings/fragments/AutoDrivingSettings.kt` |
+| Automatic driving mode from Browse map | `routing/AutoDrivingMode.kt`, `settings/fragments/AutoDrivingSettings.kt`; checks in `tools/local-map/tests/AutoDrivingTest.java` |
 | Backtrack: exact line you start by hand, and background dots | `backtrack/` (own service and database); the exact line uses OsmAnd trip recording |
 | Loading the map while zooming | `OsmandMapTileView.applyDrawingSpeed()`, setting `SMOOTH_ZOOM` |
 | Reordering of route icons | `profiles/RouteIconOrder.kt` |

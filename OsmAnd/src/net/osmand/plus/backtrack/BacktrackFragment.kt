@@ -151,7 +151,7 @@ class BacktrackFragment : BaseSettingsFragment() {
 				view?.postDelayed({ if (isAdded) setupPreferences() }, 600)
 			}
 			"backtrack_return" -> if (!BacktrackActions.goBack(activity)) app.showShortToastMessage(R.string.backtrack_nothing)
-			"backtrack_save" -> BacktrackActions.save(activity)
+			"backtrack_save" -> BacktrackActions.save(activity) { if (isAdded) setupPreferences() }
 			"backtrack_clear" -> AlertDialog.Builder(themedInflater.context).setTitle(R.string.backtrack_clear)
 				.setMessage(R.string.backtrack_clear_descr)
 				.setNegativeButton(R.string.shared_string_cancel, null)

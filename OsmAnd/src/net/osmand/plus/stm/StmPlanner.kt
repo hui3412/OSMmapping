@@ -102,6 +102,19 @@ object StmPlanner {
 		val efficient get() = mode == Timing.DAILY
 	}
 	@Volatile private var selected: Search? = null
+	@Volatile private var selectedAt: ZonedDateTime? = null
+	private const val OVER_AFTER = 12 * 3600L
+	private const val NIGHT_END = 28 * 3600L
+
+	/** The time the user chose, or null for now. One that was still ahead then but is long past is from an earlier trip. */
+	private fun chosen(): Search? {
+		val search = selected ?: return null
+		if (search.live) return search
+		val end = search.date.atStartOfDay(zone).plusSeconds(if (search.efficient) NIGHT_END else search.seconds + OVER_AFTER)
+		if (selectedAt?.isBefore(end) != true || ZonedDateTime.now(zone).isBefore(end)) return search
+		selected = null
+		return null
+	}
 
 	/** The chosen time for trips with stops. */
 	internal class Moment(val date: LocalDate, val seconds: Int, val arrive: Boolean, val daily: Boolean) {
@@ -109,7 +122,7 @@ object StmPlanner {
 	}
 	internal fun moment(): Moment {
 		val now = ZonedDateTime.now(zone)
-		val saved = selected
+		val saved = chosen()
 		return if (saved == null || saved.live) Moment(now.toLocalDate(), now.toLocalTime().toSecondOfDay(), saved?.mode == Timing.ARRIVE, false)
 		else Moment(saved.date, saved.seconds, saved.mode == Timing.ARRIVE, saved.efficient)
 	}
@@ -118,7 +131,7 @@ object StmPlanner {
 		selected = null
 	}
 	@JvmStatic fun searchLabel(): String {
-		val query = selected ?: return "Leave now"
+		val query = chosen() ?: return "Leave now"
 		if (query.live) return if (query.mode == Timing.ARRIVE) "Arrive by now" else "Leave now"
 		return if (query.efficient) "${query.mode.label} · ${dayLabel(query.date)}"
 		else "${query.mode.label} ${clock(query.seconds)} · ${dayLabel(query.date)}"
@@ -178,7 +191,7 @@ object StmPlanner {
 
 	@JvmStatic fun routes(app: OsmandApplication, cfg: TransportRoutingConfiguration, start: LatLon, end: LatLon, mixed: Boolean): List<TransportRouteResult> {
 		val now = ZonedDateTime.now(zone)
-		val saved = selected
+		val saved = chosen()
 		val search = if (saved == null || saved.live)
 			Search(now.toLocalDate(), now.toLocalTime().toSecondOfDay(), saved?.mode ?: Timing.LEAVE, true)
 		else saved
@@ -243,7 +256,7 @@ object StmPlanner {
 		val ctx = net.osmand.plus.utils.UiUtilities.getThemedContext(activity, night)
 		val builder = AlertDialog.Builder(ctx).setTitle(if (mixed) "Mixed transport" else "Public transport")
 		val now = ZonedDateTime.now(zone)
-		val saved = selected
+		val saved = chosen()
 		val manual = saved?.takeUnless { it.live }
 		var day = manual?.date ?: now.toLocalDate()
 		var seconds = manual?.seconds ?: now.toLocalTime().toSecondOfDay()
@@ -304,6 +317,7 @@ object StmPlanner {
 			val previous = selected
 			val changed = if (query.live) previous == null || !previous.live || previous.mode != query.mode else previous != query
 			selected = query
+			selectedAt = ZonedDateTime.now(zone)
 			val helper = app.routingHelper
 			if (helper.appMode != profile) {
 				helper.setAppMode(profile)

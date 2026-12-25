@@ -50,10 +50,12 @@ object GetOffReminder {
 	@JvmStatic
 	fun startWithNavigation(activity: MapActivity) {
 		val app = activity.app
-		if (!app.settings.GET_OFF_REMINDER.get()) return
-		val current = app.transportRoutingHelper.currentRouteResult ?: return
-		if (rules != null && route === current) return
-		start(activity, current, true)
+		val current = if (app.settings.GET_OFF_REMINDER.get()) app.transportRoutingHelper.currentRouteResult else null
+		val before = rules
+		if (before != null && current != null && route === current) return
+		if (current != null) start(activity, current, true)
+		// This trip has no reminder, for example because it leaves much later. The one before must not go on buzzing.
+		if (before != null && rules === before && withNavigation) stop(app)
 	}
 
 	/** Ends a reminder that came with navigation. One started with the button goes on. */

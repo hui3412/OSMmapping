@@ -48,8 +48,8 @@ object BacktrackActions {
 		plugin(app)?.stopRecording()
 	}
 
-	fun save(activity: MapActivity) {
-		plugin(activity.app)?.saveCurrentTrack(null, activity)
+	fun save(activity: MapActivity, done: () -> Unit) {
+		plugin(activity.app)?.saveCurrentTrack(done, activity)
 	}
 
 	/** Navigates along the recorded line, from its end to its start. False when nothing was recorded yet. */
