@@ -19,7 +19,7 @@ own history. `git show 290e94d` is every change made before the redesign (63 fil
 
 | Feature | Where (under `OsmAnd/src/net/osmand/plus/` unless noted) |
 | --- | --- |
-| Offline Kokoro voice, with Montréal street names | `voice/KokoroSpeech.kt`, `voice/MontrealSpeech.kt`, `voice/JsTtsCommandPlayer.java`, `assets/montreal-lexicon.txt`, `tools/voice/` |
+| Offline Kokoro voice, with Montréal street names | `voice/KokoroSpeech.kt`, `voice/MontrealSpeech.kt`, `voice/JsTtsCommandPlayer.java`, `assets/en_prompts.js` (our wording, read after OsmAnd's `en_tts.js`), `assets/montreal-lexicon.txt` (the engine skips words in no lexicon), `tools/voice/`; checks in `tools/local-map/tests/VoicePromptsTest.kt` |
 | STM bus/metro, exo and REM timetables | `stm/`, `assets/{stm,exo,rem}.bin`, `tools/stm/` |
 | Mixed transport (walk, car, bike or e-bike at each end of transit) | `stm/StmPlanner.kt`, `stm/TravelSettings.kt` |
 | Next departures on the map card and "Nearby" sheet | `stm/NearbySection.kt`, `stm/NearbySheet.kt`, `stm/StmBoard.kt`; `stm/StmTimetable.kt` keeps the one copy in memory |
@@ -43,6 +43,8 @@ How the map itself is drawn has been left alone so far.
 - **Map screen:** `mapmenu/MapSearchPanel.kt` is the bottom card (search, directions, menu). It is placed by
   `views/controls/MapHudLayout.java`, and `views/layers/MapControlsLayer.java` decides when it shows. It hides during
   navigation and route planning, when OsmAnd's separate buttons return. Layers, location and compass are top right.
+  `map_hud_layout.xml` exists three times (`layout`, `layout-land`, `layout-sw600dp`): a view the code looks up must be
+  in all of them, or the app crashes when the phone is turned.
 - **Menu:** `mapmenu/MapMenuSheet.kt` replaces the side drawer. `MapActivity.openDrawer()` opens it (also by swiping in
   from the screen edge). Rows come from `MapActivityActions.createNormalOptionsMenu()`, so hidden and reordered items
   still work. *Library* groups favorites, markers, tracks, notes and edits. *Extras* holds everything added by plugins.

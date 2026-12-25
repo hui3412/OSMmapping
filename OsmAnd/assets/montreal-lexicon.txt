@@ -35,6 +35,7 @@ ainsley ɛ ̃ s l ˈ ɛ
 ainslie ɛ ̃ s l ˈ i
 aird ˈ ɛ ʁ
 airlie ɛ ʁ l ˈ i
+airports ˈ ɛ ɹ p ˌ ɔ ɹ t s
 albanel a l b a n ˈ ɛ l
 albani a l b a n ˈ i
 albareto a l b a ʁ t ˈ o
@@ -88,6 +89,7 @@ anges ˈ ɑ ̃ ʒ
 angevins ɑ ̃ ʒ v ˈ ɛ ̃
 angrignon ɑ ̃ ɡ ʁ i n j ˈ ɔ ̃
 angus ɑ ̃ ɡ ˈ y s
+animals ˈ æ n ə m ᵊ l z
 anita a n i t ˈ a
 ann ˈ a n
 anse ˈ ɑ ̃ s
@@ -1403,6 +1405,7 @@ gounod ɡ u n ˈ ɔ d
 goupil ɡ u p ˈ i
 gowdridge ɡ ɔ w d ʁ ˈ i ʤ
 goyer ɡ w a j ˈ e
+gps ʤ ˌ i p ˌ i ˈ ɛ s
 grady ɡ ɹ ˈ e ɪ d i
 granby ɡ ɹ ˈ a n b i
 grandbois ɡ ʁ ɑ ̃ d b w ˈ a
@@ -1561,6 +1564,7 @@ hormidas ɔ ʁ m i d ˈ a
 horne ˈ ɔ ʁ n
 hornell h ɔ ː n ˈ ɛ l
 hortie ɔ ʁ t ˈ i
+hospitals h ˈ ɑ s p ˌ ɪ ɾ ᵊ l z
 houde ˈ u d
 houel w ˈ ɛ l
 houle u l ˈ e
@@ -2053,6 +2057,7 @@ maritain m a ʁ i t ˈ ɛ ̃
 marius m a ʁ j ˈ y s
 marivaux m a ʁ i v ˈ o
 marjolaine m a ʁ ʒ o l ˈ ɛ n
+markets m ˈ ɑ ɹ k ə t s
 markham m ˈ ɑ ː k ə m
 marlatt m a ʁ l ˈ a t
 marlboro m a ʁ l b o ʁ ˈ o
@@ -2194,6 +2199,7 @@ minden m ɛ ̃ d ˈ ɛ n
 minerve m i n ˈ ɛ ʁ v
 miniac m i n j ˈ a k
 minicut m ˈ ɪ n ɪ k ˌ ʌ t
+minutes m ˈ ɪ n ə t s
 miquelon m i k l ˈ ɔ ̃
 miquet m i k ˈ ɛ
 mirabeau m i ʁ a b ˈ o
@@ -2268,6 +2274,7 @@ moyen m w a j ˈ ɛ ̃
 moyle m w ˈ a l
 moyne m w ˈ a n
 mozart m o z ˈ a ʁ
+mtla ə
 mtlchamplain ʃ ɑ ̃ p l ˈ ɛ ̃
 mtldame d ˈ a m
 mtlest ˈ ɛ s t
@@ -2282,6 +2289,7 @@ mtlpie p ˈ i
 mtlquebec k e b ˈ ɛ k
 mtlsaint s ˈ ɛ ̃
 mtltalon t a l ˈ ɔ ̃
+mtlthe ð ə
 muguets m y ɡ ˈ ɛ
 muir m y ˈ i ʁ
 mullins m y l ˈ ɛ ̃
@@ -2362,6 +2370,7 @@ oblats ɔ b l ˈ a
 oddera ɔ d ʁ ˈ a
 odette o d ˈ ɛ t
 odile o d ˈ i l
+offices ˈ ɔ f ə s ᵻ z
 ogilvie o ʒ i l v ˈ i
 ogilvy ˈ ɒ ɡ ɪ l v i
 olier o l j ˈ e
@@ -2479,6 +2488,7 @@ peterson p ˈ i ː t ə s ə n
 petrin p e t ʁ ˈ ɛ ̃
 peugeot p ø ʒ ˈ o
 peupliers p ø p l i ˈ e
+pharmacies f ˈ ɑ ɹ m ə s i z
 philias f i l j ˈ a
 philippe f i l ˈ i p
 philips f i l ˈ i p s
@@ -2503,6 +2513,7 @@ plaines p l ˈ ɛ n
 plaisance p l ɛ z ˈ ɑ ̃ s
 plamondon p l a m ɔ ̃ d ˈ ɔ ̃
 plante p l ˈ ɑ ̃ t
+platforms p l ˈ æ t f ˌ ɔ ɹ m z
 pleiade p l e j ˈ a d
 plessis p l ɛ s ˈ i
 plinguet p l ɛ ̃ ɡ ˈ ɛ
@@ -2604,7 +2615,9 @@ ravenel ʁ a v n ˈ ɛ l
 raymond ʁ ɛ m ˈ ɔ ̃
 raynor ʁ ɛ n ˈ ɔ ʁ
 reaux ʁ e ˈ o
+recalculated ɹ i k ˈ æ l k j ə l ˌ A ɾ ᵻ d
 recollets ʁ e k ɔ l ˈ ɛ
+recovered ɹ ə k ˈ ʌ v ə ɹ d
 redfern ʁ ɛ d f ˈ ɛ ʁ n
 redpath ɹ ˈ ɛ d p a θ
 reginald ʁ e ʒ i n ˈ a l d
@@ -2628,6 +2641,8 @@ rennie ʁ ɛ n ˈ i
 renou ʁ ə n ˈ u
 renty ɹ ˈ ɛ n t i
 repentigny ʁ ə p ɑ ̃ t i n j ˈ i
+residences ɹ ˈ ɛ z ə d ᵊ n s ᵻ z
+restaurants ɹ ˈ ɛ s t ə ɹ ə n t s
 resther ɹ ɪ s ð ə
 revcon ʁ ɛ v k ˈ ɔ ̃
 reverchon ʁ ə v ɛ ʁ ʃ ˈ ɔ ̃
@@ -2893,6 +2908,7 @@ strathearn s t ɹ ˈ a θ i ə n
 strathmore s t ɹ ˈ a θ m ɔ ː
 strathyre s t ʁ a t ˈ i ʁ
 struan s t ʁ y ˈ ɑ ̃
+students s t ˈ u d ᵊ n t s
 sublaines s y b l ˈ ɛ n
 sucrerie s y k ʁ ə ʁ ˈ i
 sud s ˈ y d
@@ -2935,6 +2951,7 @@ taywood t ˈ e ɪ w ʊ d
 teck t ˈ ɛ k
 tellier t ɛ l j ˈ e
 terbois t ɛ ʁ b w ˈ a
+terminals t ˈ ɜ ɹ m ə n ə l z
 terrebonne t ɛ ʁ b ˈ ɔ n
 tessier t ɛ s j ˈ e
 tetrault t e t ʁ ˈ o
