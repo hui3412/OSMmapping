@@ -83,7 +83,7 @@
                         android:layout_gravity="center_vertical"
                         android:layout_marginLeft="2dp"
                         android:textColor="?android:textColorSecondary"
-                        android:textSize="@dimen/default_sub_text_size"
+                        android:textSize="@dimen/default_desc_text_size"
                         tools:text="100500 km"
 	                    android:layout_marginStart="2dp" />
 
@@ -163,7 +163,7 @@
                         android:singleLine="true"
 
                         android:textColor="?android:textColorSecondary"
-                        android:textSize="@dimen/default_sub_text_size"
+                        android:textSize="@dimen/default_desc_text_size"
                         tools:text="10-12 am"/>
                 </LinearLayout>
 

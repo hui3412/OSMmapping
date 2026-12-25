@@ -19,6 +19,7 @@ import net.osmand.plus.search.NearbyPlacesAdapter.NearbyItemClickListener;
 import net.osmand.plus.search.dialogs.QuickSearchDialogFragment.SearchVisibilityListener;
 import net.osmand.plus.search.listitems.NearbyPlacesCard;
 import net.osmand.plus.search.listitems.QuickSearchListItem;
+import net.osmand.plus.search.places.PlaceCatalog;
 import net.osmand.plus.search.places.PlacesHeader;
 import net.osmand.plus.settings.fragments.HistoryItemsFragment;
 import net.osmand.plus.utils.UiUtilities;
@@ -111,7 +112,7 @@ public class QuickSearchHistoryListFragment extends QuickSearchListFragment impl
 			});
 		}
 		historyCollapsed = app.getSettings().EXPLORE_HISTORY_ROW_COLLAPSED.get();
-		updateHistoryCollapseIndicator();
+		updateSections();
 		getListView().setOnItemLongClickListener((parent, view, position, id) -> {
 			int index = position - ((ListView) parent).getHeaderViewsCount();
 			QuickSearchDialogFragment dialogFragment = getDialogFragment();
@@ -159,10 +160,13 @@ public class QuickSearchHistoryListFragment extends QuickSearchListFragment impl
 		historyTitleContainer.setOnClickListener(v -> {
 			historyCollapsed = !historyCollapsed;
 			app.getSettings().EXPLORE_HISTORY_ROW_COLLAPSED.set(historyCollapsed);
-			updateHistoryCollapseIndicator();
+			updateSections();
 			getDialogFragment().reloadHistory();
 		});
-		updateHistoryCollapseIndicator();
+		PlaceCatalog.Companion.paint(app, historyHeader.findViewById(R.id.history_icon),
+				R.drawable.ic_action_history, 0xFF7C7C83);
+		nearbyPlacesCard.setCollapseListener(this::updateSections);
+		updateSections();
 		getListView().addHeaderView(historyHeader, null, false);
 	}
 
@@ -170,10 +174,24 @@ public class QuickSearchHistoryListFragment extends QuickSearchListFragment impl
 		return !historyCollapsed;
 	}
 
+	/** Closed sections share one card with "All places", an open one has its own. */
+	private void updateSections() {
+		if (historyTitleContainer != null) {
+			boolean nearbyClosed = nearbyPlacesCard.isCollapsed();
+			boolean joined = nearbyClosed && historyCollapsed;
+			placesHeader.setJoinsNext(nearbyClosed);
+			nearbyPlacesCard.setJoinsNext(joined);
+			((View) historyTitleContainer.getParent()).setPadding(0,
+					joined ? 0 : getResources().getDimensionPixelSize(R.dimen.content_padding_small), 0, 0);
+		}
+		updateHistoryCollapseIndicator();
+	}
+
 	private void updateHistoryCollapseIndicator() {
 		if (historyTitleContainer != null) {
 			UiUtilities.applyCardItemBackground(historyTitleContainer,
-					historyCollapsed ? CardItemPosition.SINGLE : CardItemPosition.TOP);
+					!historyCollapsed ? CardItemPosition.TOP
+							: nearbyPlacesCard.isCollapsed() ? CardItemPosition.BOTTOM : CardItemPosition.SINGLE);
 		}
 		if (historyCollapseIndicator != null) {
 			int iconRes = historyCollapsed ? R.drawable.ic_action_arrow_down : R.drawable.ic_action_arrow_up;

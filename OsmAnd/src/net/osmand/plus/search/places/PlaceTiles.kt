@@ -24,6 +24,7 @@ class PlacesHeader(private val search: QuickSearchDialogFragment, inflater: Layo
 
 	private val app = parent.context.applicationContext as OsmandApplication
 	val view: View = inflater.inflate(R.layout.places_header, parent, false)
+	private val all: View
 	private val tiles: PlaceTilesView = view.findViewById(R.id.places_tiles)
 
 	// the setting keeps only a weak reference
@@ -36,8 +37,7 @@ class PlacesHeader(private val search: QuickSearchDialogFragment, inflater: Layo
 			EditPlaceButtonsFragment.show(search.childFragmentManager)
 		}
 		val container = view.findViewById<FrameLayout>(R.id.places_all_container)
-		val all = inflater.inflate(R.layout.places_row, container, false)
-		UiUtilities.applyCardItemBackground(all, CardItemPosition.SINGLE)
+		all = inflater.inflate(R.layout.places_row, container, false)
 		all.findViewById<TextView>(R.id.place_title).setText(R.string.places_all)
 		PlaceCatalog.paint(app, all.findViewById(R.id.place_icon), R.drawable.ic_action_categories_search,
 			ColorUtilities.getActiveColor(app, night))
@@ -59,6 +59,10 @@ class PlacesHeader(private val search: QuickSearchDialogFragment, inflater: Layo
 			override fun onViewDetachedFromWindow(v: View) = app.settings.PLACE_BUTTONS.removeListener(changed)
 		})
 	}
+
+	/** Whether the closed row below belongs to the same card. */
+	fun setJoinsNext(joins: Boolean) =
+		UiUtilities.applyCardItemBackground(all, if (joins) CardItemPosition.TOP else CardItemPosition.SINGLE)
 
 	/** Reads the buttons again, also because a saved filter may have a new name or be gone. */
 	fun reload() = PlaceCatalog.loadButtons(app) { tiles.show(it) }
