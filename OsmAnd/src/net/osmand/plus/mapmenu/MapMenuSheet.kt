@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.view.Gravity
@@ -14,10 +15,14 @@ import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.Switch
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.widget.NestedScrollView
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import net.osmand.aidlapi.OsmAndCustomizationConstants.*
@@ -63,6 +68,7 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 	private val travelTimes by lazy { PlaceTravelTimes(app, ::showTravelTime) }
 	private val placeTiles = HashMap<SpecialPointType, Pair<View, TextView>>()
 	private var opened = false
+	private var firstCard = true
 
 	private enum class Page { MAIN, LIBRARY, EXTRAS }
 
@@ -122,6 +128,7 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 		night = app.daynightHelper.isNightMode(ThemeUsageContext.OVER_MAP)
 		(dialog as? MapSheetDialog)?.setNight(night)
 		content.removeAllViews()
+		firstCard = true
 		content.setPadding(0, 0, 0, dp(24))
 		val handleColor = if (night) R.color.text_color_tertiary_dark else R.color.text_color_tertiary_light
 		content.addView(View(requireContext()).apply { background = rounded(color(handleColor), 3) },
@@ -135,10 +142,9 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			return
 		}
 		addLogo(activity)
-		addSearch(activity)
+		addSearch(activity, scroll)
 		addPlaces(activity)
 		if (adapter.getItemById(DRAWER_SWITCH_PROFILE_ID) != null) addProfiles(activity, scroll)
-		addQuickSettings(activity, scroll)
 		addItems(adapter.visibleItems, scroll)
 	}
 
@@ -153,13 +159,13 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 		}, block(ViewGroup.LayoutParams.WRAP_CONTENT, dp(12)))
 	}
 
-	private fun addSearch(activity: MapActivity) {
+	private fun addSearch(activity: MapActivity, scroll: NestedScrollView) {
 		val hint = ColorUtilities.getSecondaryTextColor(requireContext(), night)
 		val field = color(if (night) R.color.search_field_background_dark else R.color.search_field_background_light)
-		val row = LinearLayout(requireContext()).apply {
+		val search = LinearLayout(requireContext()).apply {
 			gravity = Gravity.CENTER_VERTICAL
+			background = InsetDrawable(pressable(rounded(field, 12)), 0, dp(2), 0, dp(2))
 			setPadding(dp(12), 0, dp(12), 0)
-			background = pressable(rounded(field, 12))
 			contentDescription = getString(R.string.search_button)
 			addView(ImageView(context).apply {
 				setImageDrawable(app.uiUtilities.getPaintedIcon(R.drawable.ic_action_search_dark, hint))
@@ -171,7 +177,10 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 				activity.fragmentsHelper.showQuickSearch(ShowQuickSearchMode.NEW_IF_EXPIRED, false)
 			}
 		}
-		content.addView(row, block(dp(44), dp(12)))
+		val row = LinearLayout(requireContext())
+		row.addView(search, LinearLayout.LayoutParams(0, dp(48), 1f))
+		addQuickSettings(activity, scroll, row)
+		content.addView(row, block(dp(48), dp(10)).apply { marginEnd = dp(14) })
 	}
 
 	private fun addPlaces(activity: MapActivity) {
@@ -183,23 +192,23 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 				orientation = LinearLayout.VERTICAL
 				gravity = Gravity.CENTER_HORIZONTAL
 				background = pressable(rounded(Color.TRANSPARENT, 12))
-				setPadding(dp(2), dp(6), dp(2), dp(6))
+				setPadding(dp(2), dp(4), dp(2), dp(4))
 				contentDescription = getString(title)
 				addView(ImageView(context).apply {
-					background = rounded(color(tile), 26)
-					setPadding(dp(14), dp(14), dp(14), dp(14))
+					background = rounded(color(tile), 22)
+					setPadding(dp(11), dp(11), dp(11), dp(11))
 					setImageDrawable(app.uiUtilities.getPaintedIcon(icon, Color.WHITE))
-				}, LinearLayout.LayoutParams(dp(52), dp(52)))
-				addView(text(getString(title), 12f, primary()).apply {
+				}, LinearLayout.LayoutParams(dp(44), dp(44)))
+				addView(text(getString(title), 13f, primary()).apply {
 					gravity = Gravity.CENTER
 					maxLines = 1
 					ellipsize = android.text.TextUtils.TruncateAt.END
-					setPadding(0, dp(6), 0, 0)
+					setPadding(0, dp(4), 0, 0)
 				})
 				val seconds = type?.let { travelTimes.seconds(it) }
 				if (type != null && seconds != null) {
 					// The line is there from the start, so nothing moves when the time comes in
-					val time = text("", 12f, ColorUtilities.getSecondaryTextColor(context, night)).apply {
+					val time = text("", 13f, ColorUtilities.getSecondaryTextColor(context, night)).apply {
 						gravity = Gravity.CENTER
 						maxLines = 1
 						importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -233,7 +242,7 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 		})
 		place(R.string.map_menu_transit, R.drawable.ic_action_bus_dark, R.color.settings_tile_indigo, { StmPlanner.show(activity) })
 		content.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-			ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
+			ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
 		if (opened) travelTimes.start()
 	}
 
@@ -263,29 +272,44 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 		}
 		strip.post { selected?.let { strip.scrollTo((it.left - dp(16)).coerceAtLeast(0), 0) } }
 		content.addView(strip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-			ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
+			ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
 	}
 
-	private fun addQuickSettings(activity: MapActivity, scroll: NestedScrollView) {
-		val row = LinearLayout(requireContext()).apply { setPadding(dp(16), 0, dp(8), 0) }
-		val active = ColorUtilities.getActiveColor(requireContext(), night)
+	/** Voice and dark map, beside Search. */
+	private fun addQuickSettings(activity: MapActivity, scroll: NestedScrollView, row: LinearLayout) {
 		val voice = !settings.VOICE_MUTE.get()
-		row.addView(chip(getString(R.string.map_menu_voice),
-			if (voice) R.drawable.ic_action_volume_up else R.drawable.ic_action_volume_mute, voice, active) {
+		row.addView(toggle(R.string.map_menu_voice,
+			if (voice) R.drawable.ic_action_volume_up else R.drawable.ic_action_volume_mute, voice) {
 			settings.VOICE_MUTE.set(voice)
 			render(scroll)
-		}, chipParams())
+		}, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(6) })
 		val darkMap = app.daynightHelper.isNightMode(ThemeUsageContext.MAP)
-		row.addView(chip(getString(R.string.map_menu_dark_map), R.drawable.ic_action_map_night, darkMap, active) {
+		row.addView(toggle(R.string.map_menu_dark_map, R.drawable.ic_action_map_night, darkMap) {
 			settings.DAYNIGHT_MODE.set(if (darkMap) DayNightMode.DAY else DayNightMode.NIGHT)
 			activity.refreshMapComplete()
 			render(scroll)
-		}, chipParams())
-		content.addView(HorizontalScrollView(requireContext()).apply {
-			isHorizontalScrollBarEnabled = false
-			addView(row)
-		}, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-			ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+		}, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(4) })
+	}
+
+	/** A round switch of 44 dp: filled when it is on. A long press shows its name. */
+	private fun toggle(title: Int, icon: Int, on: Boolean, click: () -> Unit) = ImageView(requireContext()).apply {
+		val active = ColorUtilities.getActiveColor(context, night)
+		background = InsetDrawable(pressable(rounded(if (on) active else ColorUtilities.getListBgColor(context, night), 22)), dp(2))
+		scaleType = ImageView.ScaleType.CENTER_INSIDE
+		setPadding(dp(12), dp(12), dp(12), dp(12))
+		setImageDrawable(app.uiUtilities.getPaintedIcon(icon, if (on) Color.WHITE else active))
+		contentDescription = getString(title)
+		TooltipCompat.setTooltipText(this, getString(title))
+		// Read aloud as a switch that is on or off
+		ViewCompat.setAccessibilityDelegate(this, object : AccessibilityDelegateCompat() {
+			override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+				super.onInitializeAccessibilityNodeInfo(host, info)
+				info.className = Switch::class.java.name
+				info.isCheckable = true
+				info.isChecked = on
+			}
+		})
+		setOnClickListener { click() }
 	}
 
 	private fun addItems(items: List<ContextMenuItem>, scroll: NestedScrollView) {
@@ -392,7 +416,7 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 		if (rows.isEmpty()) return
 		val card = LinearLayout(requireContext()).apply {
 			orientation = LinearLayout.VERTICAL
-			background = rounded(ColorUtilities.getListBgColor(context, night), 12)
+			background = rounded(ColorUtilities.getListBgColor(context, night), 14)
 			clipToOutline = true
 		}
 		for ((index, view) in rows.withIndex()) {
@@ -401,7 +425,8 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			}, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { marginStart = dp(60) })
 			card.addView(view)
 		}
-		content.addView(card, block(ViewGroup.LayoutParams.WRAP_CONTENT, dp(16)))
+		content.addView(card, block(ViewGroup.LayoutParams.WRAP_CONTENT, dp(if (firstCard) 8 else 12)))
+		firstCard = false
 	}
 
 	private fun itemRow(item: ContextMenuItem) =
@@ -412,7 +437,7 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 	private fun row(title: String?, descr: String?, icon: Int, tile: Int, click: (View) -> Unit) =
 		LinearLayout(requireContext()).apply {
 			gravity = Gravity.CENTER_VERTICAL
-			minimumHeight = dp(52)
+			minimumHeight = dp(48)
 			setPadding(dp(16), dp(6), dp(14), dp(6))
 			background = pressable(ColorDrawable(Color.TRANSPARENT))
 			val iconView = ImageView(context)
@@ -420,16 +445,30 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 				iconView.setImageDrawable(SettingsCards.tile(context, icon, color(tile)))
 			}
 			addView(iconView, LinearLayout.LayoutParams(dp(30), dp(30)))
+			val name = text(title, 17f, primary())
+			val details = descr?.let { text(it, 13f, ColorUtilities.getSecondaryTextColor(context, night)) }
+			// At the right when both fit, or else (long words, large letters) below the name
+			val beside = details != null &&
+				name.paint.measureText(title ?: "") + details.paint.measureText(details.text.toString()) + dp(12) <= rowTextWidth()
 			addView(LinearLayout(context).apply {
-				orientation = LinearLayout.VERTICAL
+				orientation = if (beside) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+				gravity = Gravity.CENTER_VERTICAL
 				setPaddingRelative(dp(14), 0, dp(8), 0)
-				addView(text(title, 17f, primary()))
-				if (descr != null) addView(text(descr, 13f, ColorUtilities.getSecondaryTextColor(context, night)))
+				addView(name)
+				if (details != null && beside) {
+					details.gravity = Gravity.END
+					addView(details, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) })
+				} else if (details != null) {
+					addView(details)
+				}
 			}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 			addView(ImageView(context).apply { setImageResource(R.drawable.ic_settings_chevron) },
 				LinearLayout.LayoutParams(dp(16), dp(16)))
 			setOnClickListener { click(it) }
 		}
+
+	/** What a row has for its words: the sheet without the margins, the icon and the arrow. */
+	private fun rowTextWidth() = resources.displayMetrics.widthPixels.coerceAtMost(dp(560)) - dp(2 * 16 + 16 + 30 + 14 + 8 + 16 + 14)
 
 	private fun click(item: ContextMenuItem, view: View) {
 		activityOrNull?.fragmentsHelper?.dismissCardDialog()
@@ -441,9 +480,11 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 	private fun chip(title: String, icon: Int, on: Boolean, accent: Int, click: () -> Unit) =
 		LinearLayout(requireContext()).apply {
 			gravity = Gravity.CENTER_VERTICAL
-			minimumHeight = dp(40)
+			minimumHeight = dp(48)
+			// 40 dp to see, 48 dp to touch
+			background = InsetDrawable(
+				pressable(rounded(if (on) accent else ColorUtilities.getListBgColor(context, night), 20)), 0, dp(4), 0, dp(4))
 			setPadding(dp(12), dp(8), dp(14), dp(8))
-			background = pressable(rounded(if (on) accent else ColorUtilities.getListBgColor(context, night), 20))
 			isSelected = on
 			contentDescription = title
 			// White cannot be read on a light profile colour such as yellow

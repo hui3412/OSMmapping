@@ -24,7 +24,7 @@ class MapSheetDialog(context: Context, private var night: Boolean) :
 	private var sheet: NestedScrollView? = null
 
 	init {
-		behavior.peekHeight = (context.resources.displayMetrics.heightPixels * 0.62f).toInt()
+		behavior.peekHeight = (context.resources.displayMetrics.heightPixels * 0.75f).toInt()
 		behavior.maxWidth = AndroidUtils.dpToPx(context, 560f)
 	}
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 	<string name="backtrack">Backtrack</string>
-	<string name="backtrack_descr">See where you have been, and find your way back</string>
+	<string name="backtrack_descr">Where you have been</string>
 	<string name="backtrack_detailed">Detailed</string>
 	<string name="backtrack_detailed_descr">An exact line, for a hike or a new area. You start it yourself.</string>
 	<string name="backtrack_start">Start recording</string>
