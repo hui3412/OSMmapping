@@ -89,6 +89,7 @@ abstract class PlacesPage : BaseFullScreenDialogFragment() {
 	}
 
 	protected fun show(newRows: List<Row>) {
+		view?.findViewById<View>(R.id.places_loading)?.isVisible = false
 		rows.clear()
 		rows.addAll(newRows)
 		adapter.notifyDataSetChanged()

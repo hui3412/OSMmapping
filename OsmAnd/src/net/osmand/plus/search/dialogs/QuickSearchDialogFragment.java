@@ -72,6 +72,7 @@ import net.osmand.plus.search.QuickSearchHelper;
 import net.osmand.plus.search.QuickSearchHelper.SearchHistoryAPI;
 import net.osmand.plus.search.ShareHistoryAsyncTask;
 import net.osmand.plus.search.ShareHistoryAsyncTask.OnShareHistoryListener;
+import net.osmand.plus.search.history.HistoryAddresses;
 import net.osmand.plus.search.history.HistoryEntry;
 import net.osmand.plus.search.history.SearchHistoryHelper;
 import net.osmand.plus.search.listitems.QuickSearchButtonListItem;
@@ -139,6 +140,10 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 	private static final String QUICK_SEARCH_SPATIAL_SCOPE_BBOX_BOTTOM_KEY = "quick_search_spatial_scope_bbox_bottom_key";
 	private static final String QUICK_SEARCH_USE_SPATIAL_SCOPE_KEY = "quick_search_use_spatial_scope_key";
 
+	private static final String QUICK_SEARCH_SORT_KEY = "quick_search_sort_key";
+	private static final String QUICK_SEARCH_SORT_CONTEXT_ID_KEY = "quick_search_sort_context_id_key";
+	private static final String QUICK_SEARCH_PLACE_FILTER_ID_KEY = "quick_search_place_filter_id_key";
+
 	private static final String QUICK_SEARCH_RUN_SEARCH_FIRST_TIME_KEY = "quick_search_run_search_first_time_key";
 	private static final String QUICK_SEARCH_PHRASE_DEFINED_KEY = "quick_search_phrase_defined_key";
 
@@ -188,6 +193,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 
 	private AccessibilityAssistant accessibilityAssistant;
 	private NavigationInfo navigationInfo;
+	private HistoryAddresses historyAddresses;
 
 	private QuickSearchHelper searchHelper;
 	private SearchUICore searchUICore;
@@ -222,11 +228,14 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 	private boolean sendEmptySearchBottomBarVisible;
 	private boolean runSearchFirstTime;
 	private boolean phraseDefined;
+	private boolean searchWithoutDelay;
+	private boolean onlineForThisText;
 	private boolean addressSearch;
 	private boolean categorySearchByFilter;
 	private SortByOption selectedSortByOption = SortByOption.RELEVANCE;
 	private String selectedSortContextId;
 	private String currentSearchFilterId;
+	private String placeFilterId;
 	private String currentCategoryFilterParams;
 	private final List<String> selectedResultPoiTypeNames = new ArrayList<>();
 	private final List<String> lastResultPoiTypeNames = new ArrayList<>();
@@ -305,6 +314,11 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		accessibilityAssistant = new AccessibilityAssistant(activity);
 		searchHelper = app.getSearchUICore();
 		searchUICore = searchHelper.getCore();
+		historyAddresses = new HistoryAddresses(app, () -> {
+			if (historySearchFragment != null && historySearchFragment.getListAdapter() != null) {
+				historySearchFragment.getListAdapter().notifyDataSetChanged();
+			}
+		});
 	}
 
 	@Override
@@ -333,6 +347,9 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			categorySearchByFilter = savedInstanceState.getBoolean(QUICK_SEARCH_CATEGORY_SEARCH_BY_FILTER_KEY, false);
 			currentSearchFilterId = savedInstanceState.getString(QUICK_SEARCH_CURRENT_FILTER_ID_KEY);
 			currentCategoryFilterParams = savedInstanceState.getString(QUICK_SEARCH_CURRENT_CATEGORY_FILTER_PARAMS_KEY);
+			selectedSortByOption = SortByOption.valueOf(savedInstanceState.getString(QUICK_SEARCH_SORT_KEY, SortByOption.RELEVANCE.name()));
+			selectedSortContextId = savedInstanceState.getString(QUICK_SEARCH_SORT_CONTEXT_ID_KEY);
+			placeFilterId = savedInstanceState.getString(QUICK_SEARCH_PLACE_FILTER_ID_KEY);
 			ArrayList<String> selectedPoiTypeNames = savedInstanceState.getStringArrayList(
 					QUICK_SEARCH_SELECTED_RESULT_POI_TYPE_NAMES_KEY);
 			if (selectedPoiTypeNames != null) {
@@ -486,9 +503,13 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		searchEditText = view.findViewById(R.id.searchEditText);
 		searchEditText.setOnEditorActionListener((v, actionId, event) -> {
 			if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-				String newQueryText = searchQuery + " ";
-				searchEditText.setText(newQueryText);
-				searchEditText.setSelection(newQueryText.length());
+				if (!Algorithms.isBlank(searchQuery) && !searchQuery.endsWith(" ")) {
+					String newQueryText = searchQuery + " ";
+					searchWithoutDelay = true;
+					searchEditText.setText(newQueryText);
+					searchWithoutDelay = false;
+					searchEditText.setSelection(newQueryText.length());
+				}
 				AndroidUtils.hideSoftKeyboard(requireActivity(), searchEditText);
 				return true;
 			}
@@ -498,6 +519,10 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			@Override
 			public void afterTextChanged(Editable s) {
 				String newQueryText = s.toString();
+				if (onlineForThisText && !searchQuery.equalsIgnoreCase(newQueryText)) {
+					onlineForThisText = false;
+					restoreSearch();
+				}
 				updateClearButtonAndHint();
 				updateClearButtonVisibility(true);
 				boolean textEmpty = newQueryText.isEmpty();
@@ -533,7 +558,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 						if (adapter != null) {
 							adapter.clear();
 						}
-						updateTopFilterChips();
+						updateToolbarButton();
 					} else {
 						runSearch();
 					}
@@ -755,6 +780,11 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			} else {
 				hideKeyboard();
 				searchUICore.resetSearch();
+				if (searchUICore.isOnlineSearch()) {
+					// or everything typed later is looked for online only
+					onlineForThisText = false;
+					restoreSearch();
+				}
 				searchEditText.setText("");
 				updateTabBarVisibility(true);
 			}
@@ -943,12 +973,26 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		if (mapCenter == null) {
 			return;
 		}
+		net.osmand.Location lastLocation = app.getLocationProvider().getLastKnownLocation();
+		if (lastLocation != null) {
+			// no updates come here while the search is around the map center
+			location = lastLocation;
+		}
 		useMapCenter = !isMapCenterAtMyLocation(mapCenter);
 		updateSearchAroundLocation(useMapCenter ? mapCenter : new LatLon(location.getLatitude(), location.getLongitude()));
 		updateUseMapCenterUI();
 		// history rows measure from the search location they were loaded with
 		reloadHistory();
 		updateContent(null);
+	}
+
+	/** The position was unknown when Search was opened, so it looks around the map center until now. */
+	private void onFirstLocation() {
+		if (centerLatLon == null && !paused && !hidden && isTextEmpty()) {
+			updateSearchAroundLocationAfterMapReturn();
+			updateClearButtonAndHint();
+			updateClearButtonVisibility(true);
+		}
 	}
 
 	private boolean isMapCenterAtMyLocation(@NonNull LatLon mapCenter) {
@@ -1354,7 +1398,9 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			selectedSortByOption = SortByOption.NEAREST;
 		} else if (!Algorithms.objectEquals(selectedSortContextId, sortContextId)) {
 			selectedSortContextId = sortContextId;
-			selectedSortByOption = SortByOption.RELEVANCE;
+			// a place button is for what is near, and relevance puts well-known places first
+			boolean placeButton = sortContextId != null && sortContextId.equals(placeFilterId);
+			selectedSortByOption = placeButton ? SortByOption.NEAREST : SortByOption.RELEVANCE;
 		}
 	}
 
@@ -1691,7 +1737,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 	}
 
 	private void applySelectedSortSetting() {
-		if (isNearestPoiSearch()) {
+		if (isNearestPoiSearch(selectedSortContextId)) {
 			selectedSortByOption = SortByOption.NEAREST;
 		}
 		SearchSettings settings = searchUICore.getSearchSettings();
@@ -1804,6 +1850,9 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 				categorySearchByFilter || activeCategoryFilterId != null);
 		outState.putString(QUICK_SEARCH_CURRENT_FILTER_ID_KEY, activeCategoryFilterId);
 		outState.putString(QUICK_SEARCH_CURRENT_CATEGORY_FILTER_PARAMS_KEY, currentCategoryFilterParams);
+		outState.putString(QUICK_SEARCH_SORT_KEY, selectedSortByOption.name());
+		outState.putString(QUICK_SEARCH_SORT_CONTEXT_ID_KEY, selectedSortContextId);
+		outState.putString(QUICK_SEARCH_PLACE_FILTER_ID_KEY, placeFilterId);
 		outState.putStringArrayList(QUICK_SEARCH_SELECTED_RESULT_POI_TYPE_NAMES_KEY,
 				new ArrayList<>(selectedResultPoiTypeNames));
 		if (centerLatLon != null) {
@@ -1831,11 +1880,11 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 	@Override
 	public void onResume() {
 		super.onResume();
-		if (!useMapCenter) {
-			startLocationUpdate();
-		}
 		expired = false;
 		paused = false;
+		if (!useMapCenter || location == null) {
+			startLocationUpdate();
+		}
 		if (pausedSearch && !TextUtils.isEmpty(searchQuery)) {
 			runSearch();
 		}
@@ -1850,6 +1899,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		pausedSearch = searching;
 		hideTimeMs = System.currentTimeMillis();
 		stopLocationUpdate();
+		historyAddresses.stop();
 		hideProgressBar();
 		visibilityChanged(false);
 	}
@@ -1897,8 +1947,12 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		locationProvider.removeCompassListener(locationProvider.getNavigationInfo());
 		locationProvider.addCompassListener(this);
 		locationProvider.addLocationListener(this);
+		boolean unknown = location == null;
 		location = locationProvider.getLastKnownLocation();
 		updateLocation(location);
+		if (unknown && location != null) {
+			onFirstLocation();
+		}
 	}
 
 	private void stopLocationUpdate() {
@@ -2345,14 +2399,13 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 					List<HistoryEntry> entries = app.getSearchHistoryHelper().getVisibleHistoryEntries(null, false, false);
 					entries.sort((first, second) -> Long.compare(second.getLastAccessTime(), first.getLastAccessTime()));
 					SearchPhrase phrase = SearchPhrase.emptyPhrase(searchUICore.getSearchSettings());
-					int count = 0;
+					entries = entries.subList(0, Math.min(entries.size(), EXPLORE_HISTORY_CARD_ITEMS_LIMIT));
 					for (HistoryEntry entry : entries) {
-						if (count >= EXPLORE_HISTORY_CARD_ITEMS_LIMIT) {
-							break;
-						}
 						SearchResult result = SearchHistoryAPI.createSearchResult(app, entry, phrase);
 						rows.add(new QuickSearchListItem(app, result));
-						count++;
+					}
+					if (!paused) {
+						historyAddresses.find(entries);
 					}
 					rows.add(new QuickSearchSimpleButtonListItem(app, getString(R.string.shared_string_view_all), v -> {
 						FragmentManager fragmentManager = getFragmentManager();
@@ -2475,8 +2528,13 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		if (settings.getRadiusLevel() != 1) {
 			searchUICore.updateSettings(settings.setRadiusLevel(1));
 		}
+		// the category and with it the sorting are those of the new text, not of the text before it
+		boolean acceptPrivate = searchUICore.getPhrase().isAcceptPrivate();
+		SearchPhrase phrase = searchUICore.resetPhrase(text);
+		phrase.setAcceptPrivate(acceptPrivate);
+		updateDefaultSortOption(phrase.getLastSelectedWord());
 		applySelectedSortSetting();
-		runCoreSearch(text, true, false, preserveSelectedPoiTypeNames);
+		runCoreSearch(text, !searchWithoutDelay, false, preserveSelectedPoiTypeNames);
 	}
 
 	private void runCoreSearch(String text, boolean showQuickResult, boolean searchMore) {
@@ -2510,8 +2568,15 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 
 		if (app.isApplicationInitializing() && !text.isEmpty()) {
 			app.getAppInitializer().addOnFinishListener(result -> {
-				if (!paused) {
+				if (paused) {
+					return;
+				}
+				// only the last of the texts typed while the app was starting
+				if (text.equals(searchQuery)) {
 					runCoreSearchInternal(text, showQuickResult, searchMore, resultListener, preserveSelectedPoiTypeNames);
+				} else if (Algorithms.isEmpty(searchQuery)) {
+					searching = false;
+					hideProgressBar();
 				}
 			});
 		} else {
@@ -2522,6 +2587,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 
 	private void runCoreSearchInternal(String text, boolean showQuickResult, boolean searchMore,
 	                                   SearchResultListener resultListener, boolean preserveSelectedPoiTypeNames) {
+		restoreCategoryWord(text);
 		if (searchHelper.updateSearchEngine(searchUICore.getSearchSettings().getOriginalLocation()) && searchMore) {
 			// the results and the radius of the other engine are not continued: search anew
 			searchUICore.updateSettings(searchUICore.getSearchSettings().setRadiusLevel(1));
@@ -2622,6 +2688,24 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 				updateSearchResult(null, false);
 			}
 		}
+	}
+
+	/** The search core forgets the chosen category when the app starts, and would look for places with its name instead. */
+	private void restoreCategoryWord(@NonNull String text) {
+		if (currentSearchFilterId == null || searchUICore.getPhrase().getLastSelectedWord() != null) {
+			return;
+		}
+		PoiUIFilter filter = PlaceCatalog.Companion.filter(app, currentSearchFilterId);
+		if (filter == null || !text.startsWith(filter.getName() + " ")) {
+			return;
+		}
+		if (!Algorithms.isBlank(currentCategoryFilterParams)) {
+			filter.setFilterByName(currentCategoryFilterParams);
+		}
+		selectCategory(filter);
+		searchUICore.getPhrase().setAcceptPrivate(filter.isShowPrivateNeeded());
+		updateToolbarButton();
+		applySelectedSortSetting();
 	}
 
 	private void showLocationToolbar() {
@@ -2944,6 +3028,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 						app.showToastMessage(R.string.internet_not_available);
 						return;
 					}
+					onlineForThisText |= !searchUICore.isOnlineSearch();
 					startOnlineSearch();
 					mainSearchFragment.getAdapter().clear();
 					updateTabBarVisibility(false);
@@ -2952,10 +3037,19 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 				}
 			});
 			moreListItem.setInterruptedSearch(interruptedSearch);
+			boolean nothingFound = isResultEmpty() && !interruptedSearch;
+			boolean online = searchUICore.isOnlineSearch();
+			boolean category = searchUICore.getPhrase().isLastWord(POI_TYPE);
 			moreListItem.setEmptySearch(isResultEmpty());
 			moreListItem.setSearchMoreAvailable(searchMoreAvailable);
-			moreListItem.setSecondaryButtonVisible(searchUICore.isOnlineSearch());
+			moreListItem.setSecondaryButtonVisible(online || (nothingFound && !category));
+			QuickSearchListAdapter adapter = mainSearchFragment.getListAdapter();
+			boolean added = adapter != null && adapter.hasSearchMoreItem();
 			mainSearchFragment.addListItem(moreListItem);
+			if (!added && nothingFound && !online && !searchHelper.isMapAroundInstalled()) {
+				mainSearchFragment.addListItem(new QuickSearchButtonListItem(app, R.drawable.ic_action_import,
+						getString(R.string.search_download_map), v -> openDownloads(DownloadActivity.DOWNLOAD_TAB)));
+			}
 			updateSendEmptySearchBottomBar(isResultEmpty() && !interruptedSearch);
 		}
 	}
@@ -3043,12 +3137,15 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		int maps = searchHelper.getMapsWithoutSpatialSearch().size();
 		if (adapter != null && maps > 0 && !isTextEmpty()) {
 			String title = getString(R.string.update_maps_to_use_new_search, String.valueOf(maps));
-			adapter.insertListItem(new QuickSearchButtonListItem(app, R.drawable.ic_action_update, title, v -> {
-				Intent intent = new Intent(app, app.getAppCustomization().getDownloadIndexActivity());
-				intent.putExtra(DownloadActivity.TAB_TO_OPEN, DownloadActivity.UPDATES_TAB);
-				startActivity(intent);
-			}), 0);
+			adapter.insertListItem(new QuickSearchButtonListItem(app, R.drawable.ic_action_update, title,
+					v -> openDownloads(DownloadActivity.UPDATES_TAB)), 0);
 		}
+	}
+
+	private void openDownloads(@NonNull String tab) {
+		Intent intent = new Intent(app, app.getAppCustomization().getDownloadIndexActivity());
+		intent.putExtra(DownloadActivity.TAB_TO_OPEN, tab);
+		startActivity(intent);
 	}
 
 	private void updateAdvancedCoordinatesCard() {
@@ -3157,7 +3254,11 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 
 	private void updateLocationUI(Location location, Float heading) {
 		if (shouldUpdateContentForLocation(location, this.location)) {
+			boolean first = this.location == null && location != null;
 			this.location = location;
+			if (first) {
+				onFirstLocation();
+			}
 			updateContent(heading);
 		}
 	}
@@ -3267,6 +3368,8 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		PoiUIFilter filter = PlaceCatalog.Companion.filter(app, id);
 		if (filter != null) {
 			hideKeyboard();
+			placeFilterId = id;
+			selectedSortContextId = null;
 			showFilter(filter);
 		}
 	}
@@ -3291,13 +3394,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			reloadHistory();
 		}
 
-		SearchPhrase phrase = searchUICore.resetPhrase();
-		SearchResult sr = new SearchResult(phrase);
-		sr.localeName = filter.getName();
-		sr.object = filter;
-		sr.priority = 0;
-		sr.objectType = ObjectType.POI_TYPE;
-		searchUICore.selectSearchResult(sr);
+		selectCategory(filter);
 
 		String txt = filter.getName() + " ";
 		searchQuery = txt;
@@ -3311,6 +3408,16 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		}
 		applySelectedSortSetting();
 		runCoreSearch(txt, false, false);
+	}
+
+	private void selectCategory(@NonNull PoiUIFilter filter) {
+		SearchPhrase phrase = searchUICore.resetPhrase();
+		SearchResult sr = new SearchResult(phrase);
+		sr.localeName = filter.getName();
+		sr.object = filter;
+		sr.priority = 0;
+		sr.objectType = ObjectType.POI_TYPE;
+		searchUICore.selectSearchResult(sr);
 	}
 
 	private void resetFilterChipSession(@Nullable Object object) {

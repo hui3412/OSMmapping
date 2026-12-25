@@ -7,6 +7,9 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import net.osmand.osm.AbstractPoiType
 import net.osmand.osm.PoiType
+import net.osmand.plus.AppInitEvents
+import net.osmand.plus.AppInitializeListener
+import net.osmand.plus.AppInitializer
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.poi.PoiUIFilter
@@ -60,29 +63,65 @@ class PlaceCatalog private constructor(private val version: String, val groups: 
 
 		/** Gives the list at once when it is ready, and else later, on the main thread. */
 		fun load(app: OsmandApplication, done: (PlaceCatalog) -> Unit) {
-			cached?.takeIf { !app.isApplicationInitializing && it.version == version(app) }?.let { return done(it) }
-			background(app, { catalog(app) }, done)
+			cached?.takeIf { typesReady(app) && it.version == version(app) }?.let { return done(it) }
+			whenTypesReady(app) { background(app, { catalog(app) }, done) }
 		}
 
 		/** The chosen buttons as shown last time, to have them on screen immediately. */
 		fun lastButtons(): List<Place> = buttons ?: emptyList()
 
+		/** While the app starts, gives the place types first, and once more when the other buttons are known too. */
 		fun loadButtons(app: OsmandApplication, done: (List<Place>) -> Unit) {
-			background(app, {
-				val own by lazy { ownFilters(app).associateBy { it.id } }
-				PlaceButtons.ids(app).mapNotNull { button(app, it) ?: own[it] }
-			}) {
-				buttons = it
-				done(it)
+			val show = { places: List<Place> ->
+				buttons = places
+				done(places)
+			}
+			val all = {
+				background(app, {
+					val own by lazy { ownFilters(app).associateBy { it.id } }
+					PlaceButtons.ids(app).mapNotNull { button(app, it) ?: own[it] }
+				}, show)
+			}
+			if (!app.isApplicationInitializing) return all()
+			whenTypesReady(app) {
+				background(app, { PlaceButtons.ids(app).map { button(app, it) } }) { places ->
+					show(places.filterNotNull())
+					if (null in places) whenStarted(app, all)
+				}
 			}
 		}
 
 		/** Filters the user saved in OsmAnd's Custom search. */
-		fun loadOwnFilters(app: OsmandApplication, done: (List<Place>) -> Unit) = background(app, { ownFilters(app) }, done)
+		fun loadOwnFilters(app: OsmandApplication, done: (List<Place>) -> Unit) =
+			whenStarted(app) { background(app, { ownFilters(app) }, done) }
 
-		private fun <T> background(app: OsmandApplication, work: () -> T, done: (T) -> Unit) {
-			val start = { executor.execute { work().let { app.runInUIThread { done(it) } } } }
+		private fun <T> background(app: OsmandApplication, work: () -> T, done: (T) -> Unit) =
+			executor.execute { work().let { app.runInUIThread { done(it) } } }
+
+		private fun whenStarted(app: OsmandApplication, start: () -> Unit) {
 			if (app.isApplicationInitializing) app.appInitializer.addOnFinishListener { start() } else start()
+		}
+
+		/** The place types and their names are read first when the app starts, long before the maps. */
+		private fun typesReady(app: OsmandApplication) = app.poiTypes.isInit && app.poiTypes.poiTranslator != null
+
+		private fun whenTypesReady(app: OsmandApplication, start: () -> Unit) {
+			if (typesReady(app)) return start()
+			app.appInitializer.addListener(object : AppInitializeListener {
+				private var started = false
+
+				override fun onProgress(init: AppInitializer, event: AppInitEvents) {
+					if (event == AppInitEvents.POI_TYPES_INITIALIZED) run(init)
+				}
+
+				override fun onFinish(init: AppInitializer) = run(init)
+
+				private fun run(init: AppInitializer) {
+					init.removeListener(this)
+					if (!started) start()
+					started = true
+				}
+			})
 		}
 
 		/** Changes with the language and when a map brings types that were not known before. */
@@ -130,7 +169,8 @@ class PlaceCatalog private constructor(private val version: String, val groups: 
 		 * so a type gets a filter of its own here.
 		 */
 		fun filter(app: OsmandApplication, id: String): PoiUIFilter? {
-			app.poiFilters.topDefinedPoiFilters.firstOrNull { it.filterId == id }?.let {
+			// the saved filters are still being read while the app starts
+			if (!app.isApplicationInitializing) app.poiFilters.topDefinedPoiFilters.firstOrNull { it.filterId == id }?.let {
 				it.removeUnsavedFilterByName()
 				return it
 			}

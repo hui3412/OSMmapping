@@ -78,6 +78,16 @@
 
 	</FrameLayout>
 
+	<!-- only seen while the app is still starting -->
+	<ProgressBar
+		android:id="@+id/places_loading"
+		style="?android:attr/progressBarStyle"
+		android:layout_width="28dp"
+		android:layout_height="28dp"
+		android:layout_gravity="center_horizontal"
+		android:layout_marginTop="24dp"
+		android:contentDescription="@string/shared_string_loading" />
+
 	<androidx.recyclerview.widget.RecyclerView
 		android:id="@+id/places_list"
 		android:layout_width="match_parent"
