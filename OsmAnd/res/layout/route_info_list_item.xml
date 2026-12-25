@@ -28,7 +28,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
                 android:textColor="?attr/active_color_basic"
-                android:textSize="@dimen/default_sub_text_size"
+                android:textSize="13sp"
                 app:typefaceWeight="medium"
                 tools:text="631 m"/>
 
@@ -38,7 +38,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
                 android:textColor="?attr/active_color_basic"
-                android:textSize="@dimen/default_sub_text_size"
+                android:textSize="13sp"
                 app:typefaceWeight="medium"
                 tools:text="0:50"/>
         </LinearLayout>
@@ -68,7 +68,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
                 android:textColor="?attr/active_color_basic"
-                android:textSize="@dimen/default_sub_text_size"
+                android:textSize="13sp"
                 app:typefaceWeight="medium"
                 tools:text="@string/app_version"/>
 
@@ -77,7 +77,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
-                android:textSize="@dimen/default_sub_text_size"
+                android:textSize="13sp"
                 android:textColor="?attr/active_color_basic"
                 app:typefaceWeight="medium"
                 tools:text="@string/app_version"/>
