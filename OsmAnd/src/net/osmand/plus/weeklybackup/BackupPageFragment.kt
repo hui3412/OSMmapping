@@ -27,6 +27,10 @@ class BackupPageFragment : MainSettingsFragment() {
 		}
 	}
 
+	private val pickHistory = registerForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
+		if (file != null) backup.restoreHistory(file)
+	}
+
 	override fun setupPreferences() {
 		super.setupPreferences()
 		for ((key, icon, color) in listOf(
@@ -36,6 +40,7 @@ class BackupPageFragment : MainSettingsFragment() {
 			row(key).icon = SettingsCards.tile(requireContext(), icon, requireContext().getColor(color))
 		}
 		row("weekly_backup_now").icon = getIcon(R.drawable.ic_action_refresh_dark, activeColorRes)
+		row("backtrack_restore").icon = getIcon(R.drawable.ic_action_undo_dark, activeColorRes)
 		showBackup()
 	}
 
@@ -56,6 +61,10 @@ class BackupPageFragment : MainSettingsFragment() {
 			else -> backup.folderName
 		}
 		row("weekly_backup_now").isEnabled = !backup.running
+		row("backtrack_restore").apply {
+			isEnabled = !backup.restoring
+			setTitle(if (backup.restoring) R.string.backtrack_restoring else R.string.backtrack_restore)
+		}
 	}
 
 	override fun onResume() {
@@ -86,6 +95,13 @@ class BackupPageFragment : MainSettingsFragment() {
 			}
 			"weekly_backup_folder" -> choose()
 			"weekly_backup_now" -> if (backup.folder == null) choose() else backup.backUpNow()
+			"backtrack_restore" -> try {
+				// Not every file app knows that it is JSON
+				pickHistory.launch(arrayOf("*/*"))
+			} catch (e: Exception) {
+				PlatformUtil.getLog(BackupPageFragment::class.java).error("No page to choose a file", e)
+				app.showToastMessage(R.string.no_activity_for_intent)
+			}
 			else -> return super.onPreferenceClick(preference)
 		}
 		return true

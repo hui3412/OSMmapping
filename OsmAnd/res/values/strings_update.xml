@@ -20,6 +20,8 @@
 	<string name="update_building">Putting it together: %1$d%%</string>
 	<string name="update_ready">Update ready</string>
 	<string name="update_ready_descr">Tap to install</string>
+	<string name="update_done">Updated to version %1$s</string>
+	<string name="update_done_descr">Tap to open the app</string>
 	<string name="update_stopped">Update stopped</string>
 	<string name="update_mobile_data">Use mobile data?</string>
 	<string name="update_mobile_data_descr">The update is %1$s.</string>
@@ -53,13 +55,18 @@
 
 	<!-- Weekly backup -->
 	<string name="weekly_backup">Weekly backup</string>
-	<string name="weekly_backup_descr">Favorites, markers, tracks and settings. Keeps the last 4.</string>
+	<string name="weekly_backup_descr">Favorites, markers, tracks, searches and settings. Keeps the last 4.</string>
 	<string name="weekly_backup_last">Last: %1$s</string>
 	<string name="weekly_backup_running">Backing up…</string>
 	<string name="weekly_backup_folder">Backup folder</string>
 	<string name="weekly_backup_choose">Choose a folder</string>
 	<string name="weekly_backup_history">Add Backtrack history</string>
-	<string name="weekly_backup_history_descr">A copy to keep. It can’t be imported.</string>
+	<string name="weekly_backup_history_descr">To bring it back, tap Restore Backtrack history</string>
+	<string name="backtrack_restore">Restore Backtrack history</string>
+	<string name="backtrack_restoring">Restoring Backtrack history…</string>
+	<string name="backtrack_restored">Backtrack history restored</string>
+	<string name="backtrack_restore_nothing">Everything in this file is already here</string>
+	<string name="backtrack_restore_failed">Nothing was restored. Choose a file named “Backtrack copy”, and check that the phone isn’t full.</string>
 	<string name="weekly_backup_now">Back up now</string>
 	<string name="weekly_backup_no_folder">Backup folder not found. Choose it again.</string>
 	<string name="weekly_backup_no_folder_toast">Weekly backup: folder not found. Choose it again in Settings &gt; Backup.</string>

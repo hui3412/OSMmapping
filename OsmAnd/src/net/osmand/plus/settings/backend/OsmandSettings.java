@@ -1401,13 +1401,13 @@ public class OsmandSettings {
 	public final OsmandPreference<Float> SPEED_LIMIT_EXCEED_KMH =
 			new FloatPreference(this, "speed_limit_exceed", 5f).makeProfile();
 
-	public final CommonPreference<Integer> MIXED_START = new IntPreference(this, "mixed_start_mode", 2).makeGlobal();
-	public final CommonPreference<Integer> MIXED_END = new IntPreference(this, "mixed_end_mode", 0).makeGlobal();
-	public final CommonPreference<Integer> STM_WALK_TENTHS = new IntPreference(this, "local_walk_tenths", 47).makeGlobal();
-	public final CommonPreference<Integer> MIXED_VEHICLE_BUFFER_MIN = new IntPreference(this, "mixed_vehicle_buffer_minutes", 2).makeGlobal();
-	public final CommonPreference<Integer> STM_BUFFER_MIN = new IntPreference(this, "local_buffer_minutes", 2).makeGlobal();
-	public final CommonPreference<Integer> EBIKE_SHORTCUTS = new IntPreference(this, "local_ebike_shortcuts", 0).makeGlobal();
-	public final CommonPreference<Integer> STM_LIMIT = new IntPreference(this, "local_route_limit", 20).makeGlobal();
+	public final CommonPreference<Integer> MIXED_START = new IntPreference(this, "mixed_start_mode", 2).makeGlobal().makeShared();
+	public final CommonPreference<Integer> MIXED_END = new IntPreference(this, "mixed_end_mode", 0).makeGlobal().makeShared();
+	public final CommonPreference<Integer> STM_WALK_TENTHS = new IntPreference(this, "local_walk_tenths", 47).makeGlobal().makeShared();
+	public final CommonPreference<Integer> MIXED_VEHICLE_BUFFER_MIN = new IntPreference(this, "mixed_vehicle_buffer_minutes", 2).makeGlobal().makeShared();
+	public final CommonPreference<Integer> STM_BUFFER_MIN = new IntPreference(this, "local_buffer_minutes", 2).makeGlobal().makeShared();
+	public final CommonPreference<Integer> EBIKE_SHORTCUTS = new IntPreference(this, "local_ebike_shortcuts", 0).makeGlobal().makeShared();
+	public final CommonPreference<Integer> STM_LIMIT = new IntPreference(this, "local_route_limit", 20).makeGlobal().makeShared();
 	/** Next departures on the map in transit profiles. */
 	public final CommonPreference<Boolean> NEARBY_DEPARTURES = new BooleanPreference(this, "nearby_departures", true).makeGlobal().makeShared().cache();
 	public final CommonPreference<Integer> NEARBY_ROWS = new IntPreference(this, "nearby_rows", 2).makeGlobal().makeShared().cache();
@@ -3115,7 +3115,7 @@ public class OsmandSettings {
 			new BooleanPreference(this, "use_intermediate_points_navigation", false).makeGlobal().cache();
 
 	/** Minutes to stay at each stop, see StopStays. */
-	public final CommonPreference<String> STOP_STAYS = new StringPreference(this, "stop_stays", "").makeGlobal().cache();
+	public final CommonPreference<String> STOP_STAYS = new StringPreference(this, "stop_stays", "").makeGlobal().makeShared().cache();
 
 
 	public List<String> getIntermediatePointDescriptions(int sz) {

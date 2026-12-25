@@ -185,6 +185,52 @@ class BacktrackStore(context: Context) : SQLiteOpenHelper(context, "backtrack.db
 		}
 	}
 
+	/**
+	 * Adds what is missing from a history file: all of it, or nothing when [read] throws. The file has whole seconds, so an
+	 * entry within the same second is the same one. Returns how many entries were new.
+	 */
+	fun restore(read: (BacktrackReader.Target) -> Unit): Int {
+		var added = 0
+		change { db ->
+			fun missing(table: String, time: String) = "WHERE NOT EXISTS (SELECT 1 FROM $table WHERE $time BETWEEN ?1 AND ?1 + 999)"
+			val dots = db.compileStatement("INSERT INTO dots (time, lat, lon) SELECT ?1, ?2, ?3 " + missing("dots", "time"))
+			val cells = db.compileStatement(ADD_OLD_CELL)
+			val stays = db.compileStatement("INSERT INTO stays (arrival, departure, lat, lon, open, name) " +
+				"SELECT ?1, ?2, ?3, ?4, 0, ?5 " + missing("stays", "arrival"))
+			// Where the car is now is not known from an old file
+			val cars = db.compileStatement("INSERT INTO cars (time, lat, lon, manual, gone) SELECT ?1, ?2, ?3, ?4, 1 " +
+				missing("cars", "time"))
+			read(object : BacktrackReader.Target {
+				override fun add(dot: BacktrackDot) {
+					dots.bindLong(1, dot.time)
+					dots.bindDouble(2, dot.lat)
+					dots.bindDouble(3, dot.lon)
+					if (dots.executeUpdateDelete() == 0) return
+					addCells(cells, dot)
+					added++
+				}
+
+				override fun add(stay: Stay) {
+					stays.bindLong(1, stay.arrival)
+					stays.bindLong(2, stay.departure)
+					stays.bindDouble(3, stay.lat)
+					stays.bindDouble(4, stay.lon)
+					if (stay.name == null) stays.bindNull(5) else stays.bindString(5, stay.name)
+					added += stays.executeUpdateDelete()
+				}
+
+				override fun add(car: ParkedCar) {
+					cars.bindLong(1, car.time)
+					cars.bindDouble(2, car.lat)
+					cars.bindDouble(3, car.lon)
+					cars.bindLong(4, if (car.manual) 1 else 0)
+					added += cars.executeUpdateDelete()
+				}
+			})
+		}
+		return added
+	}
+
 	// Deleting
 
 	fun deleteBefore(time: Long) = change { db ->
@@ -219,5 +265,8 @@ class BacktrackStore(context: Context) : SQLiteOpenHelper(context, "backtrack.db
 		private val LEVELS = intArrayOf(8, 11, 14, 17, 20)
 		private const val MAX_ROWS = 20_000
 		private const val ADD_CELL = "INSERT OR REPLACE INTO cells (level, x, y, time, lat, lon) VALUES (?, ?, ?, ?, ?, ?)"
+		/** The same for a dot that may be older than the one already there. */
+		private const val ADD_OLD_CELL = "INSERT OR REPLACE INTO cells (level, x, y, time, lat, lon) SELECT ?1, ?2, ?3, ?4, ?5, ?6 " +
+			"WHERE NOT EXISTS (SELECT 1 FROM cells WHERE level = ?1 AND x = ?2 AND y = ?3 AND time > ?4)"
 	}
 }
