@@ -80,7 +80,7 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 	override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
 		night = app.daynightHelper.isNightMode(ThemeUsageContext.OVER_MAP)
 		val dialog = BottomSheetDialog(requireContext(), theme)
-		dialog.behavior.peekHeight = (resources.displayMetrics.heightPixels * 0.62f).toInt()
+		dialog.behavior.peekHeight = (resources.displayMetrics.heightPixels * 0.75f).toInt()
 		dialog.behavior.maxWidth = dp(560)
 		content = LinearLayout(requireContext()).apply {
 			orientation = LinearLayout.VERTICAL
@@ -159,7 +159,7 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 			LinearLayout.LayoutParams(dp(36), dp(5)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(6) })
 		content.addView(text(requireArguments().getString(TITLE).orEmpty(), 24f, primary()).apply {
 			typeface = medium()
-			setPadding(dp(20), dp(12), dp(20), dp(12))
+			setPadding(dp(16), dp(8), dp(16), dp(8))
 			ViewCompat.setAccessibilityHeading(this, true)
 		})
 		content.addView(tabs(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)).apply { setMargins(dp(16), 0, dp(16), 0) })
@@ -178,11 +178,23 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 			if (lines.size <= FEW) lines.mapTo(set) { key(it.first) }
 			times.open = set
 		}
-		for ((line, list) in lines) card(line, list, open)
+		val card = LinearLayout(requireContext()).apply {
+			orientation = LinearLayout.VERTICAL
+			background = rounded(ColorUtilities.getListBgColor(context, night), 12)
+			clipToOutline = true
+		}
+		for ((line, list) in lines) {
+			if (card.childCount > 0) card.addView(View(requireContext()).apply {
+				setBackgroundColor(ColorUtilities.getColor(context, if (night) R.color.divider_color_dark else R.color.divider_color_light))
+			}, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { marginStart = dp(16) })
+			card.addView(section(line, list, open, from.takeIf { tab == 0 }))
+		}
+		content.addView(card, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+			.apply { setMargins(dp(16), dp(12), dp(16), 0) })
 	}
 
 	private fun message(id: Int) {
-		content.addView(text(getString(id), 17f, secondary()).apply { setPadding(dp(20), dp(20), dp(20), 0) })
+		content.addView(text(getString(id), 17f, secondary()).apply { setPadding(dp(16), dp(16), dp(16), 0) })
 	}
 
 	private fun tabs() = LinearLayout(requireContext()).apply {
@@ -202,41 +214,32 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 		}
 	}
 
-	private fun card(line: StmBoard.Line, list: List<StmBoard.Departure>, open: HashSet<String>) {
+	/** A line that opens to all its times. [now] is null for another day, where minutes say nothing. */
+	private fun section(line: StmBoard.Line, list: List<StmBoard.Departure>, open: HashSet<String>, now: Int?): View {
 		val key = key(line)
-		val card = LinearLayout(requireContext()).apply {
-			orientation = LinearLayout.VERTICAL
-			background = rounded(ColorUtilities.getListBgColor(context, night), 12)
-			clipToOutline = true
-		}
+		val section = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
 		val chevron = ImageView(requireContext()).apply { setImageResource(R.drawable.ic_settings_chevron) }
 		var table: TextView? = null
 		fun update() {
 			val shown = key in open
 			chevron.rotation = if (shown) -90f else 90f
-			if (shown && table == null) table = hours(list).also { card.addView(it) }
+			if (shown && table == null) table = hours(list).also { section.addView(it) }
 			table?.visibility = if (shown) View.VISIBLE else View.GONE
 		}
-		card.addView(LinearLayout(requireContext()).apply {
-			gravity = Gravity.CENTER_VERTICAL
-			minimumHeight = dp(52)
+		val first = StmBoard.clock(list.first().time)
+		val mark = if (list.any { it.estimated }) "≈ " else ""
+		val next = if (now == null) mark + first else StmBoard.due(list.first(), now, getString(R.string.nearby_now))
+		val span = if (list.size > 1) mark + first + " – " + StmBoard.clock(list.last().time) else if (next.endsWith(first)) "" else first
+		section.addView(StmStyle.row(requireContext(), night, line, next, span).apply {
 			setPadding(dp(16), dp(4), dp(14), dp(4))
-			setBackgroundResource(AndroidUtils.resolveAttribute(context, android.R.attr.selectableItemBackground))
-			addView(StmStyle.badgeBox(context, night, line))
-			addView(text(line.head, 15f, primary()).apply { setPaddingRelative(dp(10), 0, dp(10), 0) },
-				LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-			val first = StmBoard.clock(list.first().time)
-			val span = if (list.size == 1) first else first + " – " + StmBoard.clock(list.last().time)
-			addView(text((if (list.any { it.estimated }) "≈ " else "") + span, 13f, secondary()).apply { setPaddingRelative(0, 0, dp(8), 0) })
-			addView(chevron, LinearLayout.LayoutParams(dp(16), dp(16)))
+			addView(chevron, LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginStart = dp(8) })
 			setOnClickListener {
 				if (!open.remove(key)) open.add(key)
 				update()
 			}
 		})
 		update()
-		content.addView(card, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-			.apply { setMargins(dp(16), dp(12), dp(16), 0) })
+		return section
 	}
 
 	/** Like the sign at a stop: the hour, then its minutes. */
@@ -251,11 +254,11 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 		}
 		result.setSpan(TabStopSpan.Standard(dp(HOUR)), 0, result.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
 		result.setSpan(LeadingMarginSpan.Standard(0, dp(HOUR)), 0, result.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
-		return text("", 16f, primary()).apply {
+		return text("", 15f, primary()).apply {
 			text = result
 			fontFeatureSettings = "tnum"
-			setLineSpacing(dp(6).toFloat(), 1f)
-			setPadding(dp(16), dp(4), dp(16), dp(14))
+			setLineSpacing(dp(4).toFloat(), 1f)
+			setPadding(dp(16), dp(2), dp(16), dp(10))
 		}
 	}
 
