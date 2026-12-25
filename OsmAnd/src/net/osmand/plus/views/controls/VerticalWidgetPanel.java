@@ -22,9 +22,11 @@ import net.osmand.plus.R;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
+import net.osmand.plus.settings.backend.preferences.OsmandPreference;
 import net.osmand.plus.settings.enums.PanelBackgroundMode;
 import net.osmand.plus.settings.enums.ScreenLayoutMode;
 import net.osmand.plus.settings.enums.ThemeUsageContext;
+import net.osmand.plus.settings.enums.WidgetSize;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.InsetsUtils;
 import net.osmand.plus.utils.UiUtilities;
@@ -495,9 +497,17 @@ public class VerticalWidgetPanel extends LinearLayoutEx implements WidgetsContai
 
 		private void setupWidgetSize(@NonNull MapWidgetInfo firstWidgetInfo, @NonNull MapWidgetInfo widgetInfo) {
 			if (firstWidgetInfo.widget instanceof ISupportWidgetResizing firstResizableWidget && widgetInfo.widget instanceof ISupportWidgetResizing secondResizableWidget) {
-				if (firstResizableWidget.getWidgetSizePref().get() != secondResizableWidget.getWidgetSizePref().get()) {
-					secondResizableWidget.getWidgetSizePref().set(firstResizableWidget.getWidgetSizePref().get());
-					secondResizableWidget.recreateView();
+				OsmandPreference<WidgetSize> firstSize = firstResizableWidget.getWidgetSizePref();
+				OsmandPreference<WidgetSize> secondSize = secondResizableWidget.getWidgetSizePref();
+				if (firstSize.get() != secondSize.get()) {
+					// A size that was picked wins over one that is only the default
+					if (!firstSize.isSet() && secondSize.isSet()) {
+						firstSize.set(secondSize.get());
+						firstResizableWidget.recreateView();
+					} else {
+						secondSize.set(firstSize.get());
+						secondResizableWidget.recreateView();
+					}
 				}
 			}
 		}

@@ -19,9 +19,12 @@ import net.osmand.util.Algorithms;
 
 public class SecondNextTurnWidget extends NextTurnBaseWidget {
 
+	private static final int CARD_UPDATES = 2;
+
 	private final NextDirectionInfo nextDirectionInfo = new NextDirectionInfo();
 	@Nullable
 	private NextTurnWidget turnCard;
+	private int waited;
 
 	public SecondNextTurnWidget(@NonNull MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel panel) {
 		super(mapActivity, customId, SECOND_NEXT_TURN, panel, true);
@@ -64,6 +67,7 @@ public class SecondNextTurnWidget extends NextTurnBaseWidget {
 	@Override
 	public void updateNavigationInfo(@Nullable DrawSettings drawSettings) {
 		if (!verticalWidget && turnCard != null && turnCard.isShowingThenTurn()) {
+			waited = 0;
 			setTurnType(null);
 			return;
 		}
@@ -91,6 +95,13 @@ public class SecondNextTurnWidget extends NextTurnBaseWidget {
 				turnImminent = info.imminent;
 				nextTurnDistance = info.distanceTo;
 			}
+		}
+		if (turnType == null) {
+			waited = 0;
+		} else if (!verticalWidget && waited < CARD_UPDATES) {
+			// The turn card needs a moment to appear. Without this the box would come up and go away again
+			waited++;
+			turnType = null;
 		}
 		setStreetName(streetName);
 		setTurnType(turnType);
