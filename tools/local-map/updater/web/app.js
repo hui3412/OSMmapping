@@ -50,7 +50,7 @@ const NO_FILE = ['I don’t have the old file', () => offerFull()];
 function home() {
   show({
     title: 'Choose your old app file',
-    text: `It’s the .apk file you installed last time, usually in Downloads. Only the parts that changed will be downloaded, then the new app saves by itself.`,
+    text: 'Version 5668 or newer? Update inside the app instead: Settings > About. Otherwise choose the .apk file you installed last time, usually in Downloads. Only what changed is downloaded.',
     main: CHOOSE, other: NO_FILE,
   });
 }
@@ -64,7 +64,14 @@ async function run(job) {
   if (busy) return;
   busy = true;
   let lock;
-  try { lock = await navigator.wakeLock.request('screen'); } catch { /* optional */ }
+  const stayOn = async () => {
+    if (document.hidden) return;
+    try { lock = await navigator.wakeLock.request('screen'); } catch { /* optional */ }
+    if (!busy && lock) lock.release().catch(() => {});
+  };
+  // Chrome lets the screen turn off again once another app was opened
+  document.addEventListener('visibilitychange', stayOn);
+  await stayOn();
   try {
     await job();
   } catch (e) {
@@ -79,6 +86,7 @@ async function run(job) {
     });
   } finally {
     busy = false;
+    document.removeEventListener('visibilitychange', stayOn);
     if (lock) lock.release().catch(() => {});
   }
 }
