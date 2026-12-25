@@ -163,6 +163,8 @@ public class MapLayers {
 		// 5. transport layer
 		transportStopsLayer = new TransportStopsLayer(app);
 		mapView.addLayer(transportStopsLayer, 5);
+		// the line of an open departure
+		mapView.addLayer(new net.osmand.plus.stm.LineLayer(app), 5.05f);
 		// 5.95 all text labels
 		// 6. point location layer 
 		locationLayer = new PointLocationLayer(app);

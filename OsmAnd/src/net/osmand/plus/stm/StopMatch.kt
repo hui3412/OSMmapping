@@ -64,6 +64,9 @@ internal class StopMatch private constructor(val anchor: Int, val groups: List<L
 		/** One line of one company. */
 		fun way(pattern: StmRouter.Pattern) = pattern.agency + "/" + (if (pattern.agency == "REM") "" else pattern.line)
 
+		/** The same for all stops of one station, or null when the [name] is not one of a station. */
+		fun station(name: String): String? = Name(name).run { station.takeIf { saysStation } }
+
 		/** The part of the timetable's area where a stop can be. */
 		fun covers(lat: Double, lon: Double) = lat in 45.2..45.9 && lon in -74.4..-73.1
 

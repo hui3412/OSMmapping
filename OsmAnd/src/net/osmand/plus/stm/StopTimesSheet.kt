@@ -1,11 +1,14 @@
 package net.osmand.plus.stm
 
+import android.annotation.SuppressLint
 import android.app.Dialog
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.TextPaint
+import android.text.style.ClickableSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.LeadingMarginSpan
 import android.text.style.TabStopSpan
@@ -28,6 +31,7 @@ import net.osmand.plus.settings.enums.ThemeUsageContext
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.ColorUtilities
 import java.time.LocalDate
+import kotlin.math.abs
 
 /** All times of a stop, today or tomorrow. Tomorrow is only read when it is opened. */
 class StopTimesSheet : BottomSheetDialogFragment() {
@@ -168,7 +172,7 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 			if (card.childCount > 0) card.addView(View(requireContext()).apply {
 				setBackgroundColor(ColorUtilities.getColor(context, if (night) R.color.divider_color_dark else R.color.divider_color_light))
 			}, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { marginStart = dp(16) })
-			card.addView(section(line, list, open, from.takeIf { tab == 0 }))
+			card.addView(section(line, list, open, from.takeIf { tab == 0 }, day.date))
 		}
 		content.addView(card, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
 			.apply { setMargins(dp(16), dp(12), dp(16), 0) })
@@ -198,7 +202,7 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 	}
 
 	/** A line that opens to all its times. [now] is null for another day, where minutes say nothing. */
-	private fun section(line: StmBoard.Line, list: List<StmBoard.Departure>, open: HashSet<String>, now: Int?): View {
+	private fun section(line: StmBoard.Line, list: List<StmBoard.Departure>, open: HashSet<String>, now: Int?, day: LocalDate): View {
 		val key = key(line)
 		val section = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
 		val chevron = ImageView(requireContext()).apply { setImageResource(R.drawable.ic_settings_chevron) }
@@ -208,7 +212,7 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 			val shown = key in open
 			header?.let { ViewCompat.setStateDescription(it, getString(if (shown) R.string.access_expanded_list else R.string.access_collapsed_list)) }
 			chevron.rotation = if (shown) -90f else 90f
-			if (shown && table == null) table = hours(list).also { section.addView(it) }
+			if (shown && table == null) table = hours(line, list, day).also { section.addView(it) }
 			table?.visibility = if (shown) View.VISIBLE else View.GONE
 		}
 		val first = StmBoard.clock(list.first().time)
@@ -228,9 +232,14 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 		return section
 	}
 
-	/** Like the sign at a stop: the hour, then its minutes. */
-	private fun hours(list: List<StmBoard.Departure>): TextView {
+	/** Like the sign at a stop: the hour, then its minutes. A tap opens the run whose time is closest to the finger. */
+	@SuppressLint("ClickableViewAccessibility")
+	private fun hours(line: StmBoard.Line, list: List<StmBoard.Departure>, day: LocalDate): TextView {
 		val result = SpannableStringBuilder()
+		fun open(departure: StmBoard.Departure) {
+			(activity as? MapActivity)?.let { LineSheet.show(it, day, line, departure) }
+		}
+		val places = ArrayList<Pair<Int, StmBoard.Departure>>()
 		// Wide enough for the hour with large text too
 		val column = maxOf(dp(HOUR), AndroidUtils.spToPx(requireContext(), HOUR.toFloat()))
 		for ((hour, times) in list.groupBy { it.time / 3600 }) {
@@ -238,7 +247,18 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 			val start = result.length
 			result.append(getString(R.string.departures_hour, hour % 24))
 			result.setSpan(ForegroundColorSpan(secondary()), start, result.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-			result.append("\t").append(times.joinToString("   ") { "%02d".format(java.util.Locale.US, it.time / 60 % 60) })
+			result.append("\t")
+			for ((index, departure) in times.withIndex()) {
+				if (index > 0) result.append("   ")
+				val at = result.length
+				places.add(at to departure)
+				result.append("%02d".format(java.util.Locale.US, departure.time / 60 % 60))
+				// For TalkBack, which offers each time as a link
+				result.setSpan(object : ClickableSpan() {
+					override fun onClick(widget: View) = open(departure)
+					override fun updateDrawState(paint: TextPaint) = Unit
+				}, at, result.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+			}
 		}
 		result.setSpan(TabStopSpan.Standard(column), 0, result.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
 		result.setSpan(LeadingMarginSpan.Standard(0, column), 0, result.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
@@ -247,6 +267,12 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 			fontFeatureSettings = "tnum"
 			setLineSpacing(dp(4).toFloat(), 1f)
 			setPadding(dp(16), dp(2), dp(16), dp(10))
+			var touched = 0
+			setOnTouchListener { _, event ->
+				touched = getOffsetForPosition(event.x, event.y)
+				false
+			}
+			setOnClickListener { open(places.minBy { (at, _) -> abs(at + 1 - touched) }.second) }
 		}
 	}
 
@@ -266,7 +292,7 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 	}
 
 	companion object {
-		private const val TAG = "StopTimesSheet"
+		internal const val TAG = "StopTimesSheet"
 		private const val DAY = 86400
 		private const val HOUR = 56
 		/** So few lines are open from the start. */

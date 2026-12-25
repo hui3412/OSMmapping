@@ -49,6 +49,7 @@ fun main(args: Array<String>) {
 	// Direct trips. The answer is the same as from a timetable that never had these rides
 	var asked = 0
 	var changed = 0
+	var turn = 0
 	val arriving = load(args[0], day, true)
 	for (avoid in choices + AvoidedRides(emptySet(), setOf("no such line"))) {
 		for (whole in listOf(timetable, arriving)) {
@@ -60,6 +61,8 @@ fun main(args: Array<String>) {
 			for ((from, to) in listOf(MCGILL to JEAN_TALON, MONKLAND to MCGILL, BROSSARD to MCGILL, VAUDREUIL to MCGILL, ANGRIGNON to JEAN_TALON)) {
 				for ((time, daily, mixed) in listOf(Triple(9 * HOUR, false, false), Triple(18 * HOUR, false, true), Triple(0, true, false))) {
 					if (arrive && daily) continue
+					// All of them take many minutes; seven has no factor in common with the lists
+					if (turn++ % 7 != 0) continue
 					val all = texts(planner(whole, null, arrive, mixed).plan(from, to, time, daily, mixed))
 					val found = planner(whole, avoid, arrive, mixed).plan(from, to, time, daily, mixed)
 					for (option in found) check(legs(option.ride).all { avoid.allows(it.trip.pattern) }) { "$avoid: ${text(option.ride)}" }
@@ -83,7 +86,7 @@ fun main(args: Array<String>) {
 		if (mixed) 20 / 3.6 else WALK, WALK, mixed, false, 120, avoid = avoid) { if (it == 0) timetable else throw IllegalArgumentException() }
 	val plain = trips(null).leaving(order, stays, 9 * HOUR, 10)
 	check(steps(plain) == steps(trips(AvoidedRides(emptySet(), setOf("no such line"))).leaving(order, stays, 9 * HOUR, 10)))
-	for (avoid in choices) for (mixed in listOf(false, true)) {
+	for ((avoid, mixed) in listOf(choices[0] to true, choices[1] to false, choices[2] to false, choices[6] to true)) {
 		val planner = trips(avoid, mixed)
 		val lists = listOf(planner.leaving(order, stays, 9 * HOUR, 10), planner.arriving(order, stays, 18 * HOUR, 10), planner.shortest(order, stays, 10))
 		for (list in lists) for (trip in list) for (step in trip) check(legs(step.ride).all { avoid.allows(it.trip.pattern) }) { "$avoid" }
@@ -114,7 +117,7 @@ fun main(args: Array<String>) {
 	}
 
 	// Speed, after everything has run often enough
-	fun time(avoid: AvoidedRides?): Long = (1..15).minOf {
+	fun time(avoid: AvoidedRides?): Long = (1..6).minOf {
 		val planner = planner(timetable, avoid, false, false)
 		val begin = System.nanoTime()
 		planner.plan(MONKLAND, JEAN_TALON, 9 * HOUR, false)

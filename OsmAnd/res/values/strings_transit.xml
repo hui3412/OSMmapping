@@ -12,7 +12,7 @@
 	<string name="nearby_setting_descr">On the map, in Public and Mixed</string>
 	<string name="details_nearby">Nearby details</string>
 	<string name="nearby_rows">Lines on the map</string>
-	<string name="nearby_rows_hint">How many departures to show at the bottom of the map. Tap them for the full list.</string>
+	<string name="nearby_rows_hint">How many departures to show at the bottom of the map. Tap “Nearby” for the full list.</string>
 
 	<string name="get_off_reminder">Get-off reminder</string>
 	<string name="get_off_reminder_descr">Vibrates before your stop, also with the screen off</string>

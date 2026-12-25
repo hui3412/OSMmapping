@@ -17,6 +17,8 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
+import net.osmand.data.FavouritePoint;
+import net.osmand.data.PointDescription;
 import net.osmand.plus.R;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.importfiles.ImportHelper;
@@ -50,6 +52,9 @@ public class FavoriteFoldersFragment extends BaseFavoriteListFragment
 	protected final ItemsSelectionHelper<Object> selectionHelper = new ItemsSelectionHelper<>();
 
 	private final List<Object> folderItems = new ArrayList<>();
+	/** Its menu was opened, for "Move". */
+	@Nullable
+	private FavouritePoint selectedPoint;
 
 	@Override
 	protected int getLayoutId() {
@@ -100,7 +105,7 @@ public class FavoriteFoldersFragment extends BaseFavoriteListFragment
 	@Override
 	@NonNull
 	protected FavoriteFoldersAdapter createAdapter() {
-		return new FavoriteFoldersAdapter(requireMyActivity(), nightMode, false, getFavoriteFolderListener(), this);
+		return new FavoriteFoldersAdapter(requireMyActivity(), nightMode, true, getFavoriteFolderListener(), this);
 	}
 
 	@Override
@@ -124,6 +129,10 @@ public class FavoriteFoldersFragment extends BaseFavoriteListFragment
 					selectItem(object);
 				} else if (isFolderItem(object)) {
 					openFolder(getFolderPath(object));
+				} else if (object instanceof FavouritePoint point) {
+					requireMyActivity().showOnMap(FavoriteFoldersFragment.this, point.getLatitude(), point.getLongitude(),
+							settings.getLastKnownMapZoom(), new PointDescription(PointDescription.POINT_TYPE_FAVORITE,
+									point.getDisplayName(app)), true, point);
 				}
 			}
 
@@ -143,6 +152,13 @@ public class FavoriteFoldersFragment extends BaseFavoriteListFragment
 
 			@Override
 			public void onActionButtonClick(@NonNull Object object, @NonNull View anchor) {
+				if (object instanceof FavouritePoint point) {
+					selectedPoint = point;
+					FavoriteMenu menu = new FavoriteMenu(app, uiUtilities, requireMyActivity());
+					menu.showPointOptionsMenu(anchor, point, nightMode, FavoriteFoldersFragment.this,
+							FavoriteFoldersFragment.this, FavoriteFoldersFragment.this);
+					return;
+				}
 				FragmentManager manager = getChildFragmentManager();
 				String folderPath = getFolderPath(object);
 				if (folderPath != null) {
@@ -199,8 +215,25 @@ public class FavoriteFoldersFragment extends BaseFavoriteListFragment
 
 	@NonNull
 	public FavoriteListSortMode getTracksSortMode() {
-		FavoriteSortModesHelper sortModesHelper = app.getFavoriteSortModesHelper();
-		return sortModesHelper.requireSortMode("");
+		return getOrder("").getOrder();
+	}
+
+	/** All favorites in one list, instead of the folders. */
+	@Override
+	public boolean isNearestOn() {
+		return getOrder("").getOn();
+	}
+
+	@Override
+	public void setNearestOn(boolean on) {
+		if (isAdded()) {
+			if (on) {
+				// Only folders can be selected here
+				exitSelectionMode();
+			}
+			saveOrder("", getOrder("").switched(on));
+			updateContent();
+		}
 	}
 
 	@Override
@@ -208,9 +241,7 @@ public class FavoriteFoldersFragment extends BaseFavoriteListFragment
 		if (sortSubFolders) {
 			//sortSubFolder(sortMode);
 		} else {
-			FavoriteSortModesHelper sortModesHelper = app.getFavoriteSortModesHelper();
-			sortModesHelper.setSortMode("", sortMode);
-			sortModesHelper.syncSettings();
+			saveOrder("", getOrder("").picked(sortMode));
 			updateContent();
 		}
 	}
@@ -230,8 +261,12 @@ public class FavoriteFoldersFragment extends BaseFavoriteListFragment
 			items.add(TYPE_EMPTY_FOLDERS);
 		} else {
 			FavoriteFolder rootFolder = helper.getFavoriteFolderRoot();
-			folderItems.addAll(getRootFolderItems(rootFolder));
-			items.addAll(folderItems);
+			if (isNearestOn()) {
+				items.addAll(helper.getFavouritePoints());
+			} else {
+				folderItems.addAll(getRootFolderItems(rootFolder));
+				items.addAll(folderItems);
+			}
 			items.add(new FavoriteFolderAnalysis(rootFolder));
 		}
 
@@ -287,6 +322,7 @@ public class FavoriteFoldersFragment extends BaseFavoriteListFragment
 		} else if (item.getItemId() == R.id.action_menu) {
 			FavoriteMenu menu = new FavoriteMenu(app, uiUtilities, requireMyActivity());
 			View view = requireMyActivity().findViewById(R.id.action_menu);
+			selectedPoint = null;
 			menu.showFoldersOptionsMenu(requireMyActivity(), view, nightMode, this, this);
 			return true;
 		} else if (item.getItemId() == R.id.more_button) {
@@ -335,6 +371,10 @@ public class FavoriteFoldersFragment extends BaseFavoriteListFragment
 
 	@Override
 	protected void setSelectionMode(boolean mode) {
+		if (mode && isNearestOn()) {
+			// The folders to select have to be there
+			setNearestOn(false);
+		}
 		if (mode != selectionMode) {
 			requireMyActivity().animateShowHideTabs(mode);
 		}
@@ -389,6 +429,13 @@ public class FavoriteFoldersFragment extends BaseFavoriteListFragment
 
 	@Override
 	public void onCategorySelected(@NonNull PointsGroup pointsGroup) {
+		if (selectedPoint != null) {
+			helper.editFavouritesGroup(Collections.singletonList(selectedPoint),
+					FavoriteGroup.getCategoryFromPointGroup(app, pointsGroup));
+			selectedPoint = null;
+			reloadData();
+			return;
+		}
 		FavoriteGroup group = helper.getGroup(pointsGroup.getName());
 		if (group != null) {
 			helper.saveSelectedGroupsIntoFile(Collections.singletonList(group), true);

@@ -13,6 +13,7 @@ import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.MapWithContentTemplate
 import androidx.core.graphics.drawable.IconCompat
 import net.osmand.plus.R
+import net.osmand.plus.parkwalk.ParkWalk
 import net.osmand.plus.plugins.PluginsHelper
 import net.osmand.plus.plugins.parking.ParkingPositionPlugin
 import net.osmand.plus.poi.PoiFiltersHelper
@@ -42,6 +43,20 @@ class DestinationReachedScreen(carContext: CarContext) : BaseAndroidAutoScreen(c
 		headerBuilder.setStartHeaderAction(Action.BACK)
 
 		val itemListBuilder = ItemList.Builder()
+		ParkWalk.atEnd(app)?.let { walk ->
+			itemListBuilder.addItem(
+				Row.Builder()
+					.setTitle(CarText.create(ParkWalk.walkText(app, walk)))
+					.setImage(
+						CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_action_pedestrian_dark)).build(),
+						Row.IMAGE_TYPE_ICON)
+					.setOnClickListener {
+						ParkWalk.startWalk(app)
+						finish()
+					}
+					.build()
+			)
+		}
 		val plugin = PluginsHelper.getActivePlugin(ParkingPositionPlugin::class.java)
 		plugin?.let {
 			itemListBuilder.addItem(

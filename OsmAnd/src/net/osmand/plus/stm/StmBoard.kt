@@ -7,10 +7,14 @@ import java.time.temporal.ChronoUnit
 /** The next departures around a place, read from a loaded timetable. Has no Android dependencies. */
 internal class StmBoard(val router: StmRouter, val day: LocalDate) {
 
-	class Departure(val time: Int, val estimated: Boolean)
+	/** [stop] is the number of the timetable stop where it leaves. */
+	class Departure @JvmOverloads constructor(val time: Int, val estimated: Boolean, val stop: Int = -1)
 
 	class Line(val agency: String, val type: String, val line: String, val ref: String, val head: String,
-		val departures: List<Departure>)
+		val departures: List<Departure>) {
+		/** The same as [Companion.key] of its trips. */
+		val key get() = agency + "/" + (if (agency == "REM") "" else line) + "/" + head
+	}
 
 	class Place(val name: String, val point: StmRouter.Point, val distance: Int, val lines: List<Line>)
 
@@ -75,7 +79,7 @@ internal class StmBoard(val router: StmRouter, val day: LocalDate) {
 				val list = found.getOrPut(key(pattern)) { pattern to ArrayList() }.second
 				for (trip in patternTrips[(calls[c] ushr 32).toInt()]) {
 					val time = trip.times[2 * position + 1]
-					if (time in now..now + HORIZON) list.add(Departure(time, trip.estimated))
+					if (time in now..now + HORIZON) list.add(Departure(time, trip.estimated, stop))
 				}
 			}
 			val lines = found.filter { (key, value) ->
@@ -118,7 +122,7 @@ internal class StmBoard(val router: StmRouter, val day: LocalDate) {
 				for (trip in patternTrips[(calls[c] ushr 32).toInt()]) {
 					val time = trip.times[2 * position + 1]
 					// A bus may stop twice at one station
-					if (time in now until LOADED && trips.add(trip)) list.add(Departure(time, trip.estimated))
+					if (time in now until LOADED && trips.add(trip)) list.add(Departure(time, trip.estimated, index))
 				}
 			}
 			shown.addAll(found.keys)
@@ -175,7 +179,7 @@ internal class StmBoard(val router: StmRouter, val day: LocalDate) {
 			}.take(count)
 		}
 
-		private fun isSoon(departure: Departure, now: Int) = departure.time - now < 3600
+		internal fun isSoon(departure: Departure, now: Int) = departure.time - now < 3600
 
 		/** "4 min", or the time when it is more than an hour away. */
 		fun due(departure: Departure, now: Int, soon: String): String {

@@ -2329,6 +2329,8 @@ public class OsmandSettings {
 	public final CommonPreference<FavoritesSortMode> FAVORITES_SORT_MODE = new EnumStringPreference<>(this, "favorites_sort_mode", FavoritesSortMode.getDefaultSortMode(), FavoritesSortMode.values());
 	public final ListStringPreference TRACKS_TABS_SORT_MODES = (ListStringPreference) new ListStringPreference(this, "tracks_tabs_sort_modes", null, ";;").makeGlobal().makeShared().cache();
 	public final ListStringPreference FAVORITE_SORT_MODES = (ListStringPreference) new ListStringPreference(this, "favorite_sort_modes", null, ";;").makeGlobal().makeShared().cache();
+	/** The switch above the favorites, see NearestFirst. */
+	public final CommonPreference<Boolean> FAVORITES_NEAREST = new BooleanPreference(this, "favorites_nearest", false).makeGlobal().makeShared().cache();
 	public final CommonPreference<FavoriteListSortMode> SEARCH_FAVORITE_SORT_MODE = new EnumStringPreference<>(this, "search_favorite_sort_mode", FavoriteListSortMode.getDefaultSortMode(), FavoriteListSortMode.getSortModes(true)).makeGlobal().makeShared().cache();
 
 	public final OsmandPreference<Boolean> ANIMATE_MY_LOCATION = new BooleanPreference(this, "animate_my_location", true).makeProfile().cache();
@@ -3114,6 +3116,9 @@ public class OsmandSettings {
 
 	/** Minutes to stay at each stop, see StopStays. */
 	public final CommonPreference<String> STOP_STAYS = new StringPreference(this, "stop_stays", "").makeGlobal().makeShared().cache();
+
+	/** The real destination while a trip ends at a parking near it, see ParkWalk. */
+	public final CommonPreference<String> PARK_WALK = new StringPreference(this, "park_walk", "").makeGlobal().cache();
 
 
 	public List<String> getIntermediatePointDescriptions(int sz) {

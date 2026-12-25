@@ -25,12 +25,15 @@ import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.helpers.TargetPointsHelper;
 import net.osmand.plus.helpers.TargetPoint;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
+import net.osmand.plus.parkwalk.ParkWalk;
+import net.osmand.plus.parkwalk.PendingWalk;
 import net.osmand.plus.poi.PoiFiltersHelper;
 import net.osmand.plus.poi.PoiUIFilter;
 import net.osmand.plus.routing.RouteCalculationProgressListener;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmAndAppCustomization;
 import net.osmand.plus.utils.AndroidUtils;
+import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.InsetTarget;
 import net.osmand.plus.utils.InsetTargetsCollection;
 
@@ -122,6 +125,8 @@ public class DestinationReachedFragment extends BaseOsmAndFragment implements Ro
 			dismiss();
 		});
 
+		setupWalkButton(view);
+
 		View mainView = view.findViewById(R.id.main_view);
 		if (isLandscapeLayout) {
 			AndroidUtils.setBackground(view.getContext(), mainView, nightMode,
@@ -131,6 +136,25 @@ public class DestinationReachedFragment extends BaseOsmAndFragment implements Ro
 					R.drawable.bg_bottom_menu_light, R.drawable.bg_bottom_menu_dark);
 		}
 		return view;
+	}
+
+	/** After parking near the destination: the rest of the way on foot. */
+	private void setupWalkButton(@NonNull View view) {
+		PendingWalk walk = ParkWalk.atEnd(app);
+		if (walk == null) {
+			return;
+		}
+		Button button = view.findViewById(R.id.walkButton);
+		button.setVisibility(View.VISIBLE);
+		button.setText(ParkWalk.walkText(app, walk));
+		button.setCompoundDrawablesRelativeWithIntrinsicBounds(uiUtilities.getPaintedIcon(R.drawable.ic_action_pedestrian_dark,
+				ColorUtilities.getActiveColor(mapActivity, nightMode)), null, null, null);
+		button.setOnClickListener(v -> {
+			dismiss();
+			ParkWalk.startWalk(app);
+		});
+		// A tap beside the card must not end the trip here
+		view.setOnClickListener(null);
 	}
 
 	@Override
@@ -174,6 +198,7 @@ public class DestinationReachedFragment extends BaseOsmAndFragment implements Ro
 	}
 
 	private void finishNavigation() {
+		ParkWalk.onFinished(app);
 		TargetPointsHelper targetPointsHelper = app.getTargetPointsHelper();
 		targetPointsHelper.removeWayPoint(true, -1);
 		MapContextMenu ctxMenu = mapActivity.getContextMenu();
