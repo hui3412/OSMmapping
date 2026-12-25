@@ -10,7 +10,7 @@
 
 	<Preference
 		android:key="timeline_map"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/backtrack_page_row"
 		android:persistent="false"
 		android:title="@string/backtrack_day_on_map" />
 

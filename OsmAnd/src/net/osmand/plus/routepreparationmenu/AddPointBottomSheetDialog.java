@@ -248,6 +248,8 @@ public class AddPointBottomSheetDialog extends MenuBottomSheetDialogFragment {
 								} else {
 									targetPointsHelper.updateRouteAndRefresh(false);
 								}
+							} else {
+								app.showToastMessage(R.string.unknown_location);
 							}
 						} else if (activity != null) {
 							ActivityCompat.requestPermissions(activity,

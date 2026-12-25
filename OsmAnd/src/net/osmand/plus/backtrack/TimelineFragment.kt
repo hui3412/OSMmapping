@@ -2,6 +2,10 @@ package net.osmand.plus.backtrack
 
 import android.app.DatePickerDialog
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.format.DateUtils
+import android.text.style.AbsoluteSizeSpan
+import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.widget.TextView
 import androidx.preference.Preference
@@ -9,6 +13,7 @@ import androidx.preference.PreferenceViewHolder
 import net.osmand.plus.R
 import net.osmand.plus.settings.fragments.BaseSettingsFragment
 import net.osmand.plus.settings.fragments.SettingsCards
+import net.osmand.plus.utils.ColorUtilities
 import net.osmand.plus.utils.OsmAndFormatter
 import net.osmand.plus.utils.UiUtilities
 import java.time.LocalDate
@@ -95,42 +100,51 @@ class TimelineFragment : BaseSettingsFragment() {
 		refreshHead(items)
 		rows.forEach { preferenceScreen.removePreference(it) }
 		rows.clear()
-		for (item in items) rows.add(row(item, names))
+		items.forEachIndexed { index, item -> rows.add(row(item, items.getOrNull(index + 1), names)) }
 		rows.forEach { preferenceScreen.addPreference(it) }
 	}
 
-	private fun row(item: TimelineItem, names: Map<Long, String>) = Preference(requireContext()).apply {
-		isPersistent = false
-		val time = BacktrackActions.times(context, item.start, item.end)
-		val length = OsmAndFormatter.getFormattedDuration((item.end - item.start) / 1000, app)
-		when (item) {
-			is TimelineItem.Visit -> {
-				val stay = item.stay
-				val name = names[stay.arrival] ?: ""
-				layoutResource = R.layout.preference_page_row
-				title = name
-				summary = BacktrackActions.times(context, stay) + " · " + length
-				icon = tile(R.drawable.ic_action_marker_dark, R.color.settings_tile_blue)
-				setOnPreferenceClickListener {
-					mapActivity?.let { BacktrackActions.open(it, stay.lat, stay.lon, name, stay.copy(name = name)) }
-					true
+	/** The start in the time column, the rest on one grey line. The end of a move is the start of the next row. */
+	private fun row(item: TimelineItem, next: TimelineItem?, names: Map<Long, String>) =
+		BacktrackRow(requireContext(), R.layout.backtrack_time_row, clock(item.start, "\n")).apply {
+			val length = OsmAndFormatter.getFormattedDuration((item.end - item.start) / 1000, app)
+			val until = getString(R.string.backtrack_until, clock(item.end, " "))
+			val rest = if (next?.start == item.end) length else "$length · $until"
+			when (item) {
+				is TimelineItem.Visit -> {
+					val stay = item.stay
+					val name = names[stay.arrival] ?: ""
+					title = name
+					summary = length + " · " + if (stay.open) getString(R.string.backtrack_until_now) else until
+					icon = tile(R.drawable.ic_action_marker_dark, R.color.settings_tile_blue)
+					setOnPreferenceClickListener {
+						mapActivity?.let { BacktrackActions.open(it, stay.lat, stay.lon, name, stay.copy(name = name)) }
+						true
+					}
+				}
+				is TimelineItem.Move -> {
+					title = grey(OsmAndFormatter.getFormattedDistance(item.distance.toFloat(), app) + " · " + rest)
+					icon = tile(R.drawable.ic_action_route_distance, R.color.settings_tile_gray)
+					isSelectable = false
+				}
+				is TimelineItem.Gap -> {
+					title = grey(getString(R.string.backtrack_not_recorded) + " · " + rest)
+					icon = tile(R.drawable.ic_action_remove_dark, R.color.settings_tile_gray)
+					isSelectable = false
 				}
 			}
-			is TimelineItem.Move -> {
-				layoutResource = R.layout.backtrack_plain_row
-				title = OsmAndFormatter.getFormattedDistance(item.distance.toFloat(), app)
-				summary = "$time · $length"
-				icon = tile(R.drawable.ic_action_route_distance, R.color.settings_tile_gray)
-				isSelectable = false
-			}
-			is TimelineItem.Gap -> {
-				layoutResource = R.layout.backtrack_plain_row
-				setTitle(R.string.backtrack_not_recorded)
-				summary = "$time · $length"
-				icon = tile(R.drawable.ic_action_remove_dark, R.color.settings_tile_gray)
-				isSelectable = false
-			}
 		}
+
+	/** With the day when it is another one, e.g. for a night. */
+	private fun clock(time: Long, separator: String): String {
+		val clock = DateUtils.formatDateTime(context, time, DateUtils.FORMAT_SHOW_TIME)
+		if (time >= start(day) && time < start(day.plusDays(1))) return clock
+		return DateUtils.formatDateTime(context, time, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY) + separator + clock
+	}
+
+	private fun grey(text: String) = SpannableString(text).apply {
+		setSpan(ForegroundColorSpan(ColorUtilities.getSecondaryTextColor(requireContext(), isNightMode)), 0, length, 0)
+		setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.default_desc_text_size)), 0, length, 0)
 	}
 
 	private fun tile(icon: Int, color: Int) = SettingsCards.tile(requireContext(), icon, requireContext().getColor(color))

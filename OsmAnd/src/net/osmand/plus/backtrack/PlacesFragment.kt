@@ -38,10 +38,9 @@ class PlacesFragment : BaseSettingsFragment() {
 		places.forEachIndexed { index, place -> preferenceScreen.addPreference(row(place, names[index])) }
 	}
 
-	private fun row(place: Place, name: String) = Preference(requireContext()).apply {
-		isPersistent = false
-		layoutResource = R.layout.preference_page_row
-		title = name + " · " + resources.getQuantityString(R.plurals.backtrack_visits, place.visits, place.visits)
+	private fun row(place: Place, name: String) = BacktrackRow(requireContext(), R.layout.backtrack_place_row,
+		resources.getQuantityString(R.plurals.backtrack_visits, place.visits, place.visits)).apply {
+		title = name
 		summary = OsmAndFormatter.getFormattedDuration(place.total / 1000, app) + " · " +
 			getString(R.string.backtrack_last_visit, BacktrackActions.dayName(context, place.last))
 		icon = SettingsCards.tile(context, R.drawable.ic_action_building, context.getColor(R.color.settings_tile_purple))

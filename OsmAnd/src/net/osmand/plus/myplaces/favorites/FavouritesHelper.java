@@ -573,8 +573,11 @@ public class FavouritesHelper {
 		FavouritePoint point = getSpecialPoint(specialType);
 		if (point != null) {
 			point.setIconId(specialType.getIconId(app));
-			editFavourite(point, latLon.getLatitude(), latLon.getLongitude(), address);
-			lookupAddress(point);
+			point.setAddress(address); // the old address must not stay with the new place
+			editFavourite(point, latLon.getLatitude(), latLon.getLongitude());
+			if (!point.isAddressSpecified()) {
+				lookupAddress(point);
+			}
 		} else {
 			point = new FavouritePoint(latLon.getLatitude(), latLon.getLongitude(), specialType.getName(), specialType.getCategory());
 			point.setAddress(address);

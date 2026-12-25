@@ -2,10 +2,10 @@ package net.osmand.plus.mapcontextmenu.builders.rows.behaviour
 
 import net.osmand.data.Amenity
 import net.osmand.plus.R
+import net.osmand.plus.mapcontextmenu.PlaceHours
 import net.osmand.plus.utils.OsmAndFormatter
 import net.osmand.shared.data.AmenityTagEntry
 import net.osmand.util.OpeningHoursParser
-import java.util.Calendar
 
 object OpeningHoursRowBehavior : DefaultPoiAdditionalRowBehaviour() {
 
@@ -30,9 +30,7 @@ object OpeningHoursRowBehavior : DefaultPoiAdditionalRowBehaviour() {
 		    val openingHours = OpeningHoursParser.parseOpenedHours(vl)
 		    if (openingHours != null) {
 			    vl = openingHours.toLocalString()
-			    val inst = Calendar.getInstance().apply { timeInMillis = System.currentTimeMillis() }
-
-			    val opened = openingHours.isOpenedForTime(inst)
+			    val opened = PlaceHours.isOpen(value)
 			    builder.setTextColor(if (opened) R.color.color_ok else R.color.color_invalid)
 		    }
 		    builder.setText(vl.replace("; ", "\n"))

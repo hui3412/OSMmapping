@@ -42,7 +42,6 @@ import net.osmand.plus.wikivoyage.data.TravelArticle;
 import net.osmand.plus.wikivoyage.data.TravelGpx;
 import net.osmand.plus.wikivoyage.data.TravelHelper;
 import net.osmand.util.Algorithms;
-import net.osmand.util.OpeningHoursParser;
 
 import org.apache.commons.logging.Log;
 
@@ -91,7 +90,7 @@ public class AmenityMenuController extends MenuController {
 			openTrackButtonController.caption = mapActivity.getString(R.string.shared_string_open_track);
 			leftTitleButtonController = openTrackButtonController;
 		}
-		openingHoursInfo = OpeningHoursParser.getInfo(amenity.getOpeningHours());
+		setOpeningHours(amenity.getOpeningHours());
 	}
 
 	protected void acquireTransportStopController(@NonNull MapActivity activity,

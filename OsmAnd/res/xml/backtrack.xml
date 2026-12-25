@@ -11,13 +11,13 @@
 
 	<Preference
 		android:key="backtrack_car"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/backtrack_page_row"
 		android:persistent="false"
 		android:title="@string/backtrack_car" />
 
 	<Preference
 		android:key="backtrack_car_walk"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/backtrack_page_row"
 		android:persistent="false"
 		android:title="@string/backtrack_car_walk" />
 
@@ -54,14 +54,14 @@
 
 	<Preference
 		android:key="backtrack_timeline"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/backtrack_page_row"
 		android:persistent="false"
 		android:summary="@string/backtrack_timeline_descr"
 		android:title="@string/backtrack_timeline" />
 
 	<Preference
 		android:key="backtrack_places"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/backtrack_page_row"
 		android:persistent="false"
 		android:summary="@string/backtrack_places_descr"
 		android:title="@string/backtrack_places" />
@@ -82,21 +82,21 @@
 
 	<Preference
 		android:key="backtrack_record"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/backtrack_page_row"
 		android:persistent="false"
 		android:summary="@string/backtrack_start_descr"
 		android:title="@string/backtrack_start" />
 
 	<Preference
 		android:key="backtrack_return"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/backtrack_page_row"
 		android:persistent="false"
 		android:summary="@string/backtrack_return_descr"
 		android:title="@string/backtrack_return" />
 
 	<Preference
 		android:key="backtrack_save"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/backtrack_page_row"
 		android:persistent="false"
 		android:title="@string/backtrack_save" />
 
@@ -133,31 +133,31 @@
 
 	<Preference
 		android:key="backtrack_distance"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/backtrack_value_row"
 		android:persistent="false"
 		android:title="@string/backtrack_distance" />
 
 	<Preference
 		android:key="backtrack_interval"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/backtrack_value_row"
 		android:persistent="false"
 		android:title="@string/backtrack_interval" />
 
 	<Preference
 		android:key="backtrack_stay_min"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/backtrack_value_row"
 		android:persistent="false"
 		android:title="@string/backtrack_stay_min" />
 
 	<Preference
 		android:key="backtrack_show_days"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/backtrack_value_row"
 		android:persistent="false"
 		android:title="@string/backtrack_show_days" />
 
 	<Preference
 		android:key="backtrack_keep_days"
-		android:layout="@layout/preference_with_descr"
+		android:layout="@layout/backtrack_value_row"
 		android:persistent="false"
 		android:title="@string/backtrack_keep_days" />
 

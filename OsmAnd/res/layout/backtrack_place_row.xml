@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:background="?attr/list_background_color">
+
+	<LinearLayout
+		android:id="@+id/selectable_list_item"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:gravity="center_vertical"
+		android:minHeight="48dp"
+		android:paddingStart="@dimen/content_padding"
+		android:paddingEnd="@dimen/content_padding">
+
+		<androidx.appcompat.widget.AppCompatImageView
+			android:id="@android:id/icon"
+			android:layout_width="30dp"
+			android:layout_height="30dp"
+			android:layout_marginEnd="@dimen/content_padding_small"
+			android:importantForAccessibility="no" />
+
+		<LinearLayout
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_weight="1"
+			android:orientation="vertical"
+			android:paddingTop="@dimen/content_padding_half"
+			android:paddingBottom="@dimen/content_padding_half">
+
+			<net.osmand.plus.widgets.TextViewEx
+				android:id="@android:id/title"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:ellipsize="end"
+				android:singleLine="true"
+				android:textColor="?android:textColorPrimary"
+				android:textSize="@dimen/default_list_text_size" />
+
+			<net.osmand.plus.widgets.TextViewEx
+				android:id="@android:id/summary"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:maxLines="8"
+				android:textColor="?android:textColorSecondary"
+				android:textSize="@dimen/default_desc_text_size" />
+
+		</LinearLayout>
+
+		<net.osmand.plus.widgets.TextViewEx
+			android:id="@+id/row_value"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_marginStart="@dimen/content_padding_half"
+			android:textColor="?android:textColorSecondary"
+			android:textSize="15sp" />
+
+		<androidx.appcompat.widget.AppCompatImageView
+			android:id="@+id/row_chevron"
+			android:layout_width="16dp"
+			android:layout_height="16dp"
+			android:layout_marginStart="@dimen/content_padding_half"
+			android:importantForAccessibility="no"
+			app:srcCompat="@drawable/ic_settings_chevron" />
+
+	</LinearLayout>
+
+</LinearLayout>

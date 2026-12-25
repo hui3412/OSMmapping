@@ -7,7 +7,6 @@ import static net.osmand.plus.views.mapwidgets.WidgetType.PARKING;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.text.format.DateFormat;
@@ -286,17 +285,16 @@ public class ParkingPositionPlugin extends OsmandPlugin {
 	 * The dialog has option to add a notification to Calendar app.
 	 * Anyway the time-limit can be seen from parking point description.
 	 *
-	 * @param mapActivity
-	 * @param choose
+	 * Nothing changes until the time is confirmed.
 	 */
-	void showSetTimeLimitDialog(MapActivity mapActivity, DialogInterface choose) {
+	void showSetTimeLimitDialog(@NonNull MapActivity mapActivity, double latitude, double longitude) {
 		OsmandApplication app = mapActivity.getApp();
 		boolean nightMode = app.getDaynightHelper().isNightMode(ThemeUsageContext.OVER_MAP);
 		View setTimeParking = UiUtilities.getInflater(mapActivity, nightMode).inflate(R.layout.parking_set_time_limit, null);
 		AlertDialog.Builder setTime = new AlertDialog.Builder(mapActivity);
 		setTime.setView(setTimeParking);
 		setTime.setTitle(mapActivity.getString(R.string.osmand_parking_time_limit_title));
-		setTime.setNegativeButton(R.string.shared_string_cancel, (dialog, which) -> cancelParking());
+		setTime.setNegativeButton(R.string.shared_string_cancel, null);
 		TextView textView = setTimeParking.findViewById(R.id.parkTime);
 		TimePicker timePicker = setTimeParking.findViewById(R.id.parking_time_picker);
 
@@ -333,14 +331,16 @@ public class ParkingPositionPlugin extends OsmandPlugin {
 		timePicker.setMinute(0);
 
 		setTime.setPositiveButton(R.string.shared_string_ok, (dialog, which) -> {
-			choose.dismiss();
+			if (isParkingEventAdded()) {
+				showDeleteEventWarning(mapActivity);
+			}
+			setParkingPosition(latitude, longitude, true);
 			Calendar cal = Calendar.getInstance();
 			//int hour = cal.get(Calendar.HOUR_OF_DAY );
 			//int minute = cal.get(Calendar.MINUTE);
 			cal.add(Calendar.HOUR_OF_DAY, timePicker.getHour());
 			cal.add(Calendar.MINUTE, timePicker.getMinute());
 			setParkingTime(cal.getTimeInMillis());
-			app.getFavoritesHelper().setParkingPoint(getParkingPosition(), null, getParkingTime(), isParkingEventAdded());
 			CheckBox addCalendarEvent = setTimeParking.findViewById(R.id.check_event_in_calendar);
 			if (addCalendarEvent.isChecked()) {
 				addCalendarEvent(setTimeParking.getContext());
@@ -348,6 +348,8 @@ public class ParkingPositionPlugin extends OsmandPlugin {
 			} else {
 				addOrRemoveParkingEvent(false);
 			}
+			app.getFavoritesHelper().setParkingPoint(getParkingPosition(), null, getParkingTime(), isParkingEventAdded());
+			mapActivity.refreshMap();
 			showContextMenuIfNeeded(mapActivity, false);
 		});
 		setTime.create();
@@ -439,9 +441,8 @@ public class ParkingPositionPlugin extends OsmandPlugin {
 			timeInMillis *= -1;
 		}
 		StringBuilder timeStringBuilder = new StringBuilder();
-		int hours = (int) timeInMillis / (1000 * 60 * 60);
-		int minMills = (int) timeInMillis % (1000 * 60 * 60);
-		int minutes = minMills / (1000 * 60);
+		long hours = timeInMillis / (1000 * 60 * 60);
+		long minutes = timeInMillis % (1000 * 60 * 60) / (1000 * 60);
 		if (hours > 0) {
 			timeStringBuilder.append(hours);
 			timeStringBuilder.append(" ");

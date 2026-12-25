@@ -2,6 +2,7 @@ package net.osmand.plus.mapcontextmenu;
 
 
 import android.graphics.drawable.Drawable;
+import android.text.TextUtils;
 import android.text.SpannableString;
 import android.text.style.ForegroundColorSpan;
 import android.util.Pair;
@@ -115,6 +116,7 @@ public abstract class MenuController extends BaseMenuController implements Colla
 	private DownloadIndexesThread downloadThread;
 
 	protected List<OpeningHours.Info> openingHoursInfo;
+	private boolean holidayHours;
 
 	public MenuController(MenuBuilder builder, PointDescription pointDescription, @NonNull MapActivity mapActivity) {
 		super(mapActivity);
@@ -616,6 +618,11 @@ public abstract class MenuController extends BaseMenuController implements Colla
 		return 0;
 	}
 
+	protected void setOpeningHours(@Nullable String openingHours) {
+		openingHoursInfo = PlaceHours.getInfo(openingHours);
+		holidayHours = openingHoursInfo != null && PlaceHours.mayDiffer(openingHours);
+	}
+
 	public static boolean isOpeningHoursOpen(@NonNull List<OpeningHours.Info> openingHoursInfo) {
 		boolean open = false;
 		for (OpeningHours.Info info : openingHoursInfo) {
@@ -633,7 +640,8 @@ public abstract class MenuController extends BaseMenuController implements Colla
 			if (openingHoursInfo != null) {
 				int colorOpen = mapActivity.getColor(R.color.text_color_positive);
 				int colorClosed = mapActivity.getColor(R.color.text_color_negative);
-				return getSpannableOpeningHours(openingHoursInfo, colorOpen, colorClosed, false);
+				CharSequence hours = getSpannableOpeningHours(openingHoursInfo, colorOpen, colorClosed, false);
+				return holidayHours ? TextUtils.concat(hours, " · ", mapActivity.getString(R.string.hours_holiday_today)) : hours;
 			} else if (shouldShowMapSize()) {
 				return mapActivity.getString(R.string.file_size_in_mb, indexItem.getArchiveSizeMB());
 			}
@@ -660,7 +668,7 @@ public abstract class MenuController extends BaseMenuController implements Colla
 			if (sb.length() > 0) {
 				sb.append("\n");
 			}
-			sb.append(brief ? info.getShortInfo() : info.getInfo());
+			sb.append(PlaceHours.text(info, brief));
 			pos[i] = sb.length();
 		}
 		SpannableString infoStr = new SpannableString(sb.toString());

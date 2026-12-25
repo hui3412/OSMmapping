@@ -1,6 +1,5 @@
 package net.osmand.plus.plugins.parking;
 
-import android.app.Dialog;
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
@@ -53,20 +52,16 @@ public class ParkingTypeBottomSheetDialogFragment extends MenuBottomSheetDialogF
 			double latitude = args.getDouble(LAT_KEY);
 			double longitude = args.getDouble(LON_KEY);
 
-			if (plugin.isParkingEventAdded()) {
-				plugin.showDeleteEventWarning(mapActivity);
-			}
-
 			if (limited) {
-				plugin.setParkingPosition(latitude, longitude, true);
-				plugin.showSetTimeLimitDialog(mapActivity, new Dialog(mapActivity));
+				plugin.showSetTimeLimitDialog(mapActivity, latitude, longitude);
 			} else {
+				if (plugin.isParkingEventAdded()) {
+					plugin.showDeleteEventWarning(mapActivity);
+				}
 				plugin.addOrRemoveParkingEvent(false);
 				plugin.setParkingPosition(latitude, longitude, false);
-			}
-			mapActivity.refreshMap();
-			mapActivity.getApp().getFavoritesHelper().setParkingPoint(plugin.getParkingPosition(), null, plugin.getParkingTime(), plugin.isParkingEventAdded());
-			if (!limited) {
+				mapActivity.refreshMap();
+				mapActivity.getApp().getFavoritesHelper().setParkingPoint(plugin.getParkingPosition(), null, plugin.getParkingTime(), plugin.isParkingEventAdded());
 				plugin.showContextMenuIfNeeded(mapActivity, true);
 			}
 			dismiss();
