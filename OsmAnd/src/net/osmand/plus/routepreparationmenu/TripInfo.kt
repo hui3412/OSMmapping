@@ -1,6 +1,7 @@
 package net.osmand.plus.routepreparationmenu
 
 import android.content.Context
+import android.content.Intent
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.mapcontextmenu.other.MapLinks
@@ -11,13 +12,14 @@ import net.osmand.plus.stm.ScheduledResult
 import net.osmand.plus.stm.StmPlanner
 import net.osmand.plus.stm.StopVisit
 import net.osmand.plus.stops.StopStays
+import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.OsmAndFormatter
 import net.osmand.router.TransportRouteResult
 import java.time.Duration
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/** The current trip as a short text to paste in a message. Only copies it, nothing is sent. */
+/** The current trip as a short text for a message. It is copied, or given to the app that the user picks. Nothing is sent by itself. */
 object TripInfo {
 
 	private const val MAX_AGE = 5 * 60_000L
@@ -31,14 +33,28 @@ object TripInfo {
 	@JvmOverloads
 	fun copy(context: Context, transit: TransportRouteResult? = null) {
 		val app = context.applicationContext as OsmandApplication
-		if (transit == null && !isAvailable(app)) {
-			app.showShortToastMessage(R.string.trip_info_no_route)
-			return
-		}
-		val route = transit ?: if (app.routingHelper.isPublicTransportMode) selectedTransit(app) else null
-		if (ShareMenu.copyToClipboard(context, if (route != null) transitText(app, route) else routeText(app))) {
+		val text = text(app, transit) ?: return
+		if (ShareMenu.copyToClipboard(context, text)) {
 			app.showShortToastMessage(R.string.trip_info_copied)
 		}
+	}
+
+	/** Opens Android's share sheet with the same text. */
+	@JvmStatic
+	@JvmOverloads
+	fun share(context: Context, transit: TransportRouteResult? = null) {
+		val text = text(context.applicationContext as OsmandApplication, transit) ?: return
+		val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+		AndroidUtils.startActivityIfSafe(context, intent, Intent.createChooser(intent, context.getString(R.string.trip_share_arrival)))
+	}
+
+	private fun text(app: OsmandApplication, transit: TransportRouteResult?): String? {
+		if (transit == null && !isAvailable(app)) {
+			app.showShortToastMessage(R.string.trip_info_no_route)
+			return null
+		}
+		val route = transit ?: if (app.routingHelper.isPublicTransportMode) selectedTransit(app) else null
+		return if (route != null) transitText(app, route) else routeText(app)
 	}
 
 	private fun selectedTransit(app: OsmandApplication): TransportRouteResult? {

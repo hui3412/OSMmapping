@@ -26,6 +26,8 @@ import net.osmand.plus.charts.ElevationChartAppearance;
 import net.osmand.plus.charts.GPXDataSetType;
 import net.osmand.plus.charts.OrderedLineDataSet;
 import net.osmand.plus.helpers.AndroidUiHelper;
+import net.osmand.plus.routepreparationmenu.BikeShareRow;
+import net.osmand.plus.routepreparationmenu.DestinationHours;
 import net.osmand.plus.routepreparationmenu.EmissionHelper;
 import net.osmand.plus.routepreparationmenu.EmissionHelper.MotorType;
 import net.osmand.plus.routepreparationmenu.TripInfo;
@@ -135,6 +137,9 @@ public class SimpleRouteCard extends MapBaseCard {
 		ImageView copyButton = view.findViewById(R.id.copy_trip_button);
 		copyButton.setImageDrawable(getActiveIcon(R.drawable.ic_action_copy));
 		copyButton.setOnClickListener(v -> TripInfo.copy(mapActivity));
+		ImageView shareButton = view.findViewById(R.id.share_trip_button);
+		shareButton.setImageDrawable(getActiveIcon(R.drawable.ic_action_gshare_dark));
+		shareButton.setOnClickListener(v -> TripInfo.share(mapActivity));
 	}
 
 	private void setupFirstRow() {
@@ -151,6 +156,8 @@ public class SimpleRouteCard extends MapBaseCard {
 		TextView included = view.findViewById(R.id.stops_included);
 		included.setText(app.getString(R.string.stops_included, StopStays.label(app, stays)));
 		AndroidUiHelper.updateVisibility(included, stays > 0);
+		DestinationHours.show(view.findViewById(R.id.hours_line), leftTime + stays, this::setLayoutNeeded);
+		BikeShareRow.show(view.findViewById(R.id.bike_share), nightMode, this::setLayoutNeeded);
 	}
 
 	private void setupAttachToRoadsCard() {

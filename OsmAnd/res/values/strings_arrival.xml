@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- The destination, on the route screen -->
+	<string name="arrival_closes">Closes %1$s · you arrive %2$s</string>
+	<string name="arrival_closed">Closed when you arrive</string>
+	<!-- What a bike route follows -->
+	<string name="bike_share">%1$d%% on bike paths</string>
+	<string name="bike_share_part">%1$s · %2$d%%</string>
+	<string name="bike_share_paths">Paths</string>
+	<string name="bike_share_lanes">Painted lanes</string>
+	<string name="bike_share_quiet">Quiet streets</string>
+	<string name="bike_share_busy">Busy roads</string>
+	<string name="bike_share_other">Other</string>
+	<string name="trip_share_arrival">Share arrival</string>
+</resources>
