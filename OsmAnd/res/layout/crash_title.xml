@@ -19,7 +19,7 @@
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:paddingBottom="@dimen/content_padding_small"
-			android:text="@string/shared_string_crash"
+			android:text="@string/crash_title"
 			android:textColor="?android:textColorPrimary"
 			android:textSize="@dimen/default_list_text_size"
 			app:typefaceWeight="medium" />
@@ -27,8 +27,16 @@
 		<TextView
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
-			android:text="@string/last_launch_crashed"
+			android:text="@string/crash_text"
 			android:textColor="?android:textColorPrimary"
+			android:textSize="@dimen/default_desc_text_size" />
+
+		<TextView
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:paddingTop="@dimen/content_padding_small"
+			android:text="@string/report_places"
+			android:textColor="?android:textColorSecondary"
 			android:textSize="@dimen/default_desc_text_size" />
 
 	</LinearLayout>

@@ -59,7 +59,7 @@
 			android:layout_width="0dp"
 			android:gravity="center"
 			android:layout_weight="1"
-			android:text="@string/send_report"/>
+			android:text="@string/report_share"/>
 
 		<View
 			android:layout_width="1dp"
@@ -73,7 +73,7 @@
 			android:gravity="center"
 			android:layout_height="wrap_content"
 			android:layout_weight="1"
-			android:text="@string/shared_string_dismiss"/>
+			android:text="@string/report_not_now"/>
 	</LinearLayout>
 
 </LinearLayout>

@@ -7,9 +7,8 @@ import net.osmand.shared.KAsyncTask
 import org.apache.commons.logging.Log
 import java.io.File
 import java.io.FileOutputStream
-import java.io.IOException
 
-// writes the zip of the crash dialog's report to the share folder and attaches it to an email
+// writes the zip of the problem report to the share folder and opens the share sheet
 class SaveCrashReportTask(private val app: OsmandApplication) : KAsyncTask<Unit, Unit, Boolean>(true) {
 
 	companion object {
@@ -23,7 +22,7 @@ class SaveCrashReportTask(private val app: OsmandApplication) : KAsyncTask<Unit,
 		return try {
 			FileOutputStream(file).use { app.feedbackHelper.writeCrashReport(it) }
 			true
-		} catch (e: IOException) {
+		} catch (e: Exception) {
 			LOG.error("Cannot write the crash report", e)
 			false
 		}
@@ -31,7 +30,7 @@ class SaveCrashReportTask(private val app: OsmandApplication) : KAsyncTask<Unit,
 
 	override fun onPostExecute(result: Boolean) {
 		if (result) {
-			app.feedbackHelper.sendCrashLog(file)
+			app.feedbackHelper.shareLog(file)
 		} else {
 			app.showToastMessage(R.string.shared_string_io_error)
 		}

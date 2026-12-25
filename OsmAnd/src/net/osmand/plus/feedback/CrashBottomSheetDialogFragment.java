@@ -30,17 +30,18 @@ public class CrashBottomSheetDialogFragment extends MenuBottomSheetDialogFragmen
 
 	@Override
 	protected int getRightBottomButtonTextId() {
-		return R.string.shared_string_send;
+		return R.string.report_share;
 	}
 
 	@Override
 	protected void onRightBottomButtonClick() {
-		OsmandApplication app = this.app;
-		app.getFeedbackHelper().sendCrashReport(sent -> {
-			app.showToastMessage(sent ? R.string.crash_report_sent : R.string.crash_report_send_failed);
-			return true;
-		});
+		app.getFeedbackHelper().reportProblem();
 		dismiss();
+	}
+
+	@Override
+	protected int getDismissButtonTextId() {
+		return R.string.report_not_now;
 	}
 
 	public static boolean shouldShow(@Nullable OsmandSettings settings, @NonNull MapActivity activity) {

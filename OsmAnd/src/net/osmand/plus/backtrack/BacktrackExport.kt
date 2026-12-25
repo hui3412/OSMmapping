@@ -77,7 +77,7 @@ class BacktrackExport(private val activity: MapActivity, private val night: Bool
 				folder(app).mkdirs()
 				file.bufferedWriter().use { out ->
 					var shown = -1
-					done = BacktrackJson(out).write(source(), System.currentTimeMillis()) { percent ->
+					done = BacktrackJson(out).write(source(helper), System.currentTimeMillis()) { percent ->
 						if (percent != shown) {
 							shown = percent
 							app.runInUIThread { bar?.progress = percent }
@@ -92,17 +92,6 @@ class BacktrackExport(private val activity: MapActivity, private val night: Bool
 			if (!done) file.delete()
 			app.runInUIThread { finish(file, done) }
 		}
-	}
-
-	private fun source() = object : BacktrackSource {
-		override fun stays(): List<Stay> {
-			val name = helper.names.favourites()
-			return helper.store.stays().map { it.copy(name = name(it.lat, it.lon, it.name)) }
-		}
-
-		override fun cars() = helper.store.cars()
-		override fun dotCount() = helper.store.dotCount()
-		override fun dotsAfter(time: Long) = helper.store.dotsAfter(time, 5000)
 	}
 
 	private fun finish(file: File, done: Boolean) {
@@ -126,6 +115,24 @@ class BacktrackExport(private val activity: MapActivity, private val night: Bool
 		private val log = PlatformUtil.getLog(BacktrackExport::class.java)
 
 		private fun folder(app: OsmandApplication) = File(File(app.cacheDir, "share"), "backtrack")
+
+		private fun source(helper: BacktrackHelper) = object : BacktrackSource {
+			override fun stays(): List<Stay> {
+				val name = helper.names.favourites()
+				return helper.store.stays().map { it.copy(name = name(it.lat, it.lon, it.name)) }
+			}
+
+			override fun cars() = helper.store.cars()
+			override fun dotCount() = helper.store.dotCount()
+			override fun dotsAfter(time: Long) = helper.store.dotsAfter(time, 5000)
+		}
+
+		/** The same file for the weekly backup. False when there is no history, or [goOn] said to stop. */
+		fun write(app: OsmandApplication, file: File, goOn: () -> Boolean): Boolean {
+			val source = source(BacktrackHelper.get(app))
+			if (source.dotCount() == 0L && source.stays().isEmpty() && source.cars().isEmpty()) return false
+			return file.bufferedWriter().use { BacktrackJson(it).write(source, System.currentTimeMillis()) { goOn() } }
+		}
 
 		/** The last export stays in the cache for the app it was shared with, until the next one. */
 		fun deleteFiles(app: OsmandApplication) {

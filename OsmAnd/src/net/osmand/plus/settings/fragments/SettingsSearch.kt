@@ -27,7 +27,8 @@ object SettingsSearch {
 	private val log = PlatformUtil.getLog(SettingsSearch::class.java)
 
 	private val screens = listOf(SettingsScreenType.MAIN_SETTINGS, SettingsScreenType.MODES,
-		SettingsScreenType.MAP_PAGE, SettingsScreenType.BACKUP_PAGE, SettingsScreenType.OSMAND_SERVICES, SettingsScreenType.TRAVEL_SETTINGS, SettingsScreenType.BACKTRACK,
+		SettingsScreenType.MAP_PAGE, SettingsScreenType.BACKUP_PAGE, SettingsScreenType.OSMAND_SERVICES,
+		SettingsScreenType.ABOUT, SettingsScreenType.TRAVEL_SETTINGS, SettingsScreenType.BACKTRACK,
 		SettingsScreenType.NAVIGATION, SettingsScreenType.VOICE_ANNOUNCES, SettingsScreenType.SCREEN_ALERTS,
 		SettingsScreenType.ROUTE_PARAMETERS, SettingsScreenType.VEHICLE_PARAMETERS, SettingsScreenType.MAP_DURING_NAVIGATION,
 		SettingsScreenType.TURN_SCREEN_ON, SettingsScreenType.GENERAL_PROFILE, SettingsScreenType.POSITION_ANIMATION,

@@ -29,6 +29,7 @@ class NativeCrashHandler {
 	private static final Log log = PlatformUtil.getLog(NativeCrashHandler.class);
 
 	private static final int MAX_CRASH_LOGS = 5;
+	private static final int MAX_EXITS = 10;
 	private static final String CRASH_LOG_EXTENSION = ".pb";
 	private static final String CRASH_LOG_NAME = "native_exception";
 	private static final String ANR_LOG_EXTENSION = ".txt";
@@ -62,8 +63,18 @@ class NativeCrashHandler {
 			return "";
 		}
 		StringBuilder sb = new StringBuilder();
-		for (ApplicationExitInfo exitInfo : getExitReasonsApi30()) {
+		ActivityManager activityManager = app.getSystemService(ActivityManager.class);
+		List<ApplicationExitInfo> exits;
+		try {
+			// every kind of exit: a phone that ends the app to save battery or memory is a common problem too
+			exits = activityManager.getHistoricalProcessExitReasons(null, 0, MAX_EXITS);
+		} catch (RuntimeException e) {
+			log.error(e);
+			return "";
+		}
+		for (ApplicationExitInfo exitInfo : exits) {
 			sb.append("exit: reason=").append(exitInfo.getReason());
+			sb.append(" (").append(exitInfo.getDescription()).append(")");
 			sb.append(" importance=").append(exitInfo.getImportance());
 			sb.append(" pss=").append(exitInfo.getPss()).append("kB");
 			sb.append(" rss=").append(exitInfo.getRss()).append("kB");
@@ -108,7 +119,7 @@ class NativeCrashHandler {
 		}
 		try {
 			List<ApplicationExitInfo> exitReasons = new ArrayList<>(activityManager.getHistoricalProcessExitReasons(null, 0, 0));
-			exitReasons.removeIf(exitInfo -> !isCrashWithTrace(exitInfo));
+			exitReasons.removeIf(exitInfo -> !isCrash(exitInfo));
 			return exitReasons.subList(0, Math.min(exitReasons.size(), MAX_CRASH_LOGS));
 		} catch (RuntimeException e) {
 			log.error(e);
@@ -117,10 +128,9 @@ class NativeCrashHandler {
 	}
 
 	@RequiresApi(api = Build.VERSION_CODES.R)
-	private static boolean isCrashWithTrace(@NonNull ApplicationExitInfo exitInfo) {
+	private static boolean isCrash(@NonNull ApplicationExitInfo exitInfo) {
 		int reason = exitInfo.getReason();
-		return reason == ApplicationExitInfo.REASON_ANR
-				|| (reason == ApplicationExitInfo.REASON_CRASH_NATIVE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S);
+		return reason == ApplicationExitInfo.REASON_ANR || reason == ApplicationExitInfo.REASON_CRASH_NATIVE;
 	}
 
 	@RequiresApi(api = Build.VERSION_CODES.R)

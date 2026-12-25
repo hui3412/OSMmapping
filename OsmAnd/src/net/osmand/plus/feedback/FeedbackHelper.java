@@ -9,15 +9,10 @@ import android.os.Build;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import net.osmand.CallbackWithObject;
 import net.osmand.PlatformUtil;
-import net.osmand.StreamWriter;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.Version;
-import net.osmand.plus.utils.AndroidNetworkUtils;
-import net.osmand.plus.utils.AndroidNetworkUtils.NetworkResult;
-import net.osmand.plus.utils.AndroidNetworkUtils.OnFileUploadCallback;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.FileUtils;
 import net.osmand.util.Algorithms;
@@ -30,9 +25,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -44,8 +37,8 @@ public class FeedbackHelper {
 	private static final String STATE_PATH = "state.txt";
 	private static final String EXIT_INFO_PATH = "exit_info.txt";
 	private static final String LOGCAT_PATH = "logcat.txt";
-	private static final String CRASH_REPORT_URL = "https://osmand.net/api/crash-report";
-	static final String CRASH_REPORT_ZIP = "crash_report.zip";
+	private static final String DEVICE_PATH = "report.txt";
+	static final String CRASH_REPORT_ZIP = "problem_report.zip";
 	private static final int MAX_SYSTEM_CRASH_LOGS_IN_REPORT = 3;
 	// the memory log is kept at this size on disk too, so the whole ring travels; as text it
 	// compresses to a couple of hundred kilobytes
@@ -77,24 +70,20 @@ public class FeedbackHelper {
 		return getCrashLog() != null || nativeCrashHandler.hasCrashLogs();
 	}
 
-	public void sendCrashLog() {
-		if (!hasCrashLogs()) {
-			app.showToastMessage(R.string.data_is_not_available);
-			return;
-		}
+	// makes the report and opens the share sheet; nothing is ever sent by the app itself
+	public void reportProblem() {
 		new SaveCrashReportTask(app).execute();
 	}
 
-	public void sendCrashLog(@NonNull File file) {
+	public void shareLog(@NonNull File file) {
 		String deviceInfo = getDeviceInfo();
 		Intent intent = new Intent(Intent.ACTION_SEND);
-		intent.putExtra(Intent.EXTRA_EMAIL, new String[] {"crash@osmand.net"});
 		intent.putExtra(Intent.EXTRA_STREAM, AndroidUtils.getUriForFile(app, file));
 		intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 		intent.setType("*/*");
-		intent.putExtra(Intent.EXTRA_SUBJECT, "OsmAnd bug");
+		intent.putExtra(Intent.EXTRA_SUBJECT, app.getString(R.string.report_subject));
 		intent.putExtra(Intent.EXTRA_TEXT, deviceInfo);
-		Intent chooserIntent = Intent.createChooser(intent, app.getString(R.string.send_report));
+		Intent chooserIntent = Intent.createChooser(intent, app.getString(R.string.report_share));
 		chooserIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 		AndroidUtils.startActivityIfSafe(app, intent, chooserIntent);
 	}
@@ -117,31 +106,10 @@ public class FeedbackHelper {
 		return info != null ? Math.max(shown, info.lastUpdateTime) : shown;
 	}
 
-	// zip of exception.log and the newest system crash traces (tombstones, ANR traces) uploaded to osmand.net
-	public void sendCrashReport(@Nullable CallbackWithObject<Boolean> callback) {
-		Map<String, String> params = new LinkedHashMap<>();
-		PackageInfo info = getPackageInfo();
-		params.put("platform", "android");
-		params.put("version", info != null && info.versionName != null ? info.versionName : Version.getAppVersion(app));
-		params.put("osversion", Build.VERSION.RELEASE);
-
-		StreamWriter writer = (outputStream, progress) -> writeCrashReport(outputStream);
-		AndroidNetworkUtils.uploadFileAsync(CRASH_REPORT_URL, writer, CRASH_REPORT_ZIP, false, params, null,
-				new OnFileUploadCallback() {
-					@Override
-					public void onFileUploadDone(@NonNull NetworkResult result) {
-						if (result.getError() != null) {
-							log.error("Crash report upload failed: " + result.getError());
-						}
-						if (callback != null) {
-							callback.processResult(result.getError() == null);
-						}
-					}
-				});
-	}
-
+	// zip of the device and app version, exception.log, the newest system crash traces (tombstones, ANR traces) and logcat
 	void writeCrashReport(@NonNull OutputStream outputStream) throws IOException {
 		ZipOutputStream zip = new ZipOutputStream(outputStream);
+		putZipEntry(zip, DEVICE_PATH, getDeviceInfo().getBytes());
 		putZipEntry(zip, STATE_PATH, CrashReportState.build(app).getBytes());
 		String exitInfo = nativeCrashHandler.buildExitInfo();
 		if (!Algorithms.isEmpty(exitInfo)) {

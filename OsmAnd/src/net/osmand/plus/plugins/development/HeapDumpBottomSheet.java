@@ -101,11 +101,7 @@ public class HeapDumpBottomSheet extends BasePreferenceBottomSheet {
 	}
 
 	private void share() {
-		app.showShortToastMessage(R.string.heap_dump_share);
-		app.getFeedbackHelper().sendCrashReport(sent -> {
-			app.showToastMessage(sent ? R.string.shared_string_ok : R.string.unexpected_error_occurred_warn);
-			return true;
-		});
+		app.getFeedbackHelper().reportProblem();
 	}
 
 	@Override

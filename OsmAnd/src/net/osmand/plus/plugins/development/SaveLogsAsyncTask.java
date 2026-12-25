@@ -72,6 +72,6 @@ public class SaveLogsAsyncTask extends AsyncTask<Void, String, File> {
 		if (AndroidUtils.isActivityNotDestroyed(activity)) {
 			activity.setSupportProgressBarIndeterminateVisibility(false);
 		}
-		app.getFeedbackHelper().sendCrashLog(file);
+		app.getFeedbackHelper().shareLog(file);
 	}
 }
