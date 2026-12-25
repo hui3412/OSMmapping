@@ -60,6 +60,10 @@ private fun StmBoard.Place?.has(ref: String, vararg heads: String) {
 }
 
 fun main(args: Array<String>) {
+	val some = listOf(StmBoard.Departure(36240, false), StmBoard.Departure(36900, true), StmBoard.Departure(40000, false))
+	check(StmBoard.due(some[0], 36000, "Now") == "4 min" && StmBoard.times(some, 36000) == "10:04 · ≈ 10:15 · 11:06")
+	check(StmBoard.due(some[0], 30000, "Now") == "10:04" && StmBoard.times(some, 30000) == "≈ 10:15 · 11:06")
+	check(StmBoard.due(some[1], 36890, "Now") == "≈ Now")
 	assets = args[0]
 	val board = load(day)
 	val now = 14 * 3600

@@ -186,7 +186,8 @@ internal class StmBoard(val router: StmRouter, val day: LocalDate) {
 
 		/** "14:15 · 14:27 · 14:39", what [due] does not say about the same departures. */
 		fun times(departures: List<Departure>, now: Int): String =
-			departures.drop(if (isSoon(departures[0], now)) 0 else 1).joinToString(" · ") { clock(it.time) }
+			departures.drop(if (isSoon(departures[0], now)) 0 else 1)
+				.joinToString(" · ") { (if (it.estimated) "≈ " else "") + clock(it.time) }
 
 		fun clock(time: Int): String {
 			val t = Math.floorMod(time, 86400)

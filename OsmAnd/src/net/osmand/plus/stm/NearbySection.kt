@@ -239,9 +239,12 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 		}
 	}
 
-	private fun rowView(row: StmBoard.Row, now: Int): View = rowView(
-		StmStyle.label(context, night, row.line.agency, row.line.type, row.line.ref), row.line.head, row.place.name,
-		StmBoard.due(row.departure, now, context.getString(R.string.nearby_now)), StmBoard.times(listOf(row.departure), now))
+	private fun rowView(row: StmBoard.Row, now: Int): View {
+		// The first one is the next that can still be caught
+		val next = row.line.departures.filter { it.time >= row.departure.time }.take(2)
+		return rowView(StmStyle.label(context, night, row.line.agency, row.line.type, row.line.ref), row.line.head, row.place.name,
+			StmBoard.due(row.departure, now, context.getString(R.string.nearby_now)), StmBoard.times(next, now))
+	}
 
 	/** Same height as the others, so the card does not move. */
 	private fun emptyRow(): View = rowView(StmStyle.label(context, night, "STM", "bus", "0"), "A", "A", "0", "0")

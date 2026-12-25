@@ -122,8 +122,6 @@ object StmStyle {
 				if (times.isNotEmpty()) addView(TextView(context).apply {
 					text = times
 					textSize = 13f
-					maxLines = 1
-					ellipsize = TextUtils.TruncateAt.END
 					gravity = Gravity.END
 					fontFeatureSettings = "tnum"
 					setTextColor(ColorUtilities.getSecondaryTextColor(context, night))
