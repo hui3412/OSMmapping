@@ -179,8 +179,8 @@ public class RouteDirectionsCard extends MapBaseCard {
 
 			label.setText(model.getDescriptionRoutePart(app, true));
 			if (model.distance > 0) {
-				distanceLabel.setText(OsmAndFormatter.getFormattedDistance(model.distance, app));
-				timeLabel.setText(getTimeDescription(app, model));
+				distanceLabel.setText(app.getString(R.string.step_length, OsmAndFormatter.getFormattedDistance(model.distance, app)));
+				timeLabel.setText(" · " + getTimeDescription(app, model));
 			} else {
 				if (Algorithms.isEmpty(model.getDescriptionRoutePart(app))) {
 					label.setText(mapActivity.getString(R.string.arrived_at_destination));
@@ -191,6 +191,7 @@ public class RouteDirectionsCard extends MapBaseCard {
 		}
 		cumulativeDistanceLabel.setText(OsmAndFormatter.getFormattedDistance(item.getCumulativeDistance(), app));
 		cumulativeTimeLabel.setText(Algorithms.formatDuration(item.getCumulativeTime(), app.accessibilityEnabled()));
+		row.findViewById(R.id.step_length).setVisibility(Algorithms.isEmpty(distanceLabel.getText()) ? View.GONE : View.VISIBLE);
 		row.setContentDescription(label.getText() + " " + cumulativeTimeLabel.getText());
 		TargetPoint targetPoint = item.getTargetPoint();
 		if (targetPoint != null) {

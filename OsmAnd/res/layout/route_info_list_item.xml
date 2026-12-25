@@ -13,84 +13,19 @@
         android:minHeight="@dimen/list_item_height"
         android:orientation="horizontal">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:minWidth="42dp"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="@dimen/list_content_padding"
-            android:layout_gravity="center_vertical"
-            android:orientation="vertical"
-	        android:layout_marginStart="@dimen/list_content_padding">
-
-            <TextView
-                android:id="@+id/cumulative_distance"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical"
-                android:textColor="?attr/active_color_basic"
-                android:textSize="13sp"
-                app:typefaceWeight="medium"
-                tools:text="631 m"/>
-
-            <TextView
-                android:id="@+id/cumulative_time"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical"
-                android:textColor="?attr/active_color_basic"
-                android:textSize="13sp"
-                app:typefaceWeight="medium"
-                tools:text="0:50"/>
-        </LinearLayout>
-
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/direction"
-            android:layout_marginLeft="@dimen/list_header_padding"
-            android:layout_marginRight="@dimen/list_header_padding"
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:layout_gravity="center_vertical"
-	        android:layout_marginEnd="@dimen/list_header_padding"
-	        android:layout_marginStart="@dimen/list_header_padding" />
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:minWidth="46dp"
-            android:layout_marginRight="@dimen/list_header_padding"
-            android:orientation="vertical"
-	        android:layout_marginEnd="@dimen/list_header_padding">
-
-            <TextView
-                android:id="@+id/distance"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical"
-                android:textColor="?attr/active_color_basic"
-                android:textSize="13sp"
-                app:typefaceWeight="medium"
-                tools:text="@string/app_version"/>
-
-            <TextView
-                android:id="@+id/time"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical"
-                android:textSize="13sp"
-                android:textColor="?attr/active_color_basic"
-                app:typefaceWeight="medium"
-                tools:text="@string/app_version"/>
-        </LinearLayout>
+            android:layout_marginStart="@dimen/content_padding"
+            android:layout_marginEnd="@dimen/content_padding_small" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
-            android:layout_marginTop="@dimen/content_padding_half"
-            android:layout_marginEnd="5dp"
-            android:layout_marginRight="5dp"
-            android:layout_marginBottom="@dimen/content_padding_half"
+            android:layout_marginVertical="@dimen/content_padding_half"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -98,11 +33,10 @@
                 android:id="@+id/description"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical"
                 android:text=""
                 android:textColor="?android:textColorPrimary"
-                android:textSize="@dimen/default_desc_text_size"
-                tools:text="Head Dmytrivska Street" />
+                android:textSize="@dimen/default_list_text_size"
+                tools:text="Turn right onto Rue Sherbrooke" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/lanes"
@@ -111,6 +45,61 @@
                 android:layout_marginTop="2dp"
                 android:scaleType="fitStart"
                 android:visibility="gone" />
+
+            <!-- How long this step is -->
+            <LinearLayout
+                android:id="@+id/step_length"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/distance"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="?android:textColorSecondary"
+                    android:textSize="@dimen/lm_text_secondary"
+                    tools:text="then 350 m" />
+
+                <TextView
+                    android:id="@+id/time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="?android:textColorSecondary"
+                    android:textSize="@dimen/lm_text_secondary"
+                    tools:text=" · 1:05" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- From the start of the route -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="@dimen/content_padding_small"
+            android:layout_marginEnd="@dimen/content_padding"
+            android:gravity="end"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/cumulative_distance"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
+                android:textColor="?android:textColorSecondary"
+                android:textSize="@dimen/lm_text_secondary"
+                tools:text="2.4 km" />
+
+            <TextView
+                android:id="@+id/cumulative_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
+                android:textColor="?android:textColorSecondary"
+                android:textSize="@dimen/lm_text_secondary"
+                tools:text="5:10" />
 
         </LinearLayout>
 
