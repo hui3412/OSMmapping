@@ -21,6 +21,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import net.osmand.plus.OsmandApplication
@@ -59,6 +60,8 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 	private var night = false
 	private lateinit var stop: MapStop
 	private lateinit var content: LinearLayout
+	/** Times go by, and at midnight today is another day. */
+	private val refresh = Runnable { show(times.tab) }
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -98,7 +101,11 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 			insets
 		}
 		dialog.setContentView(scroll)
-		dialog.setOnShowListener { (scroll.parent as? View)?.setBackgroundColor(Color.TRANSPARENT) }
+		dialog.setOnShowListener {
+			(scroll.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
+			// Lying down, a part of the height is too little
+			if (resources.displayMetrics.run { widthPixels > heightPixels }) dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+		}
 		return dialog
 	}
 
@@ -110,12 +117,15 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 
 	override fun onStop() {
 		times.changed = null
+		content.removeCallbacks(refresh)
 		super.onStop()
 	}
 
 	private fun date(tab: Int) = StopDepartures.now().toLocalDate().plusDays(tab.toLong())
 
 	private fun show(tab: Int) {
+		content.removeCallbacks(refresh)
+		content.postDelayed(refresh, 30_000)
 		times.tab = tab
 		val date = date(tab)
 		if (times.days[tab]?.date != date && !times.loading[tab]) {

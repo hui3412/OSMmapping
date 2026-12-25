@@ -194,7 +194,8 @@ internal class RideFinder(private val router: StmRouter, private val day: LocalD
 			val rail = if (pattern.type != "subway") 0.7 else if (pattern.path.size < fullLine(pattern).path.size) 0.01 else 0.0
 			val stop = (0 until pattern.path.lastIndex).minBy { router.stops[pattern.stop(it)].point.distance(last.point) }
 			val away = router.stops[pattern.stop(stop)].point.distance(last.point)
-			if (away > walked) continue
+			// Nobody gets on where the line ends, that is the other direction
+			if (away > walked || router.stops[pattern.stop(pattern.path.lastIndex)].point.distance(last.point) < away) continue
 			val came = cameFrom(pattern, all.first(), stop, fixes, last)
 			// On foot to the platform, or already passing through
 			val ready = if (came) last.time - 45 else last.time + (max(0.0, away - 60) / WALK).toInt() + 30

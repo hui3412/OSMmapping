@@ -20,6 +20,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
 import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -36,8 +38,19 @@ import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.ColorUtilities
 import net.osmand.util.MapUtils
 
+/** What a page shows, without the sheet itself: that is another one after turning the phone. */
+private typealias Page = OnBoardSheet.() -> Unit
+
 /** "I'm on board": guesses the ride, or lets the user choose it. It always waits for a tap on one. */
 class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
+
+	/** Stays while the phone is turned, and is gone with the sheet. */
+	internal class Kept : ViewModel() {
+		internal var page: (OnBoardSheet.() -> Unit)? = null
+		internal var guesses: List<OnBoardRide> = emptyList()
+	}
+
+	private val kept by lazy { ViewModelProvider(this)[Kept::class.java] }
 
 	private val app get() = requireContext().applicationContext as OsmandApplication
 	private var night = false
@@ -45,14 +58,16 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 	private lateinit var content: LinearLayout
 
 	/** What the back button returns to. */
-	private var back: (() -> Unit)? = null
+	private var back: Page? = null
 	private var pageNumber = 0
 	private var begun = 0L
 	private var collecting = false
 	private var searching = false
 	private var dots: List<BacktrackDot> = emptyList()
-	private var guesses: List<OnBoardRide> = emptyList()
 	private val tick = Runnable { tick() }
+	/** The next stops of [showGuesses], which change while the sheet is open. */
+	private var nextStops: List<Int>? = null
+	private val moveOn = Runnable { moveOn() }
 
 	// Only used on the thread of the timetable
 	private var finder: RideFinder? = null
@@ -93,7 +108,9 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 			true
 		}
 		val current = OnBoard.current()
+		val page = kept.page
 		when {
+			page != null -> page()
 			arguments?.getBoolean(FIX) == true && current != null -> chooseStop(current.pattern, current.next)
 			!OsmAndLocationProvider.isLocationPermissionAvailable(app) -> chooseLine(null)
 			else -> look()
@@ -107,11 +124,13 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 			app.locationProvider.addLocationListener(this)
 			tick()
 		}
+		moveOn()
 	}
 
 	override fun onStop() {
 		stopCollecting()
 		content.removeCallbacks(tick)
+		content.removeCallbacks(moveOn)
 		super.onStop()
 	}
 
@@ -131,6 +150,7 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 
 	private fun look() {
 		page(R.string.on_board, null)
+		kept.page = { look() }
 		content.addView(text(getString(R.string.on_board_finding), 17f, secondary()).apply { setPadding(dp(20), dp(16), dp(20), 0) })
 		card().addView(link(R.string.on_board_choose) { chooseLine { look() } })
 		begun = SystemClock.elapsedRealtime()
@@ -193,7 +213,7 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 				collecting = false
 				stopCollecting()
 				content.removeCallbacks(tick)
-				guesses = found ?: emptyList()
+				kept.guesses = found ?: emptyList()
 				if (found == null) failed() else showGuesses()
 			}
 		}
@@ -204,9 +224,20 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 		content.addView(text(getString(R.string.on_board_failed), 17f, secondary()).apply { setPadding(dp(20), dp(16), dp(20), 0) })
 	}
 
+	private fun ridesNow() = kept.guesses.mapNotNull { it.at(OnBoard.seconds(it.day)) }
+
+	private fun moveOn() {
+		content.removeCallbacks(moveOn)
+		val shown = nextStops ?: return
+		if (ridesNow().map { it.next } != shown) showGuesses() else content.postDelayed(moveOn, 5000)
+	}
+
 	private fun showGuesses() {
 		page(R.string.on_board, null)
-		val rides = guesses.mapNotNull { it.at(OnBoard.seconds(it.day)) }
+		kept.page = { showGuesses() }
+		val rides = ridesNow()
+		nextStops = rides.map { it.next }
+		content.postDelayed(moveOn, 5000)
 		content.addView(text(getString(if (rides.isEmpty()) R.string.on_board_not_found else R.string.on_board_which), 15f, secondary())
 			.apply { setPadding(dp(20), dp(2), dp(20), 0) })
 		if (rides.isNotEmpty()) rides(rides) { confirm(it) }
@@ -219,6 +250,7 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 
 	private fun chooseWrong(rides: List<OnBoardRide>) {
 		page(R.string.on_board_line) { showGuesses() }
+		kept.page = { chooseWrong(rides) }
 		rides(rides) { ride -> chooseStop(ride.pattern, ride.next) { chooseWrong(rides) } }
 	}
 
@@ -247,14 +279,15 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 
 	// Choosing it
 
-	private fun chooseLine(before: (() -> Unit)?) {
+	private fun chooseLine(before: Page?) {
 		collecting = false
 		stopCollecting()
 		page(R.string.on_board_line, before)
+		kept.page = { chooseLine(before) }
 		val location = app.locationProvider.lastKnownLocation ?: app.locationProvider.lastStaleKnownLocation
 		find({ finder, _, now -> finder.lines(now, location?.let { StmRouter.Point(it.latitude, it.longitude) }) }) { lines ->
 			if (lines == null) return@find failed()
-			val again = { chooseLine(before) }
+			val again: Page = { chooseLine(before) }
 			val field = EditText(requireContext()).apply {
 				setHint(R.string.on_board_line_hint)
 				inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -301,8 +334,9 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 		else -> "Train"
 	}
 
-	private fun chooseDirection(line: RideFinder.Line, before: () -> Unit) {
+	private fun chooseDirection(line: RideFinder.Line, before: Page) {
 		page(R.string.on_board_direction, before)
+		kept.page = { chooseDirection(line, before) }
 		find({ finder, _, now -> finder.directions(line, now) }) { directions ->
 			if (directions == null) return@find failed()
 			val card = card()
@@ -316,8 +350,9 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 	}
 
 	/** [seen] when the user picks the last stop instead of the next one. */
-	private fun chooseStop(pattern: StmRouter.Pattern, next: Int?, seen: Boolean = false, before: (() -> Unit)? = null) {
+	private fun chooseStop(pattern: StmRouter.Pattern, next: Int?, seen: Boolean = false, before: Page? = null) {
 		page(if (next == null) R.string.on_board_stop else R.string.on_board_fix_title, before)
+		kept.page = { chooseStop(pattern, next, seen, before) }
 		content.addView(LinearLayout(requireContext()).apply {
 			background = rounded(ColorUtilities.getListBgColor(context, night), 12)
 			clipToOutline = true
@@ -367,8 +402,10 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 
 	// Looks
 
-	private fun page(title: Int, before: (() -> Unit)?) {
+	private fun page(title: Int, before: Page?) {
 		back = before
+		nextStops = null
+		content.removeCallbacks(moveOn)
 		pageNumber++
 		content.removeAllViews()
 		scroll.scrollTo(0, 0)

@@ -148,7 +148,11 @@ private class StopDeparturesView(private val map: MapActivity, private val stop:
 			if (!closed) {
 				found = result
 				minimumHeight = 0
-				if (result?.place == null) visibility = GONE else {
+				if (result == null) {
+					// Often only short of memory for a moment
+					render(context.getString(R.string.nearby_failed))
+					postDelayed(refresh, REFRESH)
+				} else if (result.place == null) visibility = GONE else {
 					visibility = VISIBLE
 					render()
 					postDelayed(refresh, REFRESH)
