@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Parking near the destination -->
+	<string name="park_car">Parking</string>
+	<string name="park_bike">Bike parking</string>
+	<string name="park_near">Parking near %1$s</string>
+	<string name="park_bike_near">Bike parking near %1$s</string>
+	<string name="park_looking">Looking for parking…</string>
+	<string name="park_none">None on the map</string>
+	<string name="park_on_foot">On foot to %1$s</string>
+	<string name="park_customers">Customers only</string>
+	<string name="park_free">Free</string>
+	<string name="park_paid">Paid</string>
+	<string name="park_paid_at_times">Paid at times</string>
+	<string name="park_underground">Underground</string>
+	<string name="park_garage">Garage</string>
+	<string name="park_covered">Covered</string>
+	<string name="park_lockers">Lockers</string>
+	<plurals name="park_places">
+		<item quantity="one">%1$d place</item>
+		<item quantity="other">%1$d places</item>
+	</plurals>
+	<string name="park_then_walk">Then walk %1$s to %2$s</string>
+	<string name="park_walk_to">Walk %1$s to %2$s</string>
+	<string name="park_there_at">There at %1$s</string>
+	<string name="park_remove">Go to the destination without parking</string>
+
+	<!-- Opening hours of the places along the route -->
+	<string name="along_open">Open now</string>
+	<string name="along_closes_soon">Closes soon</string>
+	<string name="along_closed">Closed</string>
+
+	<!-- Favorites -->
+	<string name="favorites_nearest">Nearest</string>
+</resources>

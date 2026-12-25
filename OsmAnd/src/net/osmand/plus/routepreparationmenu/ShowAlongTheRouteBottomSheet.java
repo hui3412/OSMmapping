@@ -15,11 +15,14 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.widget.Toolbar;
+import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
+import net.osmand.plus.helpers.AmenityLocationPoint;
 import net.osmand.plus.helpers.LocationPointWrapper;
 import net.osmand.plus.utils.AndroidUtils;
+import net.osmand.data.LocationPoint;
 import net.osmand.data.ValueHolder;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.InsetTargetsCollection;
@@ -35,6 +38,7 @@ import net.osmand.plus.base.bottomsheetmenu.SimpleBottomSheetItem;
 import net.osmand.plus.base.bottomsheetmenu.simpleitems.SimpleDividerItem;
 import net.osmand.plus.helpers.WaypointDialogHelper;
 import net.osmand.plus.helpers.WaypointHelper;
+import net.osmand.plus.parkwalk.ParkingSheet;
 import net.osmand.plus.poi.PoiUIFilter;
 import net.osmand.plus.routing.IRouteInformationListener;
 import net.osmand.plus.routing.IRoutingDataUpdateListener;
@@ -42,7 +46,9 @@ import net.osmand.plus.widgets.alert.AlertDialogData;
 import net.osmand.plus.widgets.alert.CustomAlert;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class ShowAlongTheRouteBottomSheet extends MenuBottomSheetDialogFragment implements IRouteInformationListener, IRoutingDataUpdateListener {
 
@@ -60,6 +66,8 @@ public class ShowAlongTheRouteBottomSheet extends MenuBottomSheetDialogFragment 
 	private ExpandableListAdapter adapter;
 	private int expandIndex = -1;
 	private AlongRouteShortcuts shortcuts;
+	private final Map<LocationPoint, OpenNow> openNow = new IdentityHashMap<>();
+	private long openNowTime;
 
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
@@ -91,7 +99,14 @@ public class ShowAlongTheRouteBottomSheet extends MenuBottomSheetDialogFragment 
 
 		items.add(new SimpleBottomSheetItem.Builder().setCustomView(titleView).create());
 
-		shortcuts = new AlongRouteShortcuts(themedContext, app, nightMode, this::onShortcutChosen);
+		shortcuts = new AlongRouteShortcuts(themedContext, app, nightMode, this::onShortcutChosen, () -> {
+			Fragment target = getTargetFragment();
+			if (target instanceof DialogFragment dialog) {
+				dialog.dismissAllowingStateLoss();
+			}
+			dismiss();
+			ParkingSheet.show(mapActivity);
+		});
 		items.add(new SimpleBottomSheetItem.Builder().setCustomView(shortcuts).create());
 
 		ContentItem contentItem = getAdapterContentItems();
@@ -145,6 +160,9 @@ public class ShowAlongTheRouteBottomSheet extends MenuBottomSheetDialogFragment 
 					ContentItem radiusItem = new RadiusItem(i);
 					headerItem.subItems.add(radiusItem);
 				}
+				if (i == WaypointHelper.POI && tp != null) {
+					tp = sortedByOpenNow(tp);
+				}
 				if (tp != null && !tp.isEmpty()) {
 					for (int j = 0; j < tp.size(); j++) {
 						LocationPointWrapper pointWrapper = tp.get(j);
@@ -161,6 +179,48 @@ public class ShowAlongTheRouteBottomSheet extends MenuBottomSheetDialogFragment 
 			}
 		}
 		return contentItem;
+	}
+
+	/** The hours are read once a minute, because the list is made again with every step along the route. */
+	@NonNull
+	private OpenNow getOpenNow(@NonNull LocationPointWrapper wrapper) {
+		long now = System.currentTimeMillis();
+		if (now - openNowTime > 60_000) {
+			openNow.clear();
+			openNowTime = now;
+		}
+		LocationPoint point = wrapper.getPoint();
+		OpenNow state = openNow.get(point);
+		if (state == null) {
+			state = point instanceof AmenityLocationPoint place ? OpenNow.of(place.getAmenity().getOpeningHours()) : OpenNow.UNKNOWN;
+			openNow.put(point, state);
+		}
+		return state;
+	}
+
+	@NonNull
+	private List<LocationPointWrapper> sortedByOpenNow(@NonNull List<LocationPointWrapper> points) {
+		List<LocationPointWrapper> sorted = new ArrayList<>(points);
+		Map<LocationPointWrapper, OpenNow> states = new IdentityHashMap<>();
+		for (LocationPointWrapper point : sorted) {
+			states.put(point, getOpenNow(point));
+		}
+		sorted.sort((a, b) -> OpenNow.compare(states.get(a), a.getDeviationDistance(), a.getRouteIndex(),
+				states.get(b), b.getDeviationDistance(), b.getRouteIndex()));
+		return sorted;
+	}
+
+	private void updateOpenNow(@NonNull View row, @NonNull LocationPointWrapper point) {
+		OpenNow state = point.type == WaypointHelper.POI ? getOpenNow(point) : OpenNow.UNKNOWN;
+		if (state != OpenNow.UNKNOWN) {
+			TextView text = row.findViewById(R.id.waypoint_desc_text);
+			int title = state == OpenNow.OPEN ? R.string.along_open
+					: state == OpenNow.CLOSED ? R.string.along_closed : R.string.along_closes_soon;
+			int color = state == OpenNow.OPEN ? R.color.text_color_positive
+					: state == OpenNow.CLOSED ? R.color.text_color_negative : R.color.settings_tile_orange;
+			text.setText("  •  " + getString(title));
+			text.setTextColor(ColorUtilities.getColor(app, color));
+		}
 	}
 
 	@Override
@@ -259,6 +319,8 @@ public class ShowAlongTheRouteBottomSheet extends MenuBottomSheetDialogFragment 
 			} else if (child instanceof PointItem item) {
 				convertView = inflate(R.layout.along_the_route_point_item, parent, false);
 				WaypointDialogHelper.updatePointInfoView(mapActivity, convertView, item.point, true, nightMode, true, false);
+
+				updateOpenNow(convertView, item.point);
 
 				convertView.findViewById(R.id.waypoint_container).setOnClickListener(v -> {
 					Fragment fragment = getTargetFragment();

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The walk from the parking to the destination, below the drive -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:tools="http://schemas.android.com/tools"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:foreground="?attr/selectableItemBackground"
+	android:gravity="center_vertical"
+	android:minHeight="@dimen/lm_row_two"
+	android:orientation="horizontal"
+	android:paddingStart="16dp"
+	android:paddingEnd="4dp">
+
+	<ImageView
+		android:id="@+id/park_walk_icon"
+		android:layout_width="24dp"
+		android:layout_height="24dp"
+		android:importantForAccessibility="no"
+		tools:src="@drawable/ic_action_pedestrian_dark" />
+
+	<LinearLayout
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		android:layout_marginStart="12dp"
+		android:layout_weight="1"
+		android:orientation="vertical"
+		android:paddingVertical="8dp">
+
+		<TextView
+			android:id="@+id/park_walk_title"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:ellipsize="end"
+			android:maxLines="2"
+			android:textColor="?android:textColorPrimary"
+			android:textSize="16sp"
+			tools:text="Then walk 4 min to Home" />
+
+		<TextView
+			android:id="@+id/park_walk_facts"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:ellipsize="end"
+			android:maxLines="1"
+			android:textColor="?android:textColorSecondary"
+			android:textSize="@dimen/lm_text_secondary"
+			tools:text="350 m · There at 14:32" />
+
+	</LinearLayout>
+
+	<ImageView
+		android:id="@+id/park_walk_remove"
+		android:layout_width="48dp"
+		android:layout_height="48dp"
+		android:background="?attr/selectableItemBackgroundBorderless"
+		android:contentDescription="@string/park_remove"
+		android:scaleType="center"
+		tools:src="@drawable/ic_action_close" />
+
+</LinearLayout>

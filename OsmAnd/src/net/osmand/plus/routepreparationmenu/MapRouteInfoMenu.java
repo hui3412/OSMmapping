@@ -52,6 +52,7 @@ import net.osmand.plus.routepreparationmenu.data.parameters.LocalRoutingParamete
 import net.osmand.plus.routepreparationmenu.data.parameters.LocalRoutingParameterGroup;
 import net.osmand.plus.routepreparationmenu.data.parameters.MuteSoundRoutingParameter;
 import net.osmand.plus.routepreparationmenu.data.parameters.OtherLocalRoutingParameter;
+import net.osmand.plus.parkwalk.ParkWalk;
 import net.osmand.plus.routepreparationmenu.data.parameters.ShowAlongTheRouteItem;
 import net.osmand.plus.settings.enums.ThemeUsageContext;
 import net.osmand.router.FastRoutingState;
@@ -778,6 +779,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 				}
 			}
 		}
+		ParkWalk.addCard(mapActivity, menuCards);
 		applyCardsState(menuCards, this.menuCards);
 		this.menuCards = menuCards;
 		setBottomShadowVisible(bottomShadowVisible);
@@ -1095,6 +1097,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 			app.initVoiceCommandPlayer(mapActivity, next, null, true,
 					false, true, true);
 			routingHelper.onSettingsChanged(true);
+			ParkWalk.onModeChosen(app, next);
 		}
 	}
 
@@ -1242,6 +1245,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		}
 		createRoutingParametersButtons(mapActivity, mode, optionsContainer);
 		updateScheduleChip();
+		ParkWalk.addChip(mapActivity, optionsContainer, nightMode);
 		int endPadding = mapActivity.getResources().getDimensionPixelSize(R.dimen.action_bar_image_side_margin);
 		if (mode.parameters.size() > 2) {
 			optionsTitle.setVisibility(View.GONE);
