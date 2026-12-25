@@ -52,6 +52,18 @@ internal object MontrealSpeech {
 		return cardinal.dropLast(last.length) + suffix
 	}
 
+	// The lexicon says "a" as the letter and "the" as "thee". A letter after a number ("exit 4 a") stays a letter.
+	private val article = Regex("""\ba(?= (?:u turn|roundabout|minute|(?:nautical )?mile|kilometer|few|waypoint|favorite|place)\b)""")
+	private val weakThe = Regex("""\bthe(?= [b-df-hj-np-tv-z])""")
+	private val semicolon = Regex("""\s*;""")
+	private val spaceBeforeMark = Regex("""\s+(?=[,.!?])""")
+	private val repeatedComma = Regex(""",(?:\s*,)+|,\s*(?=[.!?])""")
+
+	/** Prompts are joined from pieces, which leaves marks alone. A semicolon would split a street name in two sentences. */
+	private fun tidyMarks(text: String): String =
+		repeatedComma.replace(spaceBeforeMark.replace(semicolon.replace(text, ","), "")) { if (it.value.count { c -> c == ',' } > 1) "," else "" }
+			.trim().trimStart(',', '.').trimEnd(',').trim()
+
 	fun normalize(raw: String): String {
 		var text = marks.replace(Normalizer.normalize(raw.lowercase(Locale.ROOT), Normalizer.Form.NFD), "")
 			.replace("œ", "oe").replace("æ", "ae").replace('’', '\'')
@@ -64,9 +76,10 @@ internal object MontrealSpeech {
 		text = ordinal.replace(text) { ordinalName(it.groupValues[1].toLong()) }
 		text = digitSuffix.replace(text, "$1 $2")
 		text = text.replace(Regex("""(\d)(?=km\b)"""), "$1 ").replace('-', ' ')
-		return word.replace(numbers(text)) {
+		text = word.replace(numbers(text)) {
 			val token = replacements[it.value] ?: it.value
 			if (token in names) "mtl$token" else token
-		}.replace(Regex("""\s+"""), " ").trim()
+		}.replace(Regex("""\s+"""), " ")
+		return weakThe.replace(article.replace(tidyMarks(text), "mtla"), "mtlthe")
 	}
 }

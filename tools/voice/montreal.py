@@ -30,6 +30,12 @@ manual = {
     'mtltalon':'talˈɔ̃', 'mtlnotre':'nˈɔtʁ', 'mtlneiges':'nˈɛʒ',
     'ouest':'wˈɛst', 'nord':'nˈɔʁ', 'sud':'sˈyd', 'des':'de', 'du':'dy',
     'de':'də', 'le':'lə', 'les':'le', 'mtlneuf':'nˈœf', 'mtlchamplain':'ʃɑ̃plˈɛ̃',
+    # English words the bundled lexicon lacks. The engine skips an unknown word without a sound.
+    'minutes':'mˈɪnəts', 'recalculated':'ɹikˈælkjəlˌAɾᵻd', 'recovered':'ɹəkˈʌvəɹd', 'gps':'ʤˌipˌiˈɛs',
+    'mtla':'ə', 'mtlthe':'ðə', 'airports':'ˈɛɹpˌɔɹts', 'animals':'ˈænəmᵊlz',
+    'hospitals':'hˈɑspˌɪɾᵊlz', 'markets':'mˈɑɹkəts', 'offices':'ˈɔfəsᵻz', 'pharmacies':'fˈɑɹməsiz',
+    'platforms':'plˈætfˌɔɹmz', 'residences':'ɹˈɛzədᵊnsᵻz', 'restaurants':'ɹˈɛstəɹənts', 'students':'stˈudᵊnts',
+    'terminals':'tˈɜɹmənəlz',
 }
 def roads():
     url = 'https://donnees.montreal.ca/api/3/action/datastore_search?resource_id=cdf491fa-bf3d-4eb1-8692-c9aa1df462cd&fields=ODONYME&limit=10000&offset='
