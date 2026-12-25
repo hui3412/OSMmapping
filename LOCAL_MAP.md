@@ -19,7 +19,7 @@ own history. `git show 290e94d` is every change made before the redesign (63 fil
 
 | Feature | Where (under `OsmAnd/src/net/osmand/plus/` unless noted) |
 | --- | --- |
-| Offline Kokoro voice, with Montréal street names | `voice/KokoroSpeech.kt`, `voice/MontrealSpeech.kt`, `voice/JsTtsCommandPlayer.java`, `assets/en_prompts.js` (our wording, read after OsmAnd's `en_tts.js`), `assets/montreal-lexicon.txt` (the engine skips words in no lexicon), `tools/voice/`; checks in `tools/local-map/tests/VoicePromptsTest.kt` |
+| Offline Kokoro voice, with Montréal street names | `voice/KokoroSpeech.kt`, `voice/MontrealSpeech.kt`, `voice/JsTtsCommandPlayer.java`, `assets/en_prompts.js` (our wording, read after OsmAnd's `en_tts.js`), `assets/montreal-lexicon.txt`, `voice/WordSounds.kt` (spells out words in no lexicon, which the engine would skip), `tools/voice/`; checks in `tools/local-map/tests/VoicePromptsTest.kt` |
 | STM bus/metro, exo and REM timetables | `stm/`, `assets/{stm,exo,rem}.bin`, `tools/stm/` |
 | Mixed transport (walk, car, bike or e-bike at each end of transit) | `stm/StmPlanner.kt`, `stm/TravelSettings.kt` |
 | Next departures on the map card and "Nearby" sheet | `stm/NearbySection.kt`, `stm/NearbySheet.kt`, `stm/StmBoard.kt`; `stm/StmTimetable.kt` keeps the one copy in memory |

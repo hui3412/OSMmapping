@@ -60,8 +60,9 @@ fun main(args: Array<String>) {
 	scope = context.initSafeStandardObjects()
 	context.evaluateString(scope, File(args[0]).readText() + File(args[1], "en_prompts.js").readText(), "JS", 1, null)
 	val lexicons = listOf(File(args[2]), File(args[1], "montreal-lexicon.txt"))
-	known = lexicons.flatMap { it.readLines() }.map { it.substringBefore(' ') }.toSet() + setOf("kilometers", "kilometres") // added by build.gradle
-	sounds = WordSounds(lexicons.map { it.inputStream() })
+	val added = listOf("kilometers", "kilometres") // by build.gradle
+	known = lexicons.flatMap { it.readLines() }.map { it.substringBefore(' ') }.toSet() + added
+	sounds = WordSounds(lexicons.map { it.inputStream() } + added.joinToString("") { "$it z\n" }.byteInputStream())
 	js("setMode", true)
 
 	units("km-m")
@@ -182,5 +183,35 @@ fun main(args: Array<String>) {
 }
 
 private val NAMES = listOf(
-@@
+	"Pharmaprix" to "faʁmapʁˈiks",
+	"Bibliothèque" to "biblijɔtˈɛk",
+	"Yamachiche" to "jamaʃˈiʃ",
+	"Chicoutimi" to "ʃikutimˈi",
+	"Trois-Rivières" to "tʁwˈa rivieres",
+	"Drummondville" to "drummondvɪl",
+	"Saint-Hilaire" to "saint ilˈɛʁ",
+	"Énergir" to "enɛʁʒˈiʁ",
+	"Stationnement" to "stasjɔnəmˈɑ\u0303",
+	"Shawinigan" to "ʃæwˈɪnɪɡən",
+	"Moncton" to "mˈɑnktən",
+	"Huntingdon" to "hˈʌntɪŋdən",
+	"HomeStore" to "home store",
+	"Tim Horton's" to "tim hˈɔɹtənz",
+	"Schwartz's" to "schwartzᵻz",
+	"YUL" to "y u l",
+	"CLSC" to "c l s c",
+	"P.A.T." to "p a t.",
+	"A-40" to "autoroute forty",
+	"B2B Shop" to "b two b shop",
+	"Jean-XXIII / No 1212" to "jean twenty three, number one thousand two hundred twelve",
+	"Peel & Sainte-Catherine" to "peel and sainte catherine",
+	"Louis-A.-Amos" to "louis a amos",
+	"Hôpital (stationnement)" to "hopital, stasjɔnəmˈɑ\u0303",
+	"123A Main St" to "one hundred twenty three a main street",
+	"Boul. St-Bruno" to "boulevard saint bʁynˈo",
+	"Mt. Royal" to "mount royal",
+	"Abercrombie + Costco" to "abɛʁkʁɔ\u0303bˈi and costco",
+	"7-Eleven" to "seven eleven",
+	"AFURI™" to "afyʁˈi",
+	"Москва Café" to "cafe",
 )
