@@ -24,7 +24,10 @@ internal class AutoDrivingMode(private val app: OsmandApplication) {
 			return
 		}
 		val routing = app.routingHelper
-		if (routing.isFollowingMode || routing.isRoutePlanningMode || routing.isRouteCalculated) return
+		if (routing.isFollowingMode || routing.isRoutePlanningMode || routing.isRouteCalculated) {
+			decision.onTrip(SystemClock.elapsedRealtime())
+			return
+		}
 		val mode = settings.applicationMode
 		val browsing = mode == ApplicationMode.DEFAULT
 		val switched = settings.AUTO_DRIVING_ACTIVE.get()
@@ -75,6 +78,12 @@ internal class AutoDrivingDecision {
 
 	fun declined() {
 		waitForStop = true
+		fastSince = 0L
+	}
+
+	/** A route is in use: the stop time starts when it ends, not at the last fast position before it. */
+	fun onTrip(now: Long) {
+		lastFast = now
 		fastSince = 0L
 	}
 

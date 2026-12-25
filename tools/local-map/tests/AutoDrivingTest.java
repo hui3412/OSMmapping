@@ -45,6 +45,14 @@ public class AutoDrivingTest {
 		check("but not while driving", new AutoDrivingDecision().next(T0, false, true, false, NEEDED, STOP) == null);
 		check("and not when it should never go back", new AutoDrivingDecision().next(T0, false, false, false, NEEDED, 0) == null);
 
+		AutoDrivingDecision trip = new AutoDrivingDecision();
+		trip.next(T0, false, true, false, NEEDED, STOP);
+		trip.onTrip(T0 + 2 * STOP);
+		check("stays in driving mode when a long trip ends at a light",
+				trip.next(T0 + 2 * STOP + 1000, false, false, false, NEEDED, STOP) == null);
+		check("goes back after a stop that follows a trip",
+				trip.next(T0 + 3 * STOP, false, false, false, NEEDED, STOP) == Change.BROWSE);
+
 		if (failed > 0) throw new AssertionError(failed + " failed");
 	}
 }

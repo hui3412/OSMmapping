@@ -125,11 +125,13 @@ public class ChooseRouteFragment extends BaseFullScreenFragment implements Conte
 
 	private boolean publicTransportMode;
 	private boolean needAdjustMap;
+	private boolean restored;
 	private View view;
 
 	@Override
 	public void onCreate(@Nullable Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
+		restored = savedInstanceState != null;
 		requireMyActivity().getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
 			public void handleOnBackPressed() {
 				dismiss(true);
@@ -264,6 +266,11 @@ public class ChooseRouteFragment extends BaseFullScreenFragment implements Conte
 	public void onResume() {
 		super.onResume();
 		paused = false;
+		if (restored && !hasRoute()) {
+			// The app was closed in the background, so there is no route to show any more
+			getParentFragmentManager().beginTransaction().remove(this).commitAllowingStateLoss();
+			return;
+		}
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null) {
 			mapActivity.getMapLayers().getMapControlsLayer().showMapControlsIfHidden();
@@ -274,6 +281,13 @@ public class ChooseRouteFragment extends BaseFullScreenFragment implements Conte
 			}
 			updateControlsVisibility(false);
 		}
+	}
+
+	private boolean hasRoute() {
+		RoutingHelper routingHelper = app.getRoutingHelper();
+		TransportRoutingHelper transport = app.getTransportRoutingHelper();
+		return routingHelper.isRouteCalculated() || routingHelper.isRouteBeingCalculated()
+				|| !Algorithms.isEmpty(transport.getRoutes()) || transport.isRouteBeingCalculated();
 	}
 
 	public void onPause() {
@@ -813,9 +827,7 @@ public class ChooseRouteFragment extends BaseFullScreenFragment implements Conte
 					R.id.map_right_widgets_panel);
 			if (!visible) {
 				mapActivity.findViewById(R.id.map_right_widgets_panel).setVisibility(visibility);
-				if (!portrait) {
-					mapActivity.getMapPositionManager().setMapPositionShiftedX(true);
-				}
+				mapActivity.getMapPositionManager().setMapPositionShiftedX(!portrait);
 			}
 			mapActivity.updateStatusBarColor();
 			mapActivity.refreshMap();
