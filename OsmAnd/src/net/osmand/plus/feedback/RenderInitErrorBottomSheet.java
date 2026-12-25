@@ -23,12 +23,13 @@ public class RenderInitErrorBottomSheet extends MenuBottomSheetDialogFragment {
 	@Override
 	public void createMenuItems(Bundle savedInstanceState) {
 		items.add(new TitleItem(getString(R.string.rendering_engine_failed)));
-		items.add(new LongDescriptionItem(getString(R.string.rendering_engine_failed_descr)));
+		items.add(new LongDescriptionItem(getString(R.string.rendering_engine_failed_descr)
+				+ "\n\n" + getString(R.string.report_places)));
 	}
 
 	@Override
 	protected int getRightBottomButtonTextId() {
-		return R.string.share_crash_log;
+		return R.string.report_share;
 	}
 
 	@Override
@@ -48,7 +49,7 @@ public class RenderInitErrorBottomSheet extends MenuBottomSheetDialogFragment {
 
 	@Override
 	protected void onRightBottomButtonClick() {
-		app.getFeedbackHelper().sendCrashLog();
+		app.getFeedbackHelper().reportProblem();
 		dismiss();
 	}
 

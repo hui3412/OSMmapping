@@ -1342,6 +1342,12 @@ public class OsmandSettings {
 	/** Remember where the car was left after a drive. */
 	public final CommonPreference<Boolean> BACKTRACK_PARKING = new BooleanPreference(this, "backtrack_parking", true).makeGlobal().makeShared();
 
+	public final CommonPreference<Boolean> CHECK_FOR_UPDATES = new BooleanPreference(this, "check_for_updates", true).makeGlobal().makeShared();
+	/** Its folder belongs to this phone, so this is not part of a backup. */
+	public final CommonPreference<Boolean> WEEKLY_BACKUP = new BooleanPreference(this, "weekly_backup", false).makeGlobal();
+	/** Also put a copy of the backtrack history next to the weekly backup. */
+	public final CommonPreference<Boolean> WEEKLY_BACKUP_HISTORY = new BooleanPreference(this, "weekly_backup_history", true).makeGlobal().makeShared();
+
 	public final CommonPreference<Boolean> AUTO_DRIVING = new BooleanPreference(this, "auto_driving", true).makeGlobal().makeShared();
 	public final CommonPreference<Integer> AUTO_DRIVING_SPEED = new IntPreference(this, "auto_driving_speed", 20).makeGlobal().makeShared();
 	public final CommonPreference<Integer> AUTO_DRIVING_SECONDS = new IntPreference(this, "auto_driving_seconds", 8).makeGlobal().makeShared();

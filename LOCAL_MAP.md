@@ -32,6 +32,9 @@ own history. `git show 290e94d` is every change made before the redesign (63 fil
 | Driving tones, stop signs, speed alerts | `routing/DrivingTones.kt`, `routing/DrivingStopSigns.kt`, `activities/AdditionalFeatures.kt` |
 | Automatic driving mode from Browse map | `routing/AutoDrivingMode.kt`, `settings/fragments/AutoDrivingSettings.kt`; checks in `tools/local-map/tests/AutoDrivingTest.java` |
 | Backtrack: exact line you start by hand, and background dots | `backtrack/` (own service and database); the exact line uses OsmAnd trip recording. After a phone restart or app update `BacktrackRestartReceiver` goes on, or shows a notification when Android does not allow it |
+| Updating inside the app, About page | `update/`: `AppUpdate.kt` (check, download, install), `UpdateService.kt` (keeps it running), `AboutFragment.kt`; no Android in `UpdateManifest.kt`, `OldApk.kt`, `UpdateBuilder.kt`; checks in `tools/local-map/tests/UpdateTest.kt` |
+| Weekly backup to a folder | `weeklybackup/` (`BackupRules.kt` has no Android), rows in `res/xml/settings_backup.xml` |
+| Problem reports | `feedback/`: made on the phone and shared by the user. **Nothing is sent by itself**, not to OsmAnd either |
 | Loading the map while zooming | `OsmandMapTileView.applyDrawingSpeed()`, setting `SMOOTH_ZOOM` |
 | Reordering of route icons | `profiles/RouteIconOrder.kt` |
 | One-tap place buttons and "All places" at the top of Search | `search/places/`: `PlaceGroups.kt` (everyday groups, default buttons, no Android), `PlaceCatalog.kt`, `PlaceTiles.kt`, `PlacePages.kt`; check in `tools/local-map/tests/PlaceGroupsTest.kt` |
@@ -90,6 +93,9 @@ tools/local-map/build.sh 5663   # version number must be higher than the last re
 
 ## Release
 
+First add what changed to `OsmAnd/res/raw/whats_new.txt`: the new version number on its own line at the top, then one short
+plain line for each change. Settings > About > What's new shows it.
+
 ```
 tools/local-map/publish.sh path/to/signed.apk
 ```
@@ -98,6 +104,10 @@ This rebuilds the update page and replaces the `gh-pages` branch. The page (`too
 APK on the phone, downloads only the pieces that changed and puts the new APK together; `updater/make_update.py` makes
 its data. The public address is `https://hui3412.github.io/OSMmapping/`. Use a new version number every time. Never
 publish a build signed with another key: the page would refuse everyone's old file.
+
+The app itself (Settings > About) reads the same `manifest.json` and pieces, and installs over itself after Android has asked.
+So when the format in `make_update.py` changes, change `web/app.js` **and** `update/UpdateManifest.kt`, and remember that
+installed versions still read the old format.
 
 ## How much to test
 
@@ -127,4 +137,4 @@ Certificate SHA-256: `20e14c8c1303c986537a1a94ea25fe8133b12861ab8faf0d6ffc8e8f30
 
 - Student on an iPad or phone, not comfortable with a terminal. Give links and buttons, not commands.
 - Short replies, answer first.
-- They install through the update page, on a test phone that has no other tools: pick the old APK, then download the new one.
+- They install through Settings > About, or before 5668 through the update page, on a test phone that has no other tools: pick the old APK, then download the new one.

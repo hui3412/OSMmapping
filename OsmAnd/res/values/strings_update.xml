@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- About and updates -->
+	<string name="about_version">Version</string>
+	<string name="about_version_descr">Tap to copy</string>
+	<string name="about_news">What’s new</string>
+	<string name="update_title">App update</string>
+	<string name="update_none">Up to date</string>
+	<string name="update_checking">Checking for updates…</string>
+	<string name="update_checked">Checked %1$s</string>
+	<string name="update_never_checked">Not checked yet</string>
+	<string name="update_check_now">Check now</string>
+	<string name="update_cancel">Cancel update</string>
+	<string name="check_for_updates_descr">Once a day, when you open Settings</string>
+	<string name="update_available">Update available · %1$s</string>
+	<string name="update_available_descr">Version %1$s. Tap to update.</string>
+	<string name="update_downloading">Updating…</string>
+	<string name="update_preparing">Getting ready</string>
+	<string name="update_progress">%1$s of %2$s</string>
+	<string name="update_building">Putting it together: %1$d%%</string>
+	<string name="update_ready">Update ready</string>
+	<string name="update_ready_descr">Tap to install</string>
+	<string name="update_stopped">Update stopped</string>
+	<string name="update_mobile_data">Use mobile data?</string>
+	<string name="update_mobile_data_descr">The update is %1$s.</string>
+	<string name="update_download">Download</string>
+	<string name="update_allow">Allow updates</string>
+	<string name="update_allow_descr">Android asks once if this app may install its own updates. Turn it on, then go back.</string>
+	<string name="update_not_allowed">Updating needs that permission. Nothing was downloaded.</string>
+	<string name="update_offline">No internet. Tap to try again.</string>
+	<string name="update_no_answer">The update page didn’t answer. Try again later.</string>
+	<string name="update_failed">The update didn’t work. Tap to try again.</string>
+	<string name="update_wifi_lost">Wi-Fi was lost. Tap to carry on.</string>
+	<string name="update_newer">A newer version just came out. Tap to update.</string>
+	<string name="update_being_published">A new version is being posted. Try again in a few minutes.</string>
+	<string name="update_damaged">Part of the update is damaged. Try again later.</string>
+	<string name="update_no_space">Not enough space. Free up %1$s first.</string>
+	<string name="update_no_space_now">The phone is full. Free up space, then try again.</string>
+	<string name="update_no_space_install">Not enough space to install. Free up space, then try again.</string>
+	<string name="update_refused">Android didn’t install the update. Tap to try again.</string>
+	<string name="update_other_key">The new version has a different key, so it can’t update this app. Don’t uninstall the app.</string>
+
+	<!-- Problem reports -->
+	<string name="crash_title">The app closed unexpectedly</string>
+	<string name="crash_text">You can share a report. Nothing is sent by itself.</string>
+	<string name="report_problem">Report a problem</string>
+	<string name="report_problem_descr">Share the app’s recent log</string>
+	<string name="report_problem_text">Makes a file with the version, phone model and recent log. You choose who gets it.</string>
+	<string name="report_places">It can contain places you’ve been.</string>
+	<string name="report_share">Share report</string>
+	<string name="report_not_now">Not now</string>
+	<string name="report_subject">Local Map problem report</string>
+
+	<!-- Weekly backup -->
+	<string name="weekly_backup">Weekly backup</string>
+	<string name="weekly_backup_descr">Favorites, markers, tracks and settings. Keeps the last 4.</string>
+	<string name="weekly_backup_last">Last: %1$s</string>
+	<string name="weekly_backup_running">Backing up…</string>
+	<string name="weekly_backup_folder">Backup folder</string>
+	<string name="weekly_backup_choose">Choose a folder</string>
+	<string name="weekly_backup_history">Add Backtrack history</string>
+	<string name="weekly_backup_history_descr">A copy to keep. It can’t be imported.</string>
+	<string name="weekly_backup_now">Back up now</string>
+	<string name="weekly_backup_no_folder">Backup folder not found. Choose it again.</string>
+	<string name="weekly_backup_no_folder_toast">Weekly backup: folder not found. Choose it again in Settings &gt; Backup.</string>
+	<string name="weekly_backup_failed">The last backup didn’t work. Check the space in the folder.</string>
+	<string name="weekly_backup_navigating">Not while navigating</string>
+	<string name="weekly_backup_bad_folder">This folder can’t be used. Choose another one.</string>
+</resources>

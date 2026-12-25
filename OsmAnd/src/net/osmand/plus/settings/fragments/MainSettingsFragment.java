@@ -1,6 +1,5 @@
 package net.osmand.plus.settings.fragments;
 
-import static net.osmand.aidlapi.OsmAndCustomizationConstants.DRAWER_OSMAND_VERSION_ID;
 import static net.osmand.aidlapi.OsmAndCustomizationConstants.DRAWER_TRAVEL_GUIDES_ID;
 import static net.osmand.plus.backup.ui.BackupUiUtils.getLastBackupTimeDescription;
 import static net.osmand.plus.importfiles.ImportType.SETTINGS;
@@ -22,7 +21,6 @@ import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceViewHolder;
 import androidx.preference.TwoStatePreference;
 
-import net.osmand.plus.BuildConfig;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.dashboard.DashboardType;
@@ -43,6 +41,8 @@ import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.fragments.profileappearance.ProfileAppearanceFragment;
 import net.osmand.plus.settings.preferences.SwitchPreferenceEx;
 import net.osmand.plus.settings.purchase.PurchasesFragment;
+import net.osmand.plus.update.AppUpdate;
+import net.osmand.plus.update.UpdateText;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.util.Algorithms;
 
@@ -72,16 +72,25 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 	public static class MapPage extends MainSettingsFragment {
 	}
 
-	/** Export and import. */
-	public static class Backup extends MainSettingsFragment {
-	}
-
 	/** OsmAnd's own online services. */
 	public static class OsmAndServices extends MainSettingsFragment {
 	}
 
 	private List<ApplicationMode> allAppModes;
 	private Set<ApplicationMode> availableAppModes;
+
+	@Override
+	public void onCreate(@Nullable Bundle savedInstanceState) {
+		super.onCreate(savedInstanceState);
+		AppUpdate.follow(this, app, this::showAbout);
+	}
+
+	private void showAbout() {
+		Preference about = findPreference("main_about");
+		if (about != null) {
+			about.setSummary(UpdateText.about(requireContext(), AppUpdate.get(app).getState()));
+		}
+	}
 
 	@Override
 	@ColorRes
@@ -105,11 +114,7 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		tile("main_travel_guides", R.drawable.ic_action_travel, R.color.settings_tile_purple);
 		tile(settings.SHOW_OSMAND_OFFERS.getId(), R.drawable.ic_action_alert_circle, R.color.settings_tile_gray);
 		tile("main_about", R.drawable.ic_action_info_dark, R.color.settings_tile_gray);
-		Preference about = findPreference("main_about");
-		if (about != null) {
-			// The number the update page uses. The version name stays the same between builds.
-			about.setSummary(getString(R.string.settings_version, String.valueOf(BuildConfig.VERSION_CODE)));
-		}
+		showAbout();
 		tile("main_map_look", R.drawable.ic_action_layers, R.color.settings_tile_green);
 		tile("main_buttons", R.drawable.ic_configure_screen_dark, R.color.settings_tile_indigo);
 		tile(settings.MAP_SEARCH_PANEL.getId(), R.drawable.ic_action_search_dark, R.color.settings_tile_gray);
@@ -302,7 +307,7 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 			case "main_modes" -> RouteIconOrder.show(activity);
 			case "main_live" -> LiveUpdatesFragment.showInstance(manager, null);
 			case "main_travel_guides" -> clickMenuItem(activity, DRAWER_TRAVEL_GUIDES_ID);
-			case "main_about" -> clickMenuItem(activity, DRAWER_OSMAND_VERSION_ID);
+			case "main_about" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.ABOUT);
 			case "main_map_look" -> {
 				activity.getFragmentsHelper().dismissSettingsScreens();
 				activity.getDashboard().setDashboardVisibility(true, DashboardType.CONFIGURE_MAP);

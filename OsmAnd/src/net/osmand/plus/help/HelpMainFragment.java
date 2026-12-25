@@ -159,7 +159,7 @@ public class HelpMainFragment extends BaseFullScreenFragment implements OnItemCl
 			items.add(new PopUpMenuItem.Builder(activity)
 					.setTitleId(R.string.send_crash_log)
 					.setIcon(getContentIcon(R.drawable.ic_action_bug_outlined_send))
-					.setOnClickListener(v -> app.getFeedbackHelper().sendCrashLog()).create());
+					.setOnClickListener(v -> app.getFeedbackHelper().reportProblem()).create());
 		}
 		items.add(new PopUpMenuItem.Builder(activity)
 				.setTitleId(R.string.send_logcat_log)
@@ -311,9 +311,9 @@ public class HelpMainFragment extends BaseFullScreenFragment implements OnItemCl
 				R.drawable.ic_action_social_github, getUrlItemClickListener(app.getString(R.string.issues_github))));
 
 		if (app.getFeedbackHelper().hasCrashLogs()) {
-			items.add(createMenuItem(app.getString(R.string.send_crash_log), app.getString(R.string.send_crash_log_descr),
+			items.add(createMenuItem(app.getString(R.string.send_crash_log), app.getString(R.string.report_places),
 					R.drawable.ic_action_bug_outlined_send, (uiAdapter, view, item, isChecked) -> {
-						app.getFeedbackHelper().sendCrashLog();
+						app.getFeedbackHelper().reportProblem();
 						return false;
 					}));
 		}

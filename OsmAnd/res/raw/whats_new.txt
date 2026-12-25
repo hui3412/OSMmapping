@@ -1,0 +1,10 @@
+# What is shown under Settings > About > What's new. Newest version first: the version number on its own line,
+# then one short line for each change. Lines that start with # are not shown.
+5668
+One-tap Water, Toilets, Food and more in Search, plus All places
+Travel time under each mode, and on a place's Directions button
+The voice says names it doesn't know instead of skipping them
+Backtrack can go on after a phone restart
+Update the app from Settings > About
+Weekly backup to a folder you choose
+Report a problem yourself; nothing is sent on its own

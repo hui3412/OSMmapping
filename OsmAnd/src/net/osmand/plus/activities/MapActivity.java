@@ -122,6 +122,7 @@ import net.osmand.plus.track.fragments.TrackAppearanceFragment;
 import net.osmand.plus.track.fragments.TrackMenuFragment;
 import net.osmand.plus.track.helpers.GpxDisplayItem;
 import net.osmand.plus.track.helpers.SelectedGpxFile;
+import net.osmand.plus.update.AppUpdate;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.InsetTarget;
@@ -144,6 +145,7 @@ import net.osmand.plus.views.mapwidgets.TopToolbarController.TopToolbarControlle
 import net.osmand.plus.views.mapwidgets.WidgetsPanel;
 import net.osmand.plus.views.mapwidgets.WidgetsVisibilityHelper;
 import net.osmand.plus.views.mapwidgets.appearance.ResolvedPanelBackground;
+import net.osmand.plus.weeklybackup.WeeklyBackup;
 import net.osmand.shared.gpx.GpxFile;
 import net.osmand.util.Algorithms;
 
@@ -718,6 +720,8 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 
 		importHelper.setUiActivity(this);
 		app.getLocationProvider().ensureLatestLocation();
+		WeeklyBackup.get(app).onAppOpened();
+		AppUpdate.tidyUp(app);
 
 		long time = System.currentTimeMillis();
 		FragmentManager fragmentManager = getSupportFragmentManager();
