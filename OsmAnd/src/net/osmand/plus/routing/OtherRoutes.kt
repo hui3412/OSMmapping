@@ -198,7 +198,7 @@ class OtherRoutes private constructor(private val app: OsmandApplication) {
 		val lines: List<Line>
 		if (isFast(app, params.mode)) {
 			val found = routing.provider.calculateSeveralRoutes(params, OtherRoutesRules.MOST, ROAD_MEMORY_MB)
-				.map { it to line(it, location, firstLine) }
+				.filter { hasSameEnds(it, route) }.map { it to line(it, location, firstLine) }
 			val chosen = OtherRoutesRules.choose(firstLine, found.map { it.second })
 			routes = listOf(route) + chosen.map { found[it].first }
 			lines = listOf(firstLine) + chosen.map { found[it].second }
@@ -226,17 +226,18 @@ class OtherRoutes private constructor(private val app: OsmandApplication) {
 		location: net.osmand.Location?): List<Pair<RouteCalculationResult, Line>> {
 		val good = ArrayList<Pair<RouteCalculationResult, Line>>()
 		val closed = HashSet<Long>()
+		val open = HashSet<Long?>()
 		var last = route to firstLine
 		for (search in 1..MOST_SEARCHES) {
 			val roads = last.first.immutableAllSegments.map { segment -> segment?.`object`?.let { RouteProvider.roadId(it) } }
 			val middle = OtherRoutesRules.middle(last.second)
-			// Long paths that also lead to the start or the end stay open
-			val ends = roads.filterIndexed { index, _ -> index !in middle }.toSet()
-			val more = middle.mapNotNull { roads.getOrNull(it) }.filter { it !in ends }
+			// What leads to the start and the end of any of them stays open, or a route could end at another street
+			roads.filterIndexedTo(open) { index, _ -> index !in middle }
+			val more = middle.mapNotNull { roads.getOrNull(it) }.filter { it !in open }
 			if (!closed.addAll(more)) break
 			params.closedRoads = closed
 			val next = routing.provider.calculateRouteImpl(params)
-			if (params.calculationProgress.isCancelled || !next.isCalculated) break
+			if (params.calculationProgress.isCancelled || !next.isCalculated || !hasSameEnds(next, route)) break
 			last = next to line(next, location, firstLine)
 			when (OtherRoutesRules.judge(last.second, listOf(firstLine) + good.map { it.second })) {
 				Verdict.GOOD -> good.add(last)
@@ -247,6 +248,15 @@ class OtherRoutes private constructor(private val app: OsmandApplication) {
 			if (good.size == OtherRoutesRules.MOST) break
 		}
 		return good
+	}
+
+	/** A straight line is added to the ends of every route, which would hide that the road ends somewhere else. */
+	private fun hasSameEnds(one: RouteCalculationResult, other: RouteCalculationResult): Boolean {
+		fun roads(route: RouteCalculationResult) =
+			route.immutableAllLocations.filter { it.provider != RouteCalculationResult.FIRST_LAST_LOCATION_PROVIDER }
+		val a = roads(one)
+		val b = roads(other)
+		return a.isNotEmpty() && b.isNotEmpty() && a.first().distanceTo(b.first()) < SAME_END && a.last().distanceTo(b.last()) < SAME_END
 	}
 
 	private fun line(route: RouteCalculationResult, location: net.osmand.Location?, first: Line?): Line {
@@ -276,6 +286,8 @@ class OtherRoutes private constructor(private val app: OsmandApplication) {
 		private const val LONGEST_SEARCH = 25_000L
 		private const val MOST_TRIES = 5
 		private const val MOST_SEARCHES = 3
+		/** Metres. */
+		private const val SAME_END = 100f
 
 		/** Other calculations beside the navigation wait for this one. */
 		@JvmStatic
