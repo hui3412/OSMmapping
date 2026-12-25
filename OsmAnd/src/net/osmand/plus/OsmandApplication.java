@@ -126,6 +126,7 @@ import net.osmand.plus.views.mapwidgets.configure.appearance.PanelAppearanceSett
 import net.osmand.plus.views.mapwidgets.utils.AverageGlideComputer;
 import net.osmand.plus.views.mapwidgets.utils.AverageSpeedComputer;
 import net.osmand.plus.voice.CommandPlayer;
+import net.osmand.plus.voice.JsTtsCommandPlayer;
 import net.osmand.plus.wikivoyage.data.TravelHelper;
 import net.osmand.router.GeneralRouter;
 import net.osmand.router.RoutingConfiguration;
@@ -604,6 +605,9 @@ public class OsmandApplication extends MultiDexApplication {
 	public void onTrimMemory(int level) {
 		super.onTrimMemory(level);
 		memoryLog.onTrimMemory(level);
+		if (level >= TRIM_MEMORY_BACKGROUND && player instanceof JsTtsCommandPlayer ttsPlayer) {
+			ttsPlayer.unload();
+		}
 	}
 
 	@Override

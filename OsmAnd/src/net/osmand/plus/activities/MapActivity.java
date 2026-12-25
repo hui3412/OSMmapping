@@ -372,8 +372,6 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 
 		checkAppInitialization();
 
-		getMapActions().updateDrawerMenu();
-
 		IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_OFF);
 		screenOffReceiver = new ScreenOffReceiver();
 		registerReceiver(screenOffReceiver, filter);
@@ -1321,7 +1319,6 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 
 		mapLayers.updateLayers(this);
 
-		getMapActions().updateDrawerMenu();
 		updateNavigationBarColor();
 		//mapView.setComplexZoom(mapView.getZoom(), mapView.getSettingsMapDensity());
 		mapView.setMapDensity(mapView.getSettingsMapDensity());

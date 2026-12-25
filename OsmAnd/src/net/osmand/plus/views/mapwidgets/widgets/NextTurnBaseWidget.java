@@ -484,7 +484,8 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 
 	@Override
 	protected View getContentView() {
-		return verticalWidget ? getView() : container;
+		View view = getView();
+		return verticalWidget ? view : container;
 	}
 
 	@Override

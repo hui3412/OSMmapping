@@ -55,10 +55,8 @@ internal class KokoroSpeech(private val assets: AssetManager) {
 		executor.execute {
 			try {
 				render(text, speed, request)
-			} catch (error: Exception) {
+			} catch (error: Throwable) { // also out of memory: only this early start is lost
 				log.warn("Kokoro prediction failed", error)
-			} catch (error: LinkageError) {
-				log.warn("Kokoro prediction unavailable", error)
 			}
 		}
 	}
@@ -72,7 +70,7 @@ internal class KokoroSpeech(private val assets: AssetManager) {
 			try {
 				val clip = ready.get()
 				if (clip != null && isCurrent(request)) play(clip, usage, delayMs, volume, request)
-			} catch (error: Exception) {
+			} catch (error: Throwable) {
 				log.error("Kokoro navigation speech failed", error)
 			} finally {
 				onDone.run()
@@ -87,12 +85,17 @@ internal class KokoroSpeech(private val assets: AssetManager) {
 		executor.execute { cache.evictAll() }
 	}
 
-	fun close() {
-		stop()
+	/** Frees the model, which is several hundred MB. The next prompt loads it again. */
+	fun unload() {
 		executor.execute {
 			engine?.release()
 			engine = null
 		}
+	}
+
+	fun close() {
+		stop()
+		unload()
 		executor.shutdown()
 		playback.shutdown()
 	}

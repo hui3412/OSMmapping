@@ -1,16 +1,10 @@
 package net.osmand.plus.activities;
 
 import static net.osmand.aidlapi.OsmAndCustomizationConstants.*;
-import static net.osmand.plus.widgets.ctxmenu.ViewCreator.PROFILES_CHOSEN_PROFILE_TAG;
-import static net.osmand.plus.widgets.ctxmenu.ViewCreator.PROFILES_CONTROL_BUTTON_TAG;
-import static net.osmand.plus.widgets.ctxmenu.ViewCreator.PROFILES_NORMAL_PROFILE_TAG;
 
 import android.content.Context;
 import android.content.DialogInterface.OnDismissListener;
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.widget.ImageView;
-import android.widget.ListView;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
@@ -60,7 +54,6 @@ import net.osmand.plus.settings.fragments.BaseSettingsFragment;
 import net.osmand.plus.settings.fragments.SettingsScreenType;
 import net.osmand.plus.track.helpers.GpxSelectionHelper;
 import net.osmand.plus.utils.AndroidUtils;
-import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.views.MapActions;
 import net.osmand.plus.views.layers.PlaceDetailsObject;
 import net.osmand.plus.views.mapwidgets.configure.dialogs.ConfigureScreenFragment;
@@ -101,30 +94,11 @@ public class MapActivityActions extends MapActions {
 	public static final int MEASURE_DISTANCE_ITEM_ORDER = 13000;
 	public static final int AVOID_ROAD_ITEM_ORDER = 14000;
 
-	private static final int DRAWER_MODE_NORMAL = 0;
-	private static final int DRAWER_MODE_SWITCH_PROFILE = 1;
-
 	private final RoutingDataUtils routingDataUtils;
-
-	@Nullable
-	private ImageView drawerLogoHeader;
-
-	private int drawerMode = DRAWER_MODE_NORMAL;
 
 	public MapActivityActions(@NonNull OsmandApplication app) {
 		super(app);
 		this.routingDataUtils = new RoutingDataUtils(app);
-	}
-
-	@Override
-	public void setMapActivity(@Nullable MapActivity activity) {
-		super.setMapActivity(activity);
-
-		if (activity != null) {
-			this.drawerLogoHeader = new ImageView(activity);
-			this.drawerLogoHeader.setPadding(-AndroidUtils.dpToPx(activity, 8f),
-					AndroidUtils.dpToPx(activity, 16f), 0, 0);
-		}
 	}
 
 	public void addAsTarget(double latitude, double longitude, PointDescription pd) {
@@ -345,20 +319,6 @@ public class MapActivityActions extends MapActions {
 	}
 
 	@NonNull
-	public ContextMenuAdapter createMainOptionsMenu() {
-		ContextMenuAdapter adapter = new ContextMenuAdapter(app);
-		MapActivity activity = getMapActivity();
-		if (activity != null) {
-			boolean nightMode = app.getDaynightHelper().isNightMode(ThemeUsageContext.OVER_MAP);
-			if (drawerMode == DRAWER_MODE_SWITCH_PROFILE) {
-				return createSwitchProfileOptionsMenu(activity, adapter, nightMode);
-			}
-			return createNormalOptionsMenu(activity, adapter, nightMode);
-		}
-		return adapter;
-	}
-
-	@NonNull
 	public ContextMenuAdapter createNormalOptionsMenu() {
 		ContextMenuAdapter adapter = new ContextMenuAdapter(app);
 		MapActivity activity = getMapActivity();
@@ -369,48 +329,9 @@ public class MapActivityActions extends MapActions {
 		return adapter;
 	}
 
-	@NonNull
-	private ContextMenuAdapter createSwitchProfileOptionsMenu(@NonNull MapActivity activity,
-			@NonNull ContextMenuAdapter adapter,
-			boolean nightMode) {
-		drawerMode = DRAWER_MODE_NORMAL;
-		createProfilesController(activity, adapter, nightMode, true);
-
-		List<ApplicationMode> activeModes = ApplicationMode.values(app);
-		ApplicationMode currentMode = settings.APPLICATION_MODE.get();
-
-		RoutingProfilesHolder profiles = routingDataUtils.getRoutingProfiles();
-		for (ApplicationMode appMode : activeModes) {
-			adapter.addItem(new ContextMenuItem(null)
-					.setLayout(R.layout.profile_list_item)
-					.setIcon(appMode.getIconRes())
-					.setColor(appMode.getProfileColor(nightMode))
-					.setTag(currentMode == appMode ? PROFILES_CHOSEN_PROFILE_TAG : PROFILES_NORMAL_PROFILE_TAG)
-					.setTitle(appMode.toHumanString())
-					.setDescription(getProfileDescription(appMode, profiles))
-					.setListener((uiAdapter, view, item, isChecked) -> {
-						settings.setApplicationMode(appMode);
-						updateDrawerMenu();
-						return false;
-					}));
-		}
-
-		adapter.addItem(new ContextMenuItem(null)
-				.setLayout(R.layout.profile_list_item)
-				.setColor(ColorUtilities.getActiveColor(app, nightMode))
-				.setTag(PROFILES_CONTROL_BUTTON_TAG)
-				.setTitle(getString(R.string.shared_string_manage))
-				.setListener((uiAdapter, view, item, isChecked) -> {
-					BaseSettingsFragment.showInstance(activity, SettingsScreenType.MAIN_SETTINGS);
-					return true;
-				}));
-
-		return adapter;
-	}
-
 	private ContextMenuAdapter createNormalOptionsMenu(@NonNull MapActivity activity,
 			@NonNull ContextMenuAdapter adapter, boolean nightMode) {
-		createProfilesController(activity, adapter, nightMode, false);
+		createProfilesController(activity, adapter, nightMode);
 		addSaleToDrawer(activity, adapter, nightMode);
 
 		adapter.addItem(new ContextMenuItem(DRAWER_DASHBOARD_ID)
@@ -627,24 +548,17 @@ public class MapActivityActions extends MapActions {
 	}
 
 	private void createProfilesController(@NonNull MapActivity activity,
-			ContextMenuAdapter optionsMenuHelper, boolean nightMode, boolean listExpanded) {
+			ContextMenuAdapter optionsMenuHelper, boolean nightMode) {
 		//switch profile button
 		ApplicationMode currentMode = settings.APPLICATION_MODE.get();
 
-		int icArrowResId = listExpanded ? R.drawable.ic_action_arrow_drop_up : R.drawable.ic_action_arrow_drop_down;
-		int nextMode = listExpanded ? DRAWER_MODE_NORMAL : DRAWER_MODE_SWITCH_PROFILE;
 		optionsMenuHelper.addItem(new ContextMenuItem(DRAWER_SWITCH_PROFILE_ID)
 				.setLayout(R.layout.main_menu_drawer_btn_switch_profile)
 				.setIcon(currentMode.getIconRes())
-				.setSecondaryIcon(icArrowResId)
+				.setSecondaryIcon(R.drawable.ic_action_arrow_drop_down)
 				.setColor(currentMode.getProfileColor(nightMode))
 				.setTitle(currentMode.toHumanString())
-				.setDescription(getProfileDescription(currentMode))
-				.setListener((uiAdapter, view, item, isChecked) -> {
-					drawerMode = nextMode;
-					updateDrawerMenu();
-					return false;
-				}));
+				.setDescription(getProfileDescription(currentMode)));
 		optionsMenuHelper.addItem(new ContextMenuItem(DRAWER_CONFIGURE_PROFILE_ID)
 				.setLayout(R.layout.main_menu_drawer_btn_configure_profile)
 				.setColor(currentMode.getProfileColor(nightMode))
@@ -787,49 +701,5 @@ public class MapActivityActions extends MapActions {
 			}
 		});
 		menu.show();
-	}
-
-	public void updateDrawerMenu() {
-		MapActivity activity = getMapActivity();
-		if (activity == null) {
-			return;
-		}
-		boolean nightMode = app.getDaynightHelper().isNightMode(ThemeUsageContext.OVER_MAP);
-		ListView menuItemsListView = activity.findViewById(R.id.menuItems);
-		menuItemsListView.setBackgroundColor(ColorUtilities.getListBgColor(activity, nightMode));
-		if (drawerLogoHeader != null) {
-			menuItemsListView.removeHeaderView(drawerLogoHeader);
-			Bitmap navDrawerLogo = app.getAppCustomization().getNavDrawerLogo();
-			if (navDrawerLogo != null) {
-				drawerLogoHeader.setImageBitmap(navDrawerLogo);
-				menuItemsListView.addHeaderView(drawerLogoHeader);
-			}
-		}
-		menuItemsListView.setDivider(null);
-
-		ContextMenuAdapter adapter = createMainOptionsMenu();
-		ViewCreator viewCreator = new ViewCreator(activity, nightMode);
-		viewCreator.setDefaultLayoutId(R.layout.simple_list_menu_item);
-		ContextMenuListAdapter listAdapter = adapter.toListAdapter(activity, viewCreator);
-
-		menuItemsListView.setAdapter(listAdapter);
-		menuItemsListView.setOnItemClickListener((parent, view, position, id) -> {
-			activity.getFragmentsHelper().dismissCardDialog();
-			boolean hasHeader = menuItemsListView.getHeaderViewsCount() > 0;
-			boolean hasFooter = menuItemsListView.getFooterViewsCount() > 0;
-			if (hasHeader && position == 0 || (hasFooter && position == menuItemsListView.getCount() - 1)) {
-				String drawerLogoParams = app.getAppCustomization().getNavDrawerLogoUrl();
-				if (!Algorithms.isEmpty(drawerLogoParams)) {
-					AndroidUtils.openUrl(activity, drawerLogoParams, nightMode);
-				}
-			} else {
-				position -= menuItemsListView.getHeaderViewsCount();
-				ContextMenuItem item = adapter.getItem(position);
-				ItemClickListener click = item.getItemClickListener();
-				if (click != null && click.onContextMenuClick(listAdapter, view, item, false)) {
-					activity.closeDrawer();
-				}
-			}
-		});
 	}
 }
