@@ -38,8 +38,8 @@ public class TransitFuzzTest {
 	}
 
 	/**
-	 * Known: a ride whose fastest way on turns back is dropped as a whole, also when it has another good way on. It must stay
-	 * rare. SHOW=1 in the environment prints them.
+	 * A short ride whose fastest way on turns back is still dropped as a whole, also when it has another good way on. It
+	 * must stay rare. SHOW=1 in the environment prints them.
 	 */
 	static void missed(boolean better, Object detail) {
 		count("compared with the best way");
@@ -345,7 +345,7 @@ public class TransitFuzzTest {
 							"\n      instead of " + text(simple.router, simple.way));
 				}
 			}
-			for (List<StmTrips.Step> trip : trips.leaving(order, stays, 75000, 5)) verify(trips, running, trip, points, stays, 75000);
+			for (List<StmTrips.Step> trip : trips.leaving(order, stays, 75000, 5, 100_800)) verify(trips, running, trip, points, stays, 75000);
 			for (List<StmTrips.Step> trip : trips.arriving(order, stays, 5000 + random.nextInt(80000), 5)) verify(trips, running, trip, points, stays, trip.get(0).getLeave());
 		}
 	}

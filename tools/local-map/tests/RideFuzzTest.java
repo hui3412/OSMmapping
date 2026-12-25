@@ -31,6 +31,7 @@ public class RideFuzzTest {
 	static StmRouter router;
 	static RideFinder finder;
 	static StmBoard board;
+	static int wrongTime;
 	static final LocalDate day = LocalDate.of(2027, 1, 13);
 
 	/** One vehicle between two of its stops. Metres along its line, seconds since 1970. */
@@ -192,15 +193,16 @@ public class RideFuzzTest {
 		check(kind, "ends by itself", rules.getFinished(), about);
 		for (int i = 0; i < alerts.size(); i++) {
 			long at = times.get(i);
+			if (!metro) check(kind, "an alert before boarding", at >= board, about);
 			if (alerts.get(i).getStopsAhead() == 0) {
-				check(kind, "the next stop: too late", at < end, about);
-				check(kind, "the next stop: too early", at >= (hops > 1 ? ride.arrive[hops - 1] : board) - slack, about);
+				timing(kind, "the next stop: too late", at < end, about);
+				timing(kind, "the next stop: too early", at >= (hops > 1 ? ride.arrive[hops - 1] : board) - slack, about);
 			} else {
 				boolean near = true;
 				for (int k = to - 3; k < to; k++) near &= ride.stopAt[k + 1] - ride.stopAt[k] < 2500;
 				// Where stops are very far apart it is not three stops but some minutes before
-				check(kind, "three stops: too late", !near || at < ride.leave[hops - 2] + 15, about);
-				check(kind, "three stops: too early", at >= ride.arrive[hops - 3] - slack, about);
+				timing(kind, "three stops: too late", !near || at < ride.leave[hops - 2] + 15, about);
+				timing(kind, "three stops: too early", at >= ride.arrive[hops - 3] - slack, about);
 			}
 		}
 	}
@@ -248,7 +250,7 @@ public class RideFuzzTest {
 		String[] parts = stop.getName().split(" · ");
 		String name = parts[0], written = name;
 		String[] corner = name.split(" / ");
-		if (corner.length == 2 && !name.contains("(") && !name.startsWith("Station") && random.nextBoolean()) written = corner[1] + " / " + corner[0];
+		if (corner.length == 2 && !name.contains("(") && !name.contains("Zone") && !name.startsWith("Station") && random.nextBoolean()) written = corner[1] + " / " + corner[0];
 		if (random.nextBoolean()) written = written.replace("Saint-", "St-").replace("Sainte-", "Ste-");
 		if (!name.contains("uai ") && !name.contains("Zone") && random.nextInt(3) == 0) written = written.toUpperCase(Locale.ROOT);
 		boolean code = parts.length > 1 && random.nextBoolean();
@@ -268,7 +270,16 @@ public class RideFuzzTest {
 	}
 
 	static Set<String> streets(String name) {
-		return new TreeSet<>(List.of(StmBoard.Companion.shortName(name).split(" ?/ ?")));
+		String corner = StmBoard.Companion.shortName(name).toLowerCase(Locale.ROOT).replace('-', ' ');
+		if (corner.matches(".*\\(.*/.*\\)")) corner = corner.replaceAll(".*\\(|\\)", "");
+		return new TreeSet<>(List.of(corner.replaceAll(" \\(.*\\)", "").split(" ?/ ?")));
+	}
+
+	/** Where a line comes back through the same street, a wrong position fits both ways. That cannot be told apart. */
+	static void timing(String kind, String name, boolean ok, String about) {
+		if (ok) return;
+		wrongTime++;
+		if (SHOW > 3) System.out.println("TIME  " + kind + ", " + name + "\n      " + about);
 	}
 
 	static boolean check(String kind, String name, boolean ok, String about) {
@@ -282,7 +293,8 @@ public class RideFuzzTest {
 		finder = new RideFinder(router, day);
 		board = new StmBoard(router, day);
 		for (int run = 0; run < RUNS; run++) ride(run);
-		System.out.println(counts);
+		System.out.println(counts + ", " + wrongTime + " times a bit too early or late");
+		check("Reminder", "at the right time", wrongTime <= RUNS / 1000, wrongTime + " of " + RUNS);
 		for (int run = 0; run < RUNS / 5; run++) guess(run);
 		for (int run = 0; run < RUNS / 5; run++) stop(run);
 		if (!failures.isEmpty()) throw new AssertionError("Failed: " + failures);

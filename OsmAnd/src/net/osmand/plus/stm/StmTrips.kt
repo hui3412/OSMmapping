@@ -175,7 +175,7 @@ internal class StmTrips(
 				val links = data.linkTo[target]
 				for (n in links.indices) {
 					val onward = after(departures[links[n]] ?: continue, arrival + data.linkTime[target][n]) ?: continue
-					if (onward.finish < finish && onward.trip !== trip) {
+					if (onward.finish < finish && onward.trip !== trip && !router.turnsBack(pattern, i + 1, 3, onward)) {
 						finish = onward.finish
 						off = i + 1
 						next = onward

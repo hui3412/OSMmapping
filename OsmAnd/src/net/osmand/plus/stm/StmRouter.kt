@@ -250,7 +250,8 @@ internal class StmRouter(
 				}
 				if (trip.pattern.drop(i+1)) for (link in target.links) {
 					val onward = transfer(stops[link.first], arrival+link.second) ?: continue
-					if (onward.finish < finish && onward.trip !== trip) {
+					// Not turning back here leaves the next best way on. Short rides are looked at when all of it is known.
+					if (onward.finish < finish && onward.trip !== trip && !turnsBack(trip.pattern, i+1, 3, onward)) {
 						finish = onward.finish
 						to = i+1
 						next = onward
@@ -338,33 +339,38 @@ internal class StmRouter(
 		var leg = first
 		while (true) {
 			val onward = leg.next ?: return false
-			val a = leg.trip.pattern
-			val b = onward.trip.pattern
-			if (a.type == "subway" && b.type == "subway" && a.agency == b.agency && a.line == b.line) {
-				// Opposite platforms can have separate IDs. Compare the stations on
-				// either side of the transfer, not just the platform at the change.
-				val previous = stops[a.stop(leg.to - 1)]
-				val following = stops[b.stop(onward.from + 1)]
-				if (previous === following || previous.point.distance(following.point) < 180 ||
-					previous.name.substringBefore(" · ") == following.name.substringBefore(" · ")) return true
-			}
-			if (a.type == "bus" && b.type == "bus") {
-				val before = stops[a.stop(leg.to-1)].point
-				val exit = stops[leg.end].point
-				val enter = stops[onward.start].point
-				val after = stops[b.stop(onward.from+1)].point
-				val dx = (exit.lon-before.lon)*78000
-				val dy = (exit.lat-before.lat)*111200
-				val dot = dx*(after.lon-enter.lon)*78000 + dy*(after.lat-enter.lat)*111200
-				val scale = before.distance(exit)*enter.distance(after)
-				val same = a.line == b.line && a.agency == b.agency
-				if (same && a.head != b.head && a.head in listOf("Est","Ouest","Nord","Sud")
-					&& b.head in listOf("Est","Ouest","Nord","Sud")) return true
-				if (scale > 0 && dot < -0.75*scale &&
-					(same || (leg.to-leg.from <= 2 && before.distance(after) < 150))) return true
-			}
+			if (turnsBack(leg.trip.pattern, leg.to, leg.to - leg.from, onward)) return true
 			leg = onward
 		}
+	}
+
+	/** Getting off at [to] after riding [count] stops, and going back with [onward]. */
+	internal fun turnsBack(a: Pattern, to: Int, count: Int, onward: Ride): Boolean {
+		val b = onward.trip.pattern
+		if (a.type == "subway" && b.type == "subway" && a.agency == b.agency && a.line == b.line) {
+			// Opposite platforms can have separate IDs. Compare the stations on
+			// either side of the transfer, not just the platform at the change.
+			val previous = stops[a.stop(to - 1)]
+			val following = stops[b.stop(onward.from + 1)]
+			if (previous === following || previous.point.distance(following.point) < 180 ||
+				previous.name.substringBefore(" · ") == following.name.substringBefore(" · ")) return true
+		}
+		if (a.type == "bus" && b.type == "bus") {
+			val before = stops[a.stop(to-1)].point
+			val exit = stops[a.stop(to)].point
+			val enter = stops[onward.start].point
+			val after = stops[b.stop(onward.from+1)].point
+			val dx = (exit.lon-before.lon)*78000
+			val dy = (exit.lat-before.lat)*111200
+			val dot = dx*(after.lon-enter.lon)*78000 + dy*(after.lat-enter.lat)*111200
+			val scale = before.distance(exit)*enter.distance(after)
+			val same = a.line == b.line && a.agency == b.agency
+			if (same && a.head != b.head && a.head in listOf("Est","Ouest","Nord","Sud")
+				&& b.head in listOf("Est","Ouest","Nord","Sud")) return true
+			if (scale > 0 && dot < -0.75*scale &&
+				(same || (count <= 2 && before.distance(after) < 150))) return true
+		}
+		return false
 	}
 
 	fun nextDeparture(ride: Ride): Pair<Int, Boolean>? {
