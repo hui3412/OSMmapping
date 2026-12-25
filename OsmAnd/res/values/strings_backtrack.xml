@@ -65,6 +65,8 @@
 	<string name="backtrack_stay_min_hint">Stay this long in one place and it is added to your timeline.</string>
 	<string name="backtrack_min">%1$d min</string>
 	<string name="backtrack_since">Since %1$s</string>
+	<string name="backtrack_until">until %1$s</string>
+	<string name="backtrack_until_now">until now</string>
 	<string name="backtrack_not_recorded">Not recorded</string>
 	<string name="backtrack_previous_day">Previous day</string>
 	<string name="backtrack_next_day">Next day</string>
