@@ -50,6 +50,8 @@ internal class StmRouter(
 		val arrival get() = trip.times[2*to]
 		val start get() = trip.pattern.stop(from)
 		val end get() = trip.pattern.stop(to)
+		/** The number of rides from here on. */
+		val legs: Int = 1 + (next?.legs ?: 0)
 	}
 	class Option(val leave: Int, val ride: Ride) {
 		val duration get() = ride.finish - leave
@@ -248,11 +250,17 @@ internal class StmRouter(
 					to = i+1
 					next = null
 				}
+				// When it arrives at the same time, a trip with fewer rides is better: not a bus where walking to the
+				// next métro platform is enough
+				var legs = next?.legs ?: 0
 				if (trip.pattern.drop(i+1)) for (link in target.links) {
 					val onward = transfer(stops[link.first], arrival+link.second) ?: continue
 					// Not turning back here leaves the next best way on. Short rides are looked at when all of it is known.
-					if (onward.finish < finish && onward.trip !== trip && !turnsBack(trip.pattern, i+1, 3, onward)) {
+					if ((onward.finish < finish || onward.finish == finish && onward.legs < legs) &&
+						onward.trip !== trip && !turnsBack(trip.pattern, i+1, 3, onward) &&
+						!isPointless(target, arrival, onward, walkingSpeed, bufferSeconds)) {
 						finish = onward.finish
+						legs = onward.legs
 						to = i+1
 						next = onward
 					}
@@ -265,7 +273,7 @@ internal class StmRouter(
 				if ((stop.departures.lastOrNull()?.finish ?: Int.MAX_VALUE) > finish) stop.departures.add(ride)
 				val leave = ride.board - stop.access - entryBuffer
 				if (stop.access > (if (varyStart) 1500 else 900) || leave < earliest || leave >= latest) continue
-				if (hasTransitReversal(ride)) continue
+				if (hasTransitReversal(ride) || comesBack(ride, leave + entryBuffer)) continue
 				val option = Option(leave, ride)
 				if (exitMinutes == 15 && stop.access <= 900) keep(standard, option)
 				if (!varyStart && !varyEnd) continue
@@ -344,6 +352,34 @@ internal class StmRouter(
 		}
 	}
 
+	/**
+	 * Whether a later ride of [onward] can be reached on foot in time from [stop], so that all before it is for nothing:
+	 * a bus for 135 m to change métro lines, or one stop the wrong way and back.
+	 */
+	internal fun isPointless(stop: Stop, arrival: Int, onward: Ride, speed: Double, buffer: Int): Boolean {
+		var ride = onward.next
+		while (ride != null) {
+			val start = stops[ride.start]
+			val distance = stop.point.distance(start.point)
+			if (distance <= (if (stop.rail || start.rail) 450 else 250) &&
+				arrival + ceil(distance * 1.25 / speed).toInt() + buffer <= ride.board) return true
+			ride = ride.next
+		}
+		return false
+	}
+
+	/** The same for what comes before a ride that starts about as near to the start of the trip as [first]. */
+	private fun comesBack(first: Ride, leave: Int): Boolean {
+		val near = stops[first.start].access + NOT_MUCH_FURTHER
+		var ride = first.next
+		while (ride != null) {
+			val access = stops[ride.start].access
+			if (access <= near && leave + access <= ride.board) return true
+			ride = ride.next
+		}
+		return false
+	}
+
 	/** Getting off at [to] after riding [count] stops, and going back with [onward]. */
 	internal fun turnsBack(a: Pattern, to: Int, count: Int, onward: Ride): Boolean {
 		val b = onward.trip.pattern
@@ -389,5 +425,10 @@ internal class StmRouter(
 			}
 		}
 		return if (best == Int.MAX_VALUE) null else best to estimated
+	}
+
+	private companion object {
+		/** Seconds of walking that a ride is not worth. */
+		const val NOT_MUCH_FURTHER = 120
 	}
 }

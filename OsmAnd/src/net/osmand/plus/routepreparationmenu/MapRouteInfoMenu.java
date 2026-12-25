@@ -644,23 +644,12 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 				LatLon endLocation = transportRoutingHelper.getEndLocation();
 				int approxPedestrianTime = (int) MapUtils.getDistance(startLocation, endLocation);
 				boolean showPedestrianCard = !(route instanceof net.osmand.plus.stm.ScheduledResult) && approxPedestrianTime < travelTime + 60 && approxPedestrianTime < MAX_PEDESTRIAN_ROUTE_DURATION;
-				if (routes.size() > 1 && routeSelected) {
-					int currentRoute = app.getTransportRoutingHelper().getCurrentRoute();
-					if (currentRoute >= 0 && currentRoute < routes.size()) {
-						route = routes.get(currentRoute);
-						PublicTransportCard card = new PublicTransportCard(mapActivity, startLocation, endLocation, route, currentRoute);
-						card.setRouteInfoVisible(false);
-						card.setRouteButtonsVisible(false);
-						card.setShowBottomShadow(false);
-						card.setShowTopShadow(false);
-						card.setShowDivider(false);
-						card.setListener(this);
-						menuCards.add(card);
-					}
-				}
 				List<List<Integer>> groups = PublicTransportCard.groupedDepartures(routes);
+				// The chosen trip comes first, and only once
+				int chosen = routeSelected ? transportRoutingHelper.getCurrentRoute() : -1;
+				groups.sort(java.util.Comparator.comparingInt(ids -> ids.contains(chosen) ? 0 : 1));
 				for (List<Integer> group : groups) {
-					int i = group.get(0);
+					int i = group.contains(chosen) ? chosen : group.get(0);
 					route = routes.get(i);
 					PublicTransportCard card = new PublicTransportCard(mapActivity, startLocation, endLocation, route, i);
 					card.setDepartures(routes, group);

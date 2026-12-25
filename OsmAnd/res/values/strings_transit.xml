@@ -35,6 +35,10 @@
 	<string name="get_off_failed">The reminder could not start</string>
 	<string name="get_off_minutes">%1$d min before</string>
 	<string name="get_off_distance">%1$s before</string>
+	<plurals name="ride_stops">
+		<item quantity="one">%1$d stop</item>
+		<item quantity="other">%1$d stops</item>
+	</plurals>
 	<plurals name="get_off_stops">
 		<item quantity="one">%1$d stop before</item>
 		<item quantity="other">%1$d stops before</item>

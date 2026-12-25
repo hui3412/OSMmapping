@@ -173,10 +173,15 @@ internal class StmTrips(
 					next = null
 				}
 				val links = data.linkTo[target]
+				// Fewer rides when it arrives at the same time, as in StmRouter
+				var legs = next?.legs ?: 0
 				for (n in links.indices) {
 					val onward = after(departures[links[n]] ?: continue, arrival + data.linkTime[target][n]) ?: continue
-					if (onward.finish < finish && onward.trip !== trip && !router.turnsBack(pattern, i + 1, 3, onward)) {
+					if ((onward.finish < finish || onward.finish == finish && onward.legs < legs) &&
+						onward.trip !== trip && !router.turnsBack(pattern, i + 1, 3, onward) &&
+						!router.isPointless(stops[target], arrival, onward, walkSpeed, transferBuffer)) {
 						finish = onward.finish
+						legs = onward.legs
 						off = i + 1
 						next = onward
 					}

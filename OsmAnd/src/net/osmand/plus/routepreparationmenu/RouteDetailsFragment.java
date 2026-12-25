@@ -503,14 +503,15 @@ public class RouteDetailsFragment extends ContextMenuFragment
 			arrivalTime = 0;
 		}
 		startIndex = spannable.length();
-		if (stops.size() > 2) {
+		int stopCount = stops.size() - 1;
+		if (stopCount > 0) {
 			if (spannable.length() > 0) {
 				startIndex = spannable.length();
 				spannable.append(" • ");
 				spannable.setSpan(new ForegroundColorSpan(getSecondaryColor()), startIndex, startIndex + 2, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
 			}
 			startIndex = spannable.length();
-			spannable.append(String.valueOf(stops.size() - 1)).append(" ").append(getString(R.string.transport_stops));
+			spannable.append(getResources().getQuantityString(R.plurals.ride_stops, stopCount, stopCount));
 			spannable.setSpan(new CustomTypefaceSpan(typeface), startIndex, spannable.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
 		}
 		if (spannable.length() > 0) {
