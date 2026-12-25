@@ -39,6 +39,30 @@
 	<string name="stops_order_no_start">Finding your location…</string>
 	<string name="stops_too_many">Up to %1$d stops can be sorted</string>
 
+	<!-- Lines and vehicles that trips leave out -->
+	<string name="avoid_setting">Vehicles and lines to use</string>
+	<string name="avoid_setting_descr">Avoid a line, or buses, métro, REM or trains</string>
+	<string name="avoid_nothing">All</string>
+	<string name="avoid_use">Use</string>
+	<string name="avoid_bus">Bus</string>
+	<string name="avoid_subway">Métro</string>
+	<string name="avoid_rem">REM</string>
+	<string name="avoid_train">Train</string>
+	<string name="avoid_no_bus">No bus</string>
+	<string name="avoid_no_subway">No métro</string>
+	<string name="avoid_no_rem">No REM</string>
+	<string name="avoid_no_train">No train</string>
+	<string name="avoid_lines">Avoiding %1$s</string>
+	<string name="avoid_allow">Use again</string>
+	<string name="avoid_line">Avoid %1$s</string>
+	<string name="avoid_all_bus">Avoid all buses</string>
+	<string name="avoid_all_subway">Avoid the whole métro</string>
+	<string name="avoid_all_rem">Avoid the REM</string>
+	<string name="avoid_all_train">Avoid all trains</string>
+	<string name="avoid_options">Avoid this line</string>
+	<string name="avoid_nothing_left">No trip without what you avoid</string>
+	<string name="avoid_clear">Use everything again</string>
+
 	<!-- Public transport with stops -->
 	<string name="trip_stop">Stop</string>
 	<string name="trip_stop_stay">Stop, stay %1$s</string>

@@ -536,8 +536,8 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		title.setText(mixed ? "Mixed transport" : "Public transport");
 		title.setTextColor(ColorUtilities.getPrimaryTextColor(context, nightMode));
 		TextView description = card.findViewById(R.id.schedule_description);
-		description.setText(net.osmand.plus.stm.StmPlanner.searchLabel()
-				+ (loading ? "\nUpdating…" : ""));
+		description.setText(android.text.TextUtils.concat(net.osmand.plus.stm.StmPlanner.searchLabel(),
+				net.osmand.plus.stm.AvoidChoices.line(context, app, nightMode), loading ? "\nUpdating…" : ""));
 		description.setTextColor(ColorUtilities.getSecondaryTextColor(context, nightMode));
 
 		View spinner = card.findViewById(R.id.schedule_progress);
@@ -660,7 +660,9 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 					ApplicationMode routingMode = routingHelper.getAppMode();
 					// The transit types to avoid are not used with timetables
 					boolean timetable = routingMode == ApplicationMode.TIMETABLE || routingMode == ApplicationMode.MIXED;
-					if (avoidPTTypesCustomized && !timetable) {
+					if (timetable && net.osmand.plus.stm.AvoidChoices.getHidesAll()) {
+						menuCards.add(new net.osmand.plus.stm.NothingLeftCard(mapActivity));
+					} else if (avoidPTTypesCustomized && !timetable) {
 						PublicTransportNotFoundSettingsWarningCard warningCard = new PublicTransportNotFoundSettingsWarningCard(mapActivity);
 						warningCard.setListener(this);
 						menuCards.add(warningCard);

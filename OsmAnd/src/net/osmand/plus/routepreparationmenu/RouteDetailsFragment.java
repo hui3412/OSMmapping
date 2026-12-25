@@ -472,6 +472,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 				showRouteSegmentOnMap(segment);
 			}
 		});
+		net.osmand.plus.stm.AvoidChoices.addButton(stopsContainer, getMapActivity(), segment, isNightMode());
 
 		for (TransportRouteResultSegment alt : segment.alternatives) {
 			TransportStopRoute altTransportStopRoute = TransportStopRoute.getTransportStopRoute(alt.route,

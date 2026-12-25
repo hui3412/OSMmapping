@@ -60,9 +60,14 @@ class ScheduledLeg(val board: Int, val arrival: Int, val waiting: Int, val nextD
 	internal var lastRide: LastRide? = null
 	/** "Last 24 tonight", when the trip depends on it. */
 	val warning: String? get() = lastRide?.text
+	/** For a change right before this ride. */
+	internal var tight: TightTransfer? = null
+	val warnings: List<String> get() = listOfNotNull(tight?.text, warning)
 	val exitBuffer: Int get() = if (exitMode == AccessMode.WALK) 0 else (finish - arrival - finalWalk).coerceAtLeast(0)
 	fun boardingText(): String {
 		stayOn?.let { return it }
+		// The wait is the spare time, and the next departure is part of the second line
+		tight?.let { return listOfNotNull(warnings.joinToString("  ·  "), it.later).joinToString("\n") }
 		val wait = if (waiting > 0) "Wait ${StmPlanner.duration(waiting)}" else "Board"
 		val warn = warning?.let { "  ·  $it" } ?: ""
 		val next = following?.takeIf { lastRide?.last != false }?.let { "  ·  Next ${if (it.second) "≈ " else ""}${StmPlanner.clock(it.first)}" } ?: ""
@@ -87,7 +92,7 @@ class ScheduledResult(cfg: TransportRoutingConfiguration, val leave: Int, val fi
 	/** Only what is out of the ordinary: a last ride, another day, an alternative, or an estimated timetable. */
 	fun note(): String = listOfNotNull(
 		advice,
-		getSegments().mapNotNull { (it as ScheduledLeg).warning }.distinct().joinToString(" · ").ifEmpty { null },
+		getSegments().flatMap { (it as ScheduledLeg).warnings }.distinct().joinToString(" · ").ifEmpty { null },
 		StmPlanner.dayLabel(day).takeIf { it != "Today" },
 		"Alternative".takeIf { alternative },
 		"≈ Estimated times".takeIf { getSegments().any { segment -> (segment as ScheduledLeg).estimated } }
@@ -113,6 +118,8 @@ object StmPlanner {
 	private const val MORNING = 4 * 3600
 	/** Seconds to a stop, with a vehicle. */
 	private const val FAR_STOP = 1500
+	/** On foot. */
+	private const val NEAR_STOP = 900
 
 	/** The time the user chose, or null for now. One that was still ahead then but is long past is from an earlier trip. */
 	private fun chosen(): Search? {
@@ -205,31 +212,47 @@ object StmPlanner {
 		val search = if (saved == null || saved.live)
 			Search(now.toLocalDate(), now.toLocalTime().toSecondOfDay(), saved?.mode ?: Timing.LEAVE, true)
 		else saved
-		val found = plan(app, cfg, start, end, mixed, search, now)
-		if (search.mode != Timing.LEAVE || found == null || found.isNotEmpty()) return found.orEmpty()
+		val hidden = java.util.concurrent.atomic.AtomicBoolean()
+		var found = plan(app, cfg, start, end, mixed, search, now, hidden)
 		// Nothing goes there any more this day or night, so show how to get there in the morning
-		return plan(app, cfg, start, end, mixed, Search(search.date.plusDays(1), MORNING, Timing.LEAVE, false), now).orEmpty()
+		if (search.mode == Timing.LEAVE && found != null && found.isEmpty()) {
+			found = plan(app, cfg, start, end, mixed, Search(search.date.plusDays(1), MORNING, Timing.LEAVE, false), now, hidden)
+		}
+		AvoidChoices.hidesAll = found.isNullOrEmpty() && hidden.get()
+		return found.orEmpty()
 	}
 
-	/** Null when there is no stop near the start or the end. */
+	/** Null when there is no stop near the start or the end. Sets [hidden] when only what the user avoids goes there. */
 	private fun plan(app: OsmandApplication, cfg: TransportRoutingConfiguration, start: LatLon, end: LatLon, mixed: Boolean,
-		search: Search, now: ZonedDateTime): List<TransportRouteResult>? {
+		search: Search, now: ZonedDateTime, hidden: java.util.concurrent.atomic.AtomicBoolean): List<TransportRouteResult>? {
 		val settings = app.settings
 		val walkSpeed = settings.STM_WALK_TENTHS.get().coerceIn(10, 100) / 36.0
 		val startMode = if (mixed) AccessMode.entries[settings.MIXED_START.get().coerceIn(0,3)] else AccessMode.WALK
 		val endMode = if (mixed) AccessMode.entries[settings.MIXED_END.get().coerceIn(0,3)] else AccessMode.WALK
+		val vehicleBuffer = settings.MIXED_VEHICLE_BUFFER_MIN.get().coerceIn(0, 30) * 60
 		val router = StmRouter(walkSpeed, settings.STM_BUFFER_MIN.get().coerceIn(0, 30) * 60,
 			settings.STM_LIMIT.get(), startMode.speed(walkSpeed), endMode.speed(walkSpeed), search.mode == Timing.ARRIVE,
-			settings.MIXED_VEHICLE_BUFFER_MIN.get().coerceIn(0, 30) * 60)
+			vehicleBuffer)
+		router.avoid = AvoidedRides.read(settings.STM_AVOID.get())
 		// The nearby departures may have today's timetable in memory already
 		val loaded = if (search.mode == Timing.ARRIVE) null else StmTimetable.loadedFor(search.date)
 		if (loaded != null) router.share(loaded) else StmTimetable.load(app, router, search.date)
 		val origin = StmRouter.Point(start.latitude, start.longitude)
 		val destination = StmRouter.Point(end.latitude, end.longitude)
 		try {
-			val options = router.plan(origin, destination, search.seconds, search.efficient,
+			fun find() = router.plan(origin, destination, search.seconds, search.efficient,
 				startMode != AccessMode.WALK, endMode != AccessMode.WALK)
+			val options = find()
+			val avoid = router.avoid
+			if (options.isEmpty() && avoid != null && !hidden.get()) {
+				router.avoid = null
+				hidden.set(find().isNotEmpty())
+			}
 			if (options.isEmpty() && (router.stops.none { it.access <= FAR_STOP } || router.stops.none { it.exit <= FAR_STOP })) return null
+			val vehicle = endMode != AccessMode.WALK
+			val finder = TightTransfer.Finder(router, avoid, { stop ->
+				router.stops[stop].exit.takeIf { it <= if (vehicle) FAR_STOP else NEAR_STOP }?.let { if (vehicle) it + vehicleBuffer else it }
+			}) { stop, each -> for ((to, seconds) in router.stops[stop].links) each(to, seconds) }
 			return options.map { option ->
 				val home = if (search.efficient || search.date != now.toLocalDate()) 0 else option.leave-now.toLocalTime().toSecondOfDay()
 				val result = ScheduledResult(cfg, option.leave, option.ride.finish, search.date, home, router.walkingSpeed, option.otherOptions, search.efficient)
@@ -245,6 +268,7 @@ object StmPlanner {
 						if (first) startMode else AccessMode.WALK, if (leg.next == null) endMode else AccessMode.WALK,
 						IntArray(leg.to - leg.from + 1) { leg.trip.times[2 * (leg.from + it) + if (it == 0) 1 else 0] })
 					segment.lastRide = LastRide.find(router, leg, search.date, now.toLocalDateTime())
+					if (!first) segment.tight = finder.find(leg, segment.waiting, segment.nextDeparture?.first)
 					segment.route = line(router, pattern)
 					segment.start = leg.from
 					segment.end = leg.to
@@ -377,6 +401,7 @@ object StmPlanner {
 				root.addView(choice)
 			}
 		}
+		root.addView(AvoidChoices.view(ctx, app, night))
 		date.setOnClickListener {
 			DatePickerDialog(ctx, { _, y, m, d ->
 				day = LocalDate.of(y,m+1,d)

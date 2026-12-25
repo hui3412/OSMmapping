@@ -26,7 +26,7 @@ LEXICON=${LEXICON:-$(find OsmAnd/assets OsmAnd/build -name lexicon-us-en.txt 2>/
 run() {
 	local args=() t=$1 start=$SECONDS code
 	case $t in
-		LastRide|MultiStop|NearbyDepartures|OnBoard|StopDepartures) args=(OsmAnd/assets);;
+		AvoidedRides|LastRide|MultiStop|NearbyDepartures|OnBoard|StopDepartures|TightTransfer) args=(OsmAnd/assets);;
 		PlaceGroups) args=(OsmAnd-java/src/main/resources/net/osmand/osm/poi_types.xml);;
 		VoicePrompts) [ -f "$LEXICON" ] || { echo "SKIP $t (no LEXICON)"; return 0; }
 			args=(../resources/voice/en/en_tts.js OsmAnd/assets "$LEXICON");;

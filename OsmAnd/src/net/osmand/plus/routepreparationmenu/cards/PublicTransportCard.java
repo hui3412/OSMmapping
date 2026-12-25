@@ -549,6 +549,10 @@ public class PublicTransportCard extends MapBaseCard {
 		} else {
 			bageView.findViewById(R.id.button).setBackground(null);
 		}
+		if (!badgesRowClickable) {
+			// In the list of results a tap does nothing else
+			net.osmand.plus.stm.AvoidChoices.attach(bageView.findViewById(R.id.button), getMapActivity(), segment, nightMode, transportCardListener == null);
+		}
 		return bageView;
 	}
 

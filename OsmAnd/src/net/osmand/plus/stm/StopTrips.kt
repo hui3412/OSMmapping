@@ -45,6 +45,7 @@ internal object StopTrips {
 		val limit = settings.STM_LIMIT.get().coerceIn(5, 100)
 		val startMode = if (mixed) AccessMode.entries[settings.MIXED_START.get().coerceIn(0, 3)] else AccessMode.WALK
 		val endMode = if (mixed) AccessMode.entries[settings.MIXED_END.get().coerceIn(0, 3)] else AccessMode.WALK
+		val avoid = AvoidedRides.read(settings.STM_AVOID.get())
 	}
 
 	fun trips(app: OsmandApplication, places: List<LatLon>, moment: StmPlanner.Moment, options: Options,
@@ -57,7 +58,7 @@ internal object StopTrips {
 		}
 		return StmTrips(places.map { StmRouter.Point(it.latitude, it.longitude) }, options.walkSpeed, options.buffer,
 			options.startMode.speed(options.walkSpeed), options.endMode.speed(options.walkSpeed),
-			options.startMode != AccessMode.WALK, options.endMode != AccessMode.WALK, options.vehicleBuffer, within) { day ->
+			options.startMode != AccessMode.WALK, options.endMode != AccessMode.WALK, options.vehicleBuffer, within, options.avoid) { day ->
 			timetable(moment.date.plusDays(day.toLong()))
 		}
 	}
@@ -76,7 +77,9 @@ internal object StopTrips {
 		val order = IntArray(stops.size + 1) { it + 1 }
 		val stays = IntArray(stops.size + 2) { stops.getOrNull(it - 1)?.stay ?: 0 }
 		val found = plan(trips, order, stays, moment, options.limit)
-		if (found.isEmpty()) explain(app, trips, order, stays, moment, stops)
+		AvoidChoices.hidesAll = found.isEmpty() && options.avoid != null &&
+			plan(trips.withEverything(), order, stays, moment, 1).isNotEmpty()
+		if (found.isEmpty() && !AvoidChoices.hidesAll) explain(app, trips, order, stays, moment, stops)
 		return found.map { result(cfg, trips, it, stops, moment, options) }
 	}
 
@@ -134,6 +137,9 @@ internal object StopTrips {
 					leg.following = next
 					if (!aboard) leg.lastRide = LastRide.find(router, ride, moment.date.plusDays(step.day.toLong()), now.toLocalDateTime())
 					if (aboard) leg.stayOn = stayOn
+					if (previous != null) leg.tight = trips.finder(step, lastStep).find(ride, leg.waiting, next?.let { it.first - shift }, finish) {
+						trips.rest(trip, step, { place -> stops[place - 1].stay }, it + shift)
+					}
 					leg.before = visits
 					visits = ArrayList()
 					leg.route = StmPlanner.line(router, ride.trip.pattern)
