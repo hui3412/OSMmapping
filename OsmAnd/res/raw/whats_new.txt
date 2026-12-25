@@ -1,5 +1,25 @@
 # What is shown under Settings > About > What's new. Newest version first: the version number on its own line,
 # then one short line for each change. Lines that start with # are not shown.
+5670
+Tighter screens: more at a glance on the map, menu, routes, stops, places and settings
+Navigation: bigger distance, speed and limit, and the turn after next beside it
+Tap a departure to see all its stops and times, with the line on the map
+Trips show the time at every stop
+Avoid a line, or leave out the bus, métro, REM or train
+A warning when a transfer is tight and the next one is far off
+Late trips go past midnight, or show the next morning when nothing is left
+Public holidays use holiday times after a timetable has ended
+Park near your destination, by car or bike, and walk the rest
+Favourites: a Nearest switch
+Gas, Coffee and Bike shop show whether they are open
+Search buttons appear right away, nearest first
+Links from Google Maps and Apple Maps open in the app, also offline
+Settings: search with everyday words such as beep, dark or km
+Backups bring back everything, also transit settings and Backtrack
+Turning the phone no longer closes the route screen
+French street names and road numbers are said better, and late prompts are left out
+The get-off reminder goes on after Android closes the app
+Less memory, and quicker when you switch mode or turn the phone
 5669
 An update keeps downloading when the daily check runs at the same time
 Backing up several times in a day keeps your older backups

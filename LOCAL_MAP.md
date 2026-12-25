@@ -24,12 +24,15 @@ own history. `git show 290e94d` is every change made before the redesign (63 fil
 | Mixed transport (walk, car, bike or e-bike at each end of transit) | `stm/StmPlanner.kt`, `stm/TravelSettings.kt` |
 | Next departures on the map card and "Nearby" sheet | `stm/NearbySection.kt`, `stm/NearbySheet.kt`, `stm/StmBoard.kt`; `stm/StmTimetable.kt` keeps the one copy in memory |
 | Departures on a stop's page, "All times" sheet | `stm/StopDepartures.kt`, `stm/StopTimesSheet.kt`; no Android in `stm/StopMatch.kt` (finds a stop of the map in the timetable); checks in `tools/local-map/tests/StopDeparturesTest.kt` |
+| Line page: all stops of one run, drawn on the map | `stm/LineSheet.kt`, `stm/LineLayer.kt`; no Android in `stm/LineRuns.kt`; checks in `tools/local-map/tests/LineRunsTest.kt` |
 | "Last 24 tonight" on trips | `stm/LastRide.kt` (no Android), shown by `ScheduledResult.note()` and `ScheduledLeg.boardingText()`; checks in `tools/local-map/tests/LastRideTest.kt` |
+| Avoided lines and types, tight transfers | `stm/AvoidChoices.kt` (screens); no Android in `stm/AvoidedRides.kt`, `stm/TightTransfer.kt`; checks in `tools/local-map/tests/` |
 | Get-off reminder, also with the screen off | `stm/GetOffRules.kt` (when, no Android), `stm/GetOffReminder.kt`, `stm/GetOffService.kt`; checks in `tools/local-map/tests/` |
 | Stops in every mode, time at a stop, best order | `stops/` (rows, stays, search; `StopOrder.kt` has no Android), `stm/StmTrips.kt` (timetable trips leg by leg, no Android), `stm/StopTrips.kt`; checks in `tools/local-map/tests/` |
 | "I'm on board": start a trip inside a bus, train or métro | `stm/OnBoard.kt` (state, planning), `stm/OnBoardSheet.kt`; no Android in `stm/RideFinder.kt` (guesses), `stm/OnBoardRide.kt`, `stm/OnBoardTrips.kt`; checks in `tools/local-map/tests/OnBoardTest.kt` |
 | Travel times under each mode, on the Directions button and in the menu | `times/`: `TravelTimes.kt` (one queue beside the real route, which always goes first), `TimeQueue.kt` (no Android, checks in `tools/local-map/tests/`), `ModeTimes.kt`, `DirectionsTime.kt` |
 | Gas, Coffee and Bike shop along the route | `routepreparationmenu/AlongRouteShortcuts.kt` |
+| Parking near the destination, then a walk | `parkwalk/` (`ParkRules.kt` has no Android); the opening state of places along the route is in `routepreparationmenu/OpenNow.kt` |
 | E-bike profile and routing | `stm/TravelSettings.kt`, `settings/backend/ApplicationMode.java`, `routing/routing.xml` in the resources patch |
 | Driving tones, stop signs, speed alerts | `routing/DrivingTones.kt`, `routing/DrivingStopSigns.kt`, `activities/AdditionalFeatures.kt` |
 | Automatic driving mode from Browse map | `routing/AutoDrivingMode.kt`, `settings/fragments/AutoDrivingSettings.kt`; checks in `tools/local-map/tests/AutoDrivingTest.java` |
@@ -60,7 +63,8 @@ How the map itself is drawn has been left alone so far.
   cards are off unless `SHOW_OSMAND_OFFERS` is turned on.
 - **Settings:** like the iPhone: every setting has one home, inside Settings. The front page is a short list of big topics
   (`res/xml/settings_main_screen.xml`); each opens a page (`settings_modes`, `settings_map`, `settings_backup`,
-  `settings_osmand`, or an existing screen). All these pages are `MainSettingsFragment` and its small subclasses. Never add
+  `settings_osmand`, or an existing screen). All these pages are `MainSettingsFragment` and its small subclasses. `preference_value_row` shows a short value on the right. `SettingsMode.kt` decides which travel mode a page opens for, `SettingsWords.kt` has
+  the everyday words of the search. Never add
   settings to the menu sheet or a second place. Pages for one travel mode show its icon at the top right, which switches mode.
   `SettingsCards.kt` turns *every* preference screen into rounded cards. Rows that open a page use
   `@layout/preference_page_row`. `SettingsSearch.kt` reads the screens' XML: add a new screen to its `screens` list.
@@ -68,6 +72,9 @@ How the map itself is drawn has been left alone so far.
   setting they belong to, under a row with a `details_…` key and `@layout/preference_details_row`
   (`settings/fragments/SettingsDetails.kt`). It opens in place. Examples: the time of each warning and each beep's
   switch and volume (`settings/fragments/voice/WarningDetails.kt`, `routing/WarningTime.kt`).
+- **Compact but calm:** one-line rows 48-52 dp, two-line rows about 60 dp, page margins 16 dp. The most important fact is the biggest and
+  always at the same place; the others share one grey line, separated by " · ". Measures are in `res/values/local_measures.xml`. Sheets over
+  the map use `mapmenu/MapSheetDialog.kt`.
 - **Words:** short and plain. No technical notes, data dates or disclaimers on everyday screens; those go under a details
   row in Settings. The timetable mode is called "Public".
 - **Place page:** `mapcontextmenu/MapContextMenuFragment.java`. One action row: Directions, Save, Marker, Share, More.
