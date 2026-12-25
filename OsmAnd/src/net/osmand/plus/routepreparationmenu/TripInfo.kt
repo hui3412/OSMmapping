@@ -20,6 +20,8 @@ import java.time.ZonedDateTime
 /** The current trip as a short text to paste in a message. Only copies it, nothing is sent. */
 object TripInfo {
 
+	private const val MAX_AGE = 5 * 60_000L
+
 	/** The driving, walking or cycling route, or the transit route that is selected. */
 	@JvmStatic
 	fun isAvailable(app: OsmandApplication) =
@@ -124,7 +126,9 @@ object TripInfo {
 
 	/** The links open Google Maps where it is installed, and any browser elsewhere. */
 	private fun links(app: OsmandApplication): String {
+		// "I'm here now" must not be a position from long ago
 		val here = app.locationProvider.lastKnownLocation ?: app.locationProvider.lastStaleKnownLocation
+			?.takeIf { System.currentTimeMillis() - it.time < MAX_AGE }
 		val target = app.targetPointsHelper.pointToNavigate
 		return join(
 			if (here == null) "" else app.getString(R.string.trip_here, MapLinks.google(here.latitude, here.longitude)),
