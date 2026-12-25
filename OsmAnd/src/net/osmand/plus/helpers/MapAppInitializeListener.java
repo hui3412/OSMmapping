@@ -1,6 +1,5 @@
 package net.osmand.plus.helpers;
 
-import static net.osmand.plus.AppInitEvents.BROUTER_INITIALIZED;
 import static net.osmand.plus.AppInitEvents.FAVORITES_INITIALIZED;
 import static net.osmand.plus.AppInitEvents.INDEX_REGION_BOUNDARIES;
 import static net.osmand.plus.AppInitEvents.MAPS_INITIALIZED;
@@ -73,9 +72,6 @@ public class MapAppInitializeListener implements AppInitializeListener {
 			if (hasRegions) {
 				activity.getRestoreNavigationHelper().checkRestoreRoutingMode();
 			}
-		}
-		if (event == BROUTER_INITIALIZED) {
-			activity.getMapActions().updateDrawerMenu();
 		}
 	}
 

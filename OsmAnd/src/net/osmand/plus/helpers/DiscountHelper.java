@@ -333,7 +333,6 @@ public class DiscountHelper {
 
 	private static void setCurrentSale(@NonNull MapActivity mapActivity, @NonNull ControllerData data) {
 		mData = data;
-		mapActivity.getMapActions().updateDrawerMenu();
 	}
 
 	private static void showDiscountBanner(@NonNull MapActivity mapActivity, ControllerData data) {
