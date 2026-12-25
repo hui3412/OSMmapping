@@ -129,6 +129,14 @@
 		app:iconSpaceReserved="false" />
 
 	<Preference
+		android:key="stm_avoid"
+		android:layout="@layout/preference_page_row"
+		android:persistent="false"
+		android:summary="@string/avoid_setting_descr"
+		android:title="@string/avoid_setting"
+		app:iconSpaceReserved="false" />
+
+	<Preference
 		android:key="stm_walking"
 		android:layout="@layout/preference_page_row"
 		android:persistent="false"

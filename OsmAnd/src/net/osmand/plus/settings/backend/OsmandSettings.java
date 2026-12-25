@@ -1408,6 +1408,8 @@ public class OsmandSettings {
 	public final CommonPreference<Integer> STM_BUFFER_MIN = new IntPreference(this, "local_buffer_minutes", 2).makeGlobal();
 	public final CommonPreference<Integer> EBIKE_SHORTCUTS = new IntPreference(this, "local_ebike_shortcuts", 0).makeGlobal();
 	public final CommonPreference<Integer> STM_LIMIT = new IntPreference(this, "local_route_limit", 20).makeGlobal();
+	/** See AvoidedRides: types and lines that trips leave out. */
+	public final CommonPreference<String> STM_AVOID = new StringPreference(this, "stm_avoid", "").makeGlobal().makeShared();
 	/** Next departures on the map in transit profiles. */
 	public final CommonPreference<Boolean> NEARBY_DEPARTURES = new BooleanPreference(this, "nearby_departures", true).makeGlobal().makeShared().cache();
 	public final CommonPreference<Integer> NEARBY_ROWS = new IntPreference(this, "nearby_rows", 2).makeGlobal().makeShared().cache();

@@ -156,15 +156,17 @@ object OnBoard {
 		fun timetable(date: LocalDate) = StmTimetable.loadedFor(date) ?: StmRouter().also { StmTimetable.load(app, it, date) }
 		val router = timetable(today)
 		val places = (stops.map { it.location } + end).map { StmRouter.Point(it.latitude, it.longitude) }
-		val planner = OnBoardTrips(router, there, places, now, options.buffer, options.vehicleBuffer,
+		fun planner(avoid: AvoidedRides?) = OnBoardTrips(router, there, places, now, options.buffer, options.vehicleBuffer,
 			options.endMode != AccessMode.WALK) { points, within ->
 			StmTrips(points, options.walkSpeed, options.buffer, options.walkSpeed, options.endMode.speed(options.walkSpeed), false,
-				options.endMode != AccessMode.WALK, options.vehicleBuffer, within) { day -> if (day == 0) router else timetable(today.plusDays(day.toLong())) }
+				options.endMode != AccessMode.WALK, options.vehicleBuffer, within, avoid) { day -> if (day == 0) router else timetable(today.plusDays(day.toLong())) }
 		}
 		val order = IntArray(places.size) { it + 1 }
 		val stays = IntArray(places.size + 1) { stops.getOrNull(it - 1)?.stay ?: 0 }
+		val planner = planner(options.avoid)
 		val found = planner.plan(order, stays, options.limit.coerceAtMost(MOST))
-		if (found.isEmpty()) app.showToastMessage(app.getString(R.string.stops_no_trip_then))
+		AvoidChoices.hidesAll = found.isEmpty() && options.avoid != null && planner(null).plan(order, stays, 1).isNotEmpty()
+		if (found.isEmpty() && !AvoidChoices.hidesAll) app.showToastMessage(app.getString(R.string.stops_no_trip_then))
 		val moment = StmPlanner.Moment(today, now, false, false)
 		val results = found.map { trip ->
 			val first = checkNotNull(trip.first().ride)

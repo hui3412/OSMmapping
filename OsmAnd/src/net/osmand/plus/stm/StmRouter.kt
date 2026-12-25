@@ -66,6 +66,8 @@ internal class StmRouter(
 		private set
 	/** Loads only the trips of these patterns, for a look at one place. [stops] is known when it is asked. */
 	var only: ((Pattern) -> Boolean)? = null
+	/** Left out by plan(). Belongs to this planner, so a shared timetable stays complete. */
+	var avoid: AvoidedRides? = null
 
 	/** Uses a timetable that is already in memory. Only for the same day, and not when arriving by a set time. */
 	fun share(loaded: StmRouter) {
@@ -202,8 +204,10 @@ internal class StmRouter(
 		val latest = if (arriveBy || efficient) 86400 else StmBoard.NIGHT_END
 		val events = LongArray(trips.sumOf { it.pattern.path.size - 1 })
 		var count = 0
+		val check = AvoidedRides.Check(avoid)
 		for ((id, trip) in trips.withIndex()) {
 			trip.best = null
+			if (!check.allows(trip.pattern)) continue
 			for (i in 0 until trip.pattern.path.lastIndex) {
 				val dep = trip.times[2*i+1]
 				if (dep in earliest..deadline) events[count++] = (dep.toLong() shl 40) or (id.toLong() shl 16) or i.toLong()

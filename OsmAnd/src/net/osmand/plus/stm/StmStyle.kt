@@ -121,7 +121,7 @@ object StmStyle {
 
 	/** Shows the last rides of the night in a warning colour. */
 	@JvmStatic fun warn(context: Context, text: CharSequence, legs: List<TransportRouteResultSegment>): Spannable {
-		val warnings = legs.mapNotNull { (it as? ScheduledLeg)?.warning }
+		val warnings = legs.flatMap { (it as? ScheduledLeg)?.warnings.orEmpty() }
 		val result = SpannableString.valueOf(text)
 		for (warning in warnings) {
 			val at = text.indexOf(warning)

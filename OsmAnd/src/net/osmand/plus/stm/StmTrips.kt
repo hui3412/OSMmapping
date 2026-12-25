@@ -24,6 +24,7 @@ internal class StmTrips(
 	private val vehicleBuffer: Int = 0,
 	/** Only rides in this time matter, which saves work. */
 	private val within: IntRange = 0..Int.MAX_VALUE,
+	private val avoid: AvoidedRides? = null,
 	/** The timetable of the first day plus this many days. Throws when there is none. */
 	private val load: (Int) -> StmRouter
 ) {
@@ -45,6 +46,33 @@ internal class StmTrips(
 	}
 
 	fun router(day: Int): StmRouter = checkNotNull(day(day)).router
+
+	/** The same trips with nothing left out, from the timetables that are loaded already. */
+	fun withEverything() = StmTrips(points, walkSpeed, transferBuffer, startSpeed, endSpeed, startVehicle, endVehicle, vehicleBuffer, within) {
+		day(it)?.router ?: throw IllegalArgumentException("No timetable")
+	}
+
+	private val finders = HashMap<Triple<Int, Int, Boolean>, TightTransfer.Finder>()
+
+	/** Ways on to where [step] ends, for a missed change. [last] when that is the end of the trip. */
+	fun finder(step: Step, last: Boolean) = finders.getOrPut(Triple(step.day, step.to, last)) {
+		val data = checkNotNull(day(step.day))
+		val vehicle = last && endVehicle
+		TightTransfer.Finder(data.router, avoid, { stop ->
+			exit(data.router.stops[stop], step.to, last).takeIf { it <= if (vehicle) VEHICLE_ACCESS else WALK_ACCESS }
+				?.let { if (vehicle) it + vehicleBuffer else it }
+		}) { stop, each -> data.linkTo[stop].forEachIndexed { n, to -> each(to, data.linkTime[stop][n]) } }
+	}
+
+	/** When the rest of [trip] arrives if [step] gets to its place at [time]. Null when that is not known. */
+	fun rest(trip: List<Step>, step: Step, stays: (Int) -> Int, time: Int): Int? {
+		var now = time
+		for (i in trip.indexOf(step) + 1..trip.lastIndex) {
+			val next = trip[i]
+			now = (forward(next.from, next.to, i == trip.lastIndex, now + stays(next.from)) ?: return null).arrive
+		}
+		return now
+	}
 
 	private fun day(day: Int): Day? {
 		if (days.containsKey(day)) return days[day]
@@ -69,7 +97,8 @@ internal class StmTrips(
 		count = 0
 		val earliest = max(0L, within.first - day * DAY.toLong())
 		val latest = within.last - day * DAY.toLong()
-		for ((id, trip) in trips.withIndex()) for (i in 0 until trip.pattern.path.lastIndex) {
+		val check = AvoidedRides.Check(avoid)
+		for ((id, trip) in trips.withIndex()) if (check.allows(trip.pattern)) for (i in 0 until trip.pattern.path.lastIndex) {
 			val time = trip.times[2 * i + 1]
 			if (time in earliest..latest) events[count++] = (time.toLong() shl 40) or (id.toLong() shl 16) or i.toLong()
 		}

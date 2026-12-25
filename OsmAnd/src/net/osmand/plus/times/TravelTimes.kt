@@ -92,7 +92,7 @@ internal class TravelTimes private constructor(private val app: OsmandApplicatio
 			val options = StopTrips.Options(app, mode == ApplicationMode.MIXED)
 			trip = Trip(mode, kind, from, stops, to, planned, moment, live, options)
 			variant = listOf(moment.date, if (live) "now" else moment.seconds, moment.arrive, moment.daily, options.walkSpeed,
-				options.buffer, options.vehicleBuffer, options.startMode, options.endMode, stops.map { it.stay }).joinToString()
+				options.buffer, options.vehicleBuffer, options.startMode, options.endMode, options.avoid, stops.map { it.stay }).joinToString()
 		}
 		val positions = places.flatMap { listOf(it.latitude, it.longitude) }.toDoubleArray()
 		return TimeQueue.Job(TimeKey(mode.stringKey, TimeKey.places(*positions), variant), trip)
@@ -242,6 +242,7 @@ internal class TravelTimes private constructor(private val app: OsmandApplicatio
 		if (trip.stops.isEmpty()) {
 			val router = StmRouter(options.walkSpeed, options.buffer, 5, options.startMode.speed(options.walkSpeed),
 				options.endMode.speed(options.walkSpeed), moment.arrive, options.vehicleBuffer)
+			router.avoid = options.avoid
 			// Planning writes in the stops and trips, so take light copies and leave the ones of the planner alone
 			router.stops = Array(loaded.stops.size) { index -> loaded.stops[index].let { StmRouter.Stop(it.name, it.point, it.rail) } }
 			for (one in loaded.trips) router.trips.add(StmRouter.Trip(one.pattern, one.times, one.estimated))
