@@ -28,7 +28,7 @@ LEXICON=${LEXICON:-$(find OsmAnd/assets OsmAnd/build -name lexicon-us-en.txt 2>/
 run() {
 	local args=() t=$1 start=$SECONDS code
 	case $t in
-		AvoidedRides|LastRide|LineRuns|MultiStop|NearbyDepartures|OnBoard|RideFuzz|StopDepartures|TightTransfer|TransitFuzz) args=(OsmAnd/assets);;
+		AvoidedRides|LastRide|LineRuns|MultiStop|NearbyDepartures|OnBoard|PointlessRide|RideFuzz|StopDepartures|TightTransfer|TransitFuzz) args=(OsmAnd/assets);;
 		RulesFuzz) args=(OsmAnd/assets "$LEXICON");;
 		BikeShare|RoadClosed) args=(../resources/test-resources/routing);;
 		PlaceGroups) args=(OsmAnd-java/src/main/resources/net/osmand/osm/poi_types.xml);;
