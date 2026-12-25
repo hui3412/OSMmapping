@@ -1,5 +1,7 @@
 package net.osmand.plus.routing;
 
+import androidx.annotation.Nullable;
+
 import net.osmand.Location;
 import net.osmand.data.LatLon;
 import net.osmand.gpx.GPXFile;
@@ -9,6 +11,7 @@ import net.osmand.router.RouteCalculationProgress;
 import net.osmand.shared.gpx.GpxFile;
 
 import java.util.List;
+import java.util.Set;
 
 public class RouteCalculationParams {
 
@@ -31,6 +34,9 @@ public class RouteCalculationParams {
 	public boolean extraIntermediates;
 	public boolean initialCalculation;
 	public boolean silent; // never show messages, used by calculations the user did not ask for
+	/** Roads that only this calculation leaves out, see {@link RouteProvider#roadId}. */
+	@Nullable
+	public Set<Long> closedRoads;
 	public GpxFile gpxFile;
 
 	public RouteCalculationProgress calculationProgress;

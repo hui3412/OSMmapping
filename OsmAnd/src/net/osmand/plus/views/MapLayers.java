@@ -77,6 +77,7 @@ public class MapLayers {
 	private MapVectorLayer mapVectorLayer;
 	private GPXLayer gpxLayer;
 	private RouteLayer routeLayer;
+	private OtherRoutesLayer otherRoutesLayer;
 	private PreviewRouteLineLayer previewRouteLineLayer;
 	private POIMapLayer poiMapLayer;
 	private FavouritesLayer mFavouritesLayer;
@@ -143,6 +144,11 @@ public class MapLayers {
 		// route layer, 6-th in the order
 		routeLayer = new RouteLayer(app);
 		mapView.addLayer(routeLayer, 1.0f, -2.0f);
+
+		// below the route, with labels above everything but my location
+		otherRoutesLayer = new OtherRoutesLayer(app);
+		otherRoutesLayer.setPointsOrder(5.9f);
+		mapView.addLayer(otherRoutesLayer, 0.95f, -2.1f);
 
 		// 1.5 preview route line layer
 		previewRouteLineLayer = new PreviewRouteLineLayer(app);
@@ -619,6 +625,10 @@ public class MapLayers {
 
 	private boolean isNightMode() {
 		return app.getDaynightHelper().isNightMode(ThemeUsageContext.OVER_MAP);
+	}
+
+	public OtherRoutesLayer getOtherRoutesLayer() {
+		return otherRoutesLayer;
 	}
 
 	public RouteLayer getRouteLayer() {
