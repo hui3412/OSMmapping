@@ -69,7 +69,7 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 
 		/** Metres along the line of the closest point between [from] and [to], or null when it is further than [limit]. */
 		internal fun locate(p: Point, from: Double, to: Double, limit: Double): Double? {
-			var best = limit
+			var best = Double.MAX_VALUE
 			var result: Double? = null
 			for (i in 1 until line.size) {
 				if (along[i] < from || along[i - 1] > to) continue
@@ -82,9 +82,13 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 				val size = dx * dx + dy * dy
 				val part = if (size == 0.0) 0.0 else ((px * dx + py * dy) / size).coerceIn(0.0, 1.0)
 				val off = sqrt((px - part * dx) * (px - part * dx) + (py - part * dy) * (py - part * dy))
-				if (off < best) {
-					best = off
-					result = (along[i - 1] + part * (along[i] - along[i - 1])).coerceIn(from, max(from, to))
+				if (off >= limit) continue
+				val place = (along[i - 1] + part * (along[i] - along[i - 1])).coerceIn(from, max(from, to))
+				// Where the line comes by twice it is the first time, unless the other one is clearly closer
+				val cost = off + (place - from) / 50
+				if (cost < best) {
+					best = cost
+					result = place
 				}
 			}
 			return result
@@ -118,6 +122,7 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 		var matched = false
 		private var seenAt = 0L
 		private var seen = -1.0
+		private var seenPoint = leg.stops[0].point
 		/** When the user can be at the first stop, going by the last position. No vehicle was boarded before that. */
 		var ready: Double? = null
 		var atStop = false
@@ -146,7 +151,9 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 				val moved = place - seen
 				val took = fix.time - seenAt
 				// There are no satellites underground, so such a position is from the way to the station
-				val possible = if (leg.underground) !fix.satellite else fix.accuracy <= 60
+				val possible = (if (leg.underground) !fix.satellite else fix.accuracy <= 60) &&
+					// Not when only the other end of a loop is closer now
+					moved <= 3 * distance(seenPoint, fix.point) + 100
 				if (possible && seen >= 0 && took > 0 && place > min(120.0, leg.length / 3) && moved >= 30 &&
 					max(speed, moved / took) >= VEHICLE_SPEED) {
 					riding = true
@@ -157,6 +164,7 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 				if (seen < 0 || abs(moved) >= 30 || riding) {
 					seen = place
 					seenAt = fix.time
+					seenPoint = fix.point
 				}
 			}
 			if (!riding && (fix.satellite || !leg.underground)) {
@@ -173,6 +181,7 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 	private var track = Track(legs[0], startedAt)
 	private var following: Track? = legs.getOrNull(1)?.let { Track(it, startedAt) }
 	private var last: Fix? = null
+	private var doubtful = false
 	private var previousArrival: Double? = null
 	private var lastAlertAt: Long? = null
 	private var headsUpGiven = false
@@ -200,6 +209,10 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 		if (finished || fix.accuracy > MAX_ERROR || last.let { it != null && fix.time < it.time }) return null
 		val before = last
 		if (before != null && before.satellite && !fix.satellite && fix.time - before.time < 20) return null
+		// A single position far away is an error. The next one shows whether the user really is there.
+		doubtful = !doubtful && before != null &&
+			distance(before.point, fix.point) > 40.0 * (fix.time - before.time) + 100 + before.accuracy + fix.accuracy
+		if (doubtful) return onTime(fix.time)
 		last = fix
 		if (current > legs.lastIndex) {
 			if (distance(fix.point, legs.last().stops.last().point) < 60 && fix.time - (lastAlertAt ?: 0) > 30) finished = true
