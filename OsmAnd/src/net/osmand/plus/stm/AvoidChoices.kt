@@ -161,7 +161,6 @@ object AvoidChoices {
 		}, LinearLayout.LayoutParams(AndroidUtils.dpToPx(context, 44f), AndroidUtils.dpToPx(context, 48f)).apply { gravity = Gravity.CENTER_VERTICAL })
 	}
 
-
 	/** The user cannot avoid what they sit in. */
 	private fun canAvoid(segment: TransportRouteResultSegment) = segment is ScheduledLeg && !OnBoard.isAboard(segment)
 

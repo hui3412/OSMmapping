@@ -135,9 +135,9 @@ internal class TightTransfer private constructor(val spare: Int, val missed: Mis
 	}
 
 	companion object {
-		private const val SPARE = 4 * 60
+		private const val SPARE = 3 * 60
 		private const val GAP = 20 * 60
-		private const val LATE = 15 * 60
+		private const val LATE = 30 * 60
 		private const val BETTER = 5 * 60
 		private const val NOT_YET = -1
 

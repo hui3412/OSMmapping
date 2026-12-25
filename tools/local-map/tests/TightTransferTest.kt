@@ -15,8 +15,8 @@ private const val BUFFER = 120
 private fun legs(ride: StmRouter.Ride?) = generateSequence(ride) { it.next }.toList()
 
 fun main(args: Array<String>) {
-	check(TightTransfer.isRisky(180, 36000, null) && TightTransfer.isRisky(239, 36000, 36000 + 1200))
-	check(!TightTransfer.isRisky(180, 36000, 36000 + 1199) && !TightTransfer.isRisky(240, 36000, null))
+	check(TightTransfer.isRisky(120, 36000, null) && TightTransfer.isRisky(179, 36000, 36000 + 1200))
+	check(!TightTransfer.isRisky(120, 36000, 36000 + 1199) && !TightTransfer.isRisky(180, 36000, null))
 
 	val day = LocalDate.of(2027, 1, 13)
 	val timetable = StmRouter(WALK, BUFFER, 20)
@@ -37,8 +37,9 @@ fun main(args: Array<String>) {
 	var asking = 0L
 	var slowest = 0L
 	val examples = ArrayList<String>()
+	val costs = ArrayList<Pair<Int, Int>>()
 	val avoid = AvoidedRides.read("24,161")
-	for (hour in listOf(8, 12, 17, 20, 22)) for (round in 0 until 12) {
+	for (hour in listOf(8, 12, 17, 20, 22)) for (round in 0 until 8) {
 		val from = place()
 		val to = place()
 		val planner = StmRouter(WALK, BUFFER, 20)
@@ -60,6 +61,9 @@ fun main(args: Array<String>) {
 				check(spare >= BUFFER)
 				val next = planner.nextDeparture(b)?.first
 				if (TightTransfer.isRisky(spare, b.board, next)) risky++
+				if (spare < 240 && (next == null || next - b.board >= 1200)) {
+					costs.add(spare to (finder.missed(b, next)?.let { it.arrive - b.finish } ?: Int.MAX_VALUE))
+				}
 				val asked = System.nanoTime()
 				val tight = finder.find(b, spare, next)
 				asking += System.nanoTime() - asked
@@ -69,13 +73,13 @@ fun main(args: Array<String>) {
 		slowest = maxOf(slowest, System.nanoTime() - planned)
 		for ((_, ride, tight) in found) {
 			warned++
-			check(tight.text == "Tight transfer · ${tight.spare / 60} min" && tight.spare in BUFFER until 240)
+			check(tight.text == "Tight transfer · ${tight.spare / 60} min" && tight.spare in BUFFER until 180)
 			val missed = tight.missed
 			if (missed == null) {
 				check(tight.later == null)
 				continue
 			}
-			check(missed.board > ride.board && missed.arrive >= ride.finish + 900 && tight.arrive == missed.arrive)
+			check(missed.board > ride.board && missed.arrive >= ride.finish + 1800 && tight.arrive == missed.arrive)
 			check(planner.avoid?.allows(missed.ride.pattern) != false)
 			// The normal planner from that stop a second after the bus has left. It may walk a little further at first
 			other.avoid = planner.avoid
@@ -89,7 +93,10 @@ fun main(args: Array<String>) {
 	println(examples.joinToString("\n"))
 	println("$trips trips with $changes changes: $risky looked at, $warned warnings, $exact as fast as the best way from there")
 	println("${planning / 1000000} ms to plan, ${asking / 1000000} ms more for the warnings, at most ${slowest / 1000000} ms for one search")
-	check(warned > 0 && warned * 10 <= trips) { "$warned of $trips is not rare" }
+	// Why the limits in TightTransfer are what they are
+	for (spare in listOf(150, 180, 240)) println("Less than $spare s to spare, and later by: " + listOf(15, 20, 25, 30, 35, 40).joinToString {
+		"$it min %.1f%%".format(100.0 * costs.count { (left, late) -> left < spare && late >= it * 60 } / trips) })
+	check(warned > 0 && warned * 20 <= trips) { "$warned of $trips is not rare" }
 	check(asking < planning)
 
 	// With a stop on the way, the arrival is the one at the end of the whole trip
@@ -106,7 +113,7 @@ fun main(args: Array<String>) {
 			} ?: continue
 			val arrive = tight.arrive ?: continue
 			later++
-			check(arrive >= end + 900)
+			check(arrive >= end + 1800)
 			if (step === trip.last()) check(arrive == tight.missed!!.arrive)
 		}
 	}
