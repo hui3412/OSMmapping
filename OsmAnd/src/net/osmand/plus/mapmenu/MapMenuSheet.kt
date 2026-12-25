@@ -181,7 +181,11 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 		val row = LinearLayout(requireContext())
 		row.addView(search, LinearLayout.LayoutParams(0, dp(48), 1f))
 		addQuickSettings(activity, scroll, row)
-		content.addView(row, block(dp(48), dp(10)).apply { marginEnd = dp(14) })
+		content.addView(row, block(dp(48), dp(10)).apply {
+			// Setting only one of them drops the other
+			marginStart = dp(16)
+			marginEnd = dp(14)
+		})
 	}
 
 	private fun addPlaces(activity: MapActivity) {
