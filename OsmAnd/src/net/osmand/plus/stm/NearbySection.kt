@@ -102,7 +102,7 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 			shown = null
 			failed = false
 			startOrStop()
-			StmTimetable.release()
+			StmTimetable.releaseUnused()
 			return
 		}
 		val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE

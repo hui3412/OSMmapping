@@ -33,10 +33,13 @@ internal object StmTimetable : ComponentCallbacks2 {
 		}, "Timetable")
 	}
 	private const val WAIT_AFTER_LOW_MEMORY = 120_000L
+	private const val KEEP_AFTER_ASK = 120_000L
 
 	@Volatile private var board: StmBoard? = null
 	/** Not before this moment, after memory ran low while the app was in use or a load failed. */
 	@Volatile private var pausedUntil = 0L
+	/** The last [ask]. A stop can be opened in any profile, and its page asks again for the next stop. */
+	@Volatile private var askedAt = -KEEP_AFTER_ASK
 	private var request: Future<*>? = null
 	private val waiting = ArrayList<(NearbyDepartures?) -> Unit>()
 	private var listening = false
@@ -105,6 +108,7 @@ internal object StmTimetable : ComponentCallbacks2 {
 	 */
 	fun <T : Any> ask(app: OsmandApplication, work: (StmBoard, Int) -> T?, answer: (T?) -> Unit, wanted: () -> Boolean = { true }) {
 		listen(app)
+		askedAt = SystemClock.elapsedRealtime()
 		worker.execute {
 			if (!wanted()) return@execute
 			var result: T? = null
@@ -163,6 +167,11 @@ internal object StmTimetable : ComponentCallbacks2 {
 			board = loaded
 			loaded
 		}
+	}
+
+	/** Like [release], for a map without departures. A stop that was just opened keeps the timetable a little longer. */
+	fun releaseUnused() {
+		if (SystemClock.elapsedRealtime() - askedAt >= KEEP_AFTER_ASK) release()
 	}
 
 	/** Frees the memory. It loads again when it is needed. */
