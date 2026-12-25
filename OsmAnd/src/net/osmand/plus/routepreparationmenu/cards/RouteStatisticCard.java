@@ -25,6 +25,7 @@ import net.osmand.plus.charts.OrderedLineDataSet;
 import net.osmand.plus.measurementtool.graph.CommonChartAdapter;
 import net.osmand.plus.routepreparationmenu.RouteScreenStyle;
 import net.osmand.plus.routing.RoutingHelper;
+import net.osmand.plus.stops.StopStays;
 import net.osmand.plus.track.helpers.GpxDisplayItem;
 import net.osmand.plus.track.helpers.GpxUiHelper;
 import net.osmand.plus.utils.OsmAndFormatter;
@@ -75,17 +76,19 @@ public class RouteStatisticCard extends MapBaseCard {
 		OsmandApplication app = getMyApplication();
 		RoutingHelper routingHelper = app.getRoutingHelper();
 
-		int dist = routingHelper.getLeftDistance();
-		TextView distanceTv = view.findViewById(R.id.distance);
-		distanceTv.setText(OsmAndFormatter.getFormattedDistance(dist, app));
-
 		int time = routingHelper.getLeftTime();
 		TextView timeTv = view.findViewById(R.id.time);
 		timeTv.setText(OsmAndFormatter.getFormattedDuration(time, app));
 
-		TextView arriveTimeTv = view.findViewById(R.id.time_desc);
-		String arriveStr = app.getString(R.string.arrive_at_time, OsmAndFormatter.getFormattedTimeShort(time, true));
-		arriveTimeTv.setText(arriveStr);
+		// The same arrival as on the route screen, with the time at stops
+		int stays = StopStays.total(app);
+		TextView distanceTv = view.findViewById(R.id.distance);
+		distanceTv.setText(OsmAndFormatter.getFormattedDistance(routingHelper.getLeftDistance(), app));
+		TextView arrivalTv = view.findViewById(R.id.arrival);
+		arrivalTv.setText(app.getString(R.string.arrive_at_time, OsmAndFormatter.getFormattedTimeShort(time + stays, true)));
+		TextView included = view.findViewById(R.id.stops_included);
+		included.setText(app.getString(R.string.stops_included, StopStays.label(app, stays)));
+		included.setVisibility(stays > 0 ? View.VISIBLE : View.GONE);
 
 		buildSlopeInfo();
 		updateButtons();

@@ -20,7 +20,28 @@ class ParkingDetector {
 	private var fastTime = 0L
 	private var quickTime = 0L
 	private var sure = false
+	/** The trip started right at the car, or the user chose to drive. */
+	private var atCar = false
 	private var notCar = false
+	/** Whether [car] is right beyond doubt. Then a trip that starts elsewhere is a bus or someone else's car. */
+	private var certain = false
+	private var elsewhere = false
+
+	/** How often a position is asked for. */
+	var interval = 30_000L
+
+	/** Forgets the trip, and that nothing was missed. */
+	fun forget() {
+		reset()
+		certain = false
+	}
+
+	/** The user said where the car is, or that it is gone. */
+	fun set(spot: ParkedCar?) {
+		reset()
+		car = spot
+		certain = spot != null
+	}
 
 	/** Returns the spot when this position shows that the car was parked. */
 	fun next(fix: Fix, travel: Travel): ParkedCar? {
@@ -56,10 +77,20 @@ class ParkingDetector {
 			return if (fix.time - from.time >= PARKED) finish() else null
 		}
 		if (moving == null) {
+			// Came out far away and slowly after a time without positions: the metro, which is not a drive
+			if (passed >= LOST && interval < LOST && fix.speed < FAST) return null
 			val parked = car
-			sure = parked != null && (before ?: fix).distanceTo(parked.lat, parked.lon) <= 100
+			val apart = if (parked == null) 0.0 else (before ?: fix).distanceTo(parked.lat, parked.lon)
+			sure = parked != null && apart <= 100
+			atCar = parked != null && apart <= AT_CAR
+			elsewhere = certain && parked != null && before != null && passed < LOST && apart > ELSEWHERE &&
+				fix.time - parked.time in 0..CERTAIN_FOR
 		}
-		if (travel == Travel.CAR) sure = true
+		if (travel == Travel.CAR) {
+			sure = true
+			atCar = true
+			elsewhere = false
+		}
 		if (travel == Travel.NOT_CAR || speed > TOO_FAST) notCar = true
 		if (speed >= FAST) fastTime += minOf(passed, 60_000)
 		if (speed >= QUICK && passed <= LOST) quickTime += minOf(passed, 60_000)
@@ -77,14 +108,20 @@ class ParkingDetector {
 	/** Call when recording starts again after the app was ended. The end of a drive may have been missed. */
 	fun interrupted(now: Long) {
 		val latest = previous ?: return
-		if (now - latest.time > LOST && slow.isEmpty()) reset()
+		if (now - latest.time <= LOST) return
+		// The car may have been used in the meantime
+		certain = false
+		if (slow.isEmpty()) reset()
 	}
 
 	private fun finish(): ParkedCar? {
-		val drove = !notCar && if (sure) fastTime >= SURE_TIME else fastTime >= FAST_TIME && quickTime >= QUICK_TIME
+		val drove = !notCar && !elsewhere && if (sure) fastTime >= SURE_TIME else fastTime >= FAST_TIME && quickTime >= QUICK_TIME
 		val spot = if (drove) spot() else null
+		if (spot != null) {
+			car = spot
+			certain = atCar
+		}
 		reset()
-		if (spot != null) car = spot
 		return spot
 	}
 
@@ -104,15 +141,17 @@ class ParkingDetector {
 		fastTime = 0
 		quickTime = 0
 		sure = false
+		atCar = false
 		notCar = false
+		elsewhere = false
 	}
 
 	fun save(): String = listOf(previous?.save() ?: "", moving?.save() ?: "", Fix.saveAll(slow), fastTime, quickTime,
-		sure, notCar).joinToString(";")
+		sure, notCar, atCar, certain, elsewhere).joinToString(";")
 
 	fun load(text: String) {
 		val part = text.split(';')
-		if (part.size != 7) return
+		if (part.size < 7) return
 		previous = Fix.loadAll(part[0]).firstOrNull()
 		moving = Fix.loadAll(part[1]).firstOrNull()
 		slow.clear()
@@ -121,6 +160,10 @@ class ParkingDetector {
 		quickTime = part[4].toLong()
 		sure = part[5].toBoolean()
 		notCar = part[6].toBoolean()
+		// Not there before version 5670
+		atCar = part.getOrNull(7).toBoolean()
+		certain = part.getOrNull(8).toBoolean()
+		elsewhere = part.getOrNull(9).toBoolean()
 	}
 
 	private companion object {
@@ -145,5 +188,11 @@ class ParkingDetector {
 		/** Positions this soon after the stop are still at the car. */
 		const val SPOT_TIME = 60_000L
 		const val GOOD = 50f
+
+		/** Metres from the car. A bus stop is rarely this close. */
+		const val AT_CAR = 40.0
+		const val ELSEWHERE = 500.0
+		/** Later, the car may have been moved without this phone. */
+		const val CERTAIN_FOR = 12 * 3_600_000L
 	}
 }

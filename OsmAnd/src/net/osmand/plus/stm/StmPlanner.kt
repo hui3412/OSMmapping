@@ -74,8 +74,10 @@ class ScheduledLeg(val board: Int, val arrival: Int, val waiting: Int, val nextD
 		return wait + warn + next
 	}
 	/** Shown at the end of the row, marked when the timetable is estimated. */
-	fun boardingTime(): String = (if (estimated) "≈ " else "") + StmPlanner.clock(board)
-	fun arrivalTime(): String = (if (estimated) "≈ " else "") + StmPlanner.clock(arrival)
+	fun boardingTime(): String = time(board)
+	fun arrivalTime(): String = time(arrival)
+	/** Any time that follows from this ride. */
+	fun time(seconds: Int): String = (if (estimated) "≈ " else "") + StmPlanner.clock(seconds)
 }
 
 class ScheduledResult(cfg: TransportRoutingConfiguration, val leave: Int, val finish: Int,

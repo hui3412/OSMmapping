@@ -61,6 +61,9 @@ class BacktrackService : Service(), LocationListener {
 	override fun onBind(intent: Intent?): IBinder? = null
 
 	override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+		// Android ended the app and brought the service back by itself. Without "Allow all the time" it would run but get
+		// no positions, so say that it is paused. Opening the app starts it properly.
+		val blind = intent == null && !BacktrackHelper.canStartInBackground(app)
 		if (intent?.action == ACTION_STOP) app.settings.BACKTRACK_ON.set(false)
 		val on = app.settings.BACKTRACK_ON.get()
 		try {
@@ -75,11 +78,17 @@ class BacktrackService : Service(), LocationListener {
 			// Not allowed from the background, e.g. after Android ended the app. It starts again when the app is opened.
 			log.error("Backtrack cannot run in the background now", e)
 			if (on) showPaused(app)
+			stopSelf(startId)
+			return START_NOT_STICKY
+		}
+		if (!on) {
 			stopSelf()
 			return START_NOT_STICKY
 		}
-		if (!on || !BacktrackHelper.canRecord(app)) {
-			stopSelf()
+		if (blind || !BacktrackHelper.canRecord(app)) {
+			showPaused(app)
+			// Not when the app was opened just now and has asked for a start
+			stopSelf(startId)
 			return START_NOT_STICKY
 		}
 		if (!running) {
@@ -99,7 +108,9 @@ class BacktrackService : Service(), LocationListener {
 		listening = true
 		val interval = app.settings.BACKTRACK_INTERVAL_SEC.get() * 1000L
 		val gps = if (still) maxOf(interval, if (motion != null) STILL_GPS else STILL_GPS_NO_SENSOR) else interval
-		for ((provider, time) in listOf(LocationManager.GPS_PROVIDER to gps, LocationManager.NETWORK_PROVIDER to interval,
+		// Each of these searches for Wi-Fi and wakes the phone, all night long. The motion sensor notices when it goes on.
+		val network = if (still && motion != null) maxOf(interval, STILL_NETWORK) else interval
+		for ((provider, time) in listOf(LocationManager.GPS_PROVIDER to gps, LocationManager.NETWORK_PROVIDER to network,
 			LocationManager.PASSIVE_PROVIDER to interval)) {
 			try {
 				// Asking again replaces the earlier interval
@@ -182,9 +193,10 @@ class BacktrackService : Service(), LocationListener {
 		private const val ACTION_STOP = "stop_backtrack"
 		private const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
-		/** How often to use the GPS while the phone stays in one place. Network positions keep coming. */
+		/** How often to use the GPS while the phone stays in one place. */
 		private const val STILL_GPS = 300_000L
 		private const val STILL_GPS_NO_SENSOR = 120_000L
+		private const val STILL_NETWORK = 120_000L
 		private const val SILENCE = 600_000L
 		private const val MOTION_PAUSE = 180_000L
 

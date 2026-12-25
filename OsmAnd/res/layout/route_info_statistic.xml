@@ -22,32 +22,61 @@
 			android:paddingTop="@dimen/content_padding_small"
 			android:paddingBottom="@dimen/content_padding_small_half">
 
-			<net.osmand.plus.widgets.TextViewEx
-				android:id="@+id/firstRow"
+			<LinearLayout
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:textAlignment="viewStart"
-				android:textColor="?android:textColorPrimary"
-				android:textSize="@dimen/route_screen_duration_text_size"
-				android:textStyle="bold"
-				tools:text="39 min" />
+				android:baselineAligned="true"
+				android:orientation="horizontal">
+
+				<net.osmand.plus.widgets.TextViewEx
+					android:id="@+id/firstRow"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_weight="1"
+					android:textAlignment="viewStart"
+					android:textColor="?android:textColorPrimary"
+					android:textSize="@dimen/route_screen_duration_text_size"
+					android:textStyle="bold"
+					tools:text="39 min" />
+
+				<TextView
+					android:id="@+id/arrival"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginStart="@dimen/content_padding_small"
+					android:maxLines="1"
+					android:textColor="?android:textColorPrimary"
+					android:textSize="@dimen/lm_text_second_value"
+					android:textStyle="bold"
+					tools:text="Arrive at 17:47" />
+
+			</LinearLayout>
 
 			<TextView
-				android:id="@+id/distance_and_arrival"
+				android:id="@+id/stops_included"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:layout_marginBottom="@dimen/text_margin_small"
 				android:textAlignment="viewStart"
 				android:textColor="?android:textColorSecondary"
-				android:textSize="@dimen/default_list_text_size"
-				tools:text="34,2 km • Arrive at 17:47" />
+				android:textSize="@dimen/default_desc_text_size"
+				android:visibility="gone"
+				tools:text="30 min at stops included" />
 
-			<LinearLayout
+			<!-- Wraps when it is too long -->
+			<net.osmand.plus.widgets.FlowLayout
 				android:id="@+id/secondRow"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:layout_marginTop="@dimen/text_margin_small"
-				android:orientation="horizontal">
+				app:horizontalItemsSpacing="@dimen/content_padding_small">
+
+				<net.osmand.plus.widgets.TextViewEx
+					android:id="@+id/distance"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:textColor="?android:textColorPrimary"
+					android:textSize="@dimen/default_list_text_size"
+					app:typefaceWeight="medium"
+					tools:text="34,2 km" />
 
 				<LinearLayout
 					android:id="@+id/uphill_container"
@@ -111,14 +140,6 @@
 					android:orientation="horizontal"
 					android:visibility="gone">
 
-					<View
-						android:layout_width="1dp"
-						android:layout_height="match_parent"
-						android:layout_gravity="center_vertical"
-						android:layout_marginVertical="@dimen/content_padding_small_half"
-						android:layout_marginEnd="@dimen/content_padding"
-						android:background="?attr/divider_color_basic" />
-
 					<net.osmand.plus.widgets.TextViewEx
 						android:id="@+id/emission"
 						style="@style/DescStyle"
@@ -130,14 +151,14 @@
 
 				</LinearLayout>
 
-			</LinearLayout>
+			</net.osmand.plus.widgets.FlowLayout>
 
 		</LinearLayout>
 
 		<com.github.mikephil.charting.charts.ElevationChart
 			android:id="@+id/chart"
 			android:layout_width="match_parent"
-			android:layout_height="72dp"
+			android:layout_height="56dp"
 			android:layout_gravity="center_vertical"
 			android:paddingHorizontal="@dimen/content_padding" />
 
@@ -152,33 +173,34 @@
 			android:id="@+id/button_container"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
-			android:paddingHorizontal="@dimen/content_padding"
-			android:paddingTop="@dimen/content_padding_small"
-			android:paddingBottom="@dimen/content_padding">
+			android:paddingHorizontal="4dp"
+			android:paddingBottom="4dp">
 
-			<LinearLayout
-				android:layout_width="match_parent"
+			<androidx.appcompat.widget.AppCompatImageView
+				android:id="@+id/copy_trip_button"
+				android:layout_width="@dimen/lm_row"
+				android:layout_height="@dimen/lm_row"
+				android:layout_gravity="start|center_vertical"
+				android:background="?attr/selectableItemBackgroundBorderless"
+				android:contentDescription="@string/trip_info_copy"
+				android:scaleType="center"
+				app:srcCompat="@drawable/ic_action_copy" />
+
+			<net.osmand.plus.widgets.TextViewEx
+				android:id="@+id/details_button"
+				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
-				android:orientation="horizontal">
-
-				<net.osmand.plus.widgets.dialogbutton.DialogButton
-					android:id="@+id/details_button"
-					android:layout_width="0dp"
-					android:layout_height="wrap_content"
-					android:layout_weight="1"
-					app:dialogButtonType="stroked"
-					app:dialogButtonTitle="@string/shared_string_details"/>
-
-				<net.osmand.plus.widgets.dialogbutton.DialogButton
-					android:id="@+id/copy_trip_button"
-					android:layout_width="0dp"
-					android:layout_height="wrap_content"
-					android:layout_marginStart="@dimen/content_padding_small"
-					android:layout_weight="1"
-					app:dialogButtonType="stroked"
-					app:dialogButtonTitle="@string/trip_info_copy"/>
-
-			</LinearLayout>
+				android:layout_gravity="end|center_vertical"
+				android:background="?attr/selectableItemBackground"
+				android:gravity="center"
+				android:letterSpacing="@dimen/text_button_letter_spacing"
+				android:minHeight="@dimen/lm_row"
+				android:paddingHorizontal="@dimen/content_padding_small"
+				android:text="@string/shared_string_details"
+				android:textColor="?attr/active_color_basic"
+				android:textSize="@dimen/text_button_text_size"
+				app:typefaceWeight="medium"
+				tools:ignore="UnusedAttribute" />
 
 		</FrameLayout>
 

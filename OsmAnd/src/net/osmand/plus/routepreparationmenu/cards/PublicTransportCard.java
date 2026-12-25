@@ -59,7 +59,6 @@ public class PublicTransportCard extends MapBaseCard {
 	private int routeId;
 	private List<Integer> departures;
 	private List<TransportRouteResult> options;
-	private android.widget.HorizontalScrollView times;
 
 	public static List<List<Integer>> groupedDepartures(List<TransportRouteResult> routes) {
 		List<List<Integer>> groups = new java.util.ArrayList<>();
@@ -108,18 +107,19 @@ public class PublicTransportCard extends MapBaseCard {
 	}
 
 	private void updateDepartureTimes() {
+		LinearLayout row = view.findViewById(R.id.departure_times_row);
 		if (departures == null) return;
-		LinearLayout info = view.findViewById(R.id.route_info);
-		if (times == null || times.getParent() != info) {
-			times = new android.widget.HorizontalScrollView(info.getContext());
-			LinearLayout row = new LinearLayout(info.getContext());
-			times.addView(row);
-			info.addView(times);
+		if (row.getChildCount() != departures.size()) {
+			row.removeAllViews();
 			for (int id : departures) {
 				ScheduledResult trip = (ScheduledResult) options.get(id);
-				android.widget.Button button = new android.widget.Button(info.getContext(), null, android.R.attr.borderlessButtonStyle);
+				TextView button = new TextView(row.getContext());
 				button.setText(StmPlanner.clock(trip.getLeave()));
 				button.setContentDescription(trip.summary());
+				button.setTextSize(15);
+				button.setGravity(android.view.Gravity.CENTER);
+				button.setMinHeight(AndroidUtils.dpToPx(app, 48));
+				button.setMinWidth(AndroidUtils.dpToPx(app, 48));
 				button.setOnClickListener(v -> {
 					routeId = id;
 					routeResult = trip;
@@ -128,15 +128,22 @@ public class PublicTransportCard extends MapBaseCard {
 				row.addView(button);
 			}
 		}
-		LinearLayout row = (LinearLayout) times.getChildAt(0);
+		int padding = AndroidUtils.dpToPx(app, 10);
 		for (int i = 0; i < departures.size(); ++i) {
 			TextView button = (TextView) row.getChildAt(i);
 			boolean active = departures.get(i) == routeId;
 			button.setSelected(active);
-			button.setTextColor(active ? getActiveColor() : ((TextView) view.findViewById(R.id.from_line)).getCurrentTextColor());
-			button.setTypeface(null, active ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+			button.setTextColor(active ? getActiveColor() : ColorUtilities.getSecondaryTextColor(app, nightMode));
+			button.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
+			if (active) {
+				RouteScreenStyle.applyChip(button, nightMode);
+			} else {
+				button.setBackground(null);
+			}
+			button.setPadding(padding, 0, padding, 0);
 		}
 	}
+
 	private String showButtonCustomTitle;
 	private boolean routeInfoVisible = true;
 	private boolean routeButtonsVisible = true;
@@ -199,6 +206,7 @@ public class PublicTransportCard extends MapBaseCard {
 		boolean badgesRowClickable = !routeInfoVisible && !routeButtonsVisible;
 		createRouteBadges(segments, badgesRowClickable);
 
+		view.findViewById(R.id.route_header).setVisibility(routeInfoVisible ? View.VISIBLE : View.GONE);
 		view.findViewById(R.id.route_info).setVisibility(routeInfoVisible ? View.VISIBLE : View.GONE);
 		view.findViewById(R.id.route_buttons).setVisibility(routeButtonsVisible ? View.VISIBLE : View.GONE);
 		if (badgesRowClickable) {
@@ -218,30 +226,32 @@ public class PublicTransportCard extends MapBaseCard {
 
 		TextView durationLine = view.findViewById(R.id.route_duration);
 		TextView fromLine = view.findViewById(R.id.from_line);
-		TextView wayLine = view.findViewById(R.id.way_line);
-		TextView intervalLine = view.findViewById(R.id.interval_line);
+		TextView timesText = view.findViewById(R.id.trip_times);
 
 		durationLine.setText(OsmAndFormatter.getFormattedDuration(getTravelTime(segments), app));
-		fromLine.setText(getFirstLineDescrSpan());
-		wayLine.setText(getSecondLineDescrSpan(segments));
+		CharSequence way = getSecondLineDescrSpan(segments);
 		if (routeResult instanceof ScheduledResult) {
 			ScheduledResult result = (ScheduledResult) routeResult;
 			String duration = StmPlanner.duration(result.getFinish() - result.getLeave());
 			durationLine.setText(duration);
-			// The duration has its own line above
-			fromLine.setText(result.summary().replace("  ·  " + duration, ""));
+			timesText.setText(StmPlanner.clock(result.getLeave()) + " → " + StmPlanner.clock(result.getFinish()));
 			ScheduledLeg first = (ScheduledLeg) segments.get(0);
 			ScheduledLeg last = (ScheduledLeg) segments.get(segments.size() - 1);
-			intervalLine.setText(net.osmand.plus.stm.StmStyle.warn(app, result.note(), segments));
 			if (first.getEntryMode() != net.osmand.plus.stm.AccessMode.WALK || last.getExitMode() != net.osmand.plus.stm.AccessMode.WALK) {
-				wayLine.setText((first.getStayOn() != null ? "" : first.getEntryMode().getLabel() + " "
-						+ StmPlanner.duration((int) first.walkTime) + "  •  ") + last.getExitMode().getLabel() + " " + StmPlanner.duration(last.getFinalWalk()));
+				way = (first.getStayOn() != null ? "" : first.getEntryMode().getLabel() + " "
+						+ StmPlanner.duration((int) first.walkTime) + " · ") + last.getExitMode().getLabel() + " " + StmPlanner.duration(last.getFinalWalk());
 			}
-			intervalLine.setVisibility(result.note().isEmpty() ? View.GONE : View.VISIBLE);
-		} else if (hasInterval(segments)) {
-			intervalLine.setText(getIntervalDescr(segments));
-			intervalLine.setVisibility(View.VISIBLE);
+			String leaveIn = result.getHome() >= 60 ? "Leave in " + StmPlanner.duration(result.getHome()) : "";
+			CharSequence note = net.osmand.plus.stm.StmStyle.warn(app, result.note(), segments);
+			boolean warned = segments.stream().anyMatch(leg -> ((ScheduledLeg) leg).getWarning() != null);
+			fromLine.setText(joined(leaveIn, way, warned ? "" : note));
+			TextView noteLine = view.findViewById(R.id.note_line);
+			noteLine.setText(note);
+			noteLine.setVisibility(warned ? View.VISIBLE : View.GONE);
+		} else {
+			fromLine.setText(joined(getFirstLineDescrSpan(), way, hasInterval(segments) ? getIntervalDescr(segments) : ""));
 		}
+		timesText.setVisibility(routeResult instanceof ScheduledResult ? View.VISIBLE : View.GONE);
 
 		updateDepartureTimes();
 		updateButtons();
@@ -252,6 +262,17 @@ public class PublicTransportCard extends MapBaseCard {
 		if (transparentBackground) {
 			view.findViewById(R.id.routes_info_container).setBackground(null);
 		}
+	}
+
+	/** One line of facts. Keeps the colours and bold names in them. */
+	private CharSequence joined(CharSequence... parts) {
+		android.text.SpannableStringBuilder line = new android.text.SpannableStringBuilder();
+		for (CharSequence part : parts) {
+			if (part.length() == 0) continue;
+			if (line.length() > 0) line.append(" · ");
+			line.append(part);
+		}
+		return line;
 	}
 
 	private boolean hasInterval(List<TransportRouteResultSegment> segments) {
@@ -265,38 +286,54 @@ public class PublicTransportCard extends MapBaseCard {
 
 	public void updateButtons() {
 		int color = getActiveColor();
+		// The page of one route has large buttons, the list of results a row of small ones beside the departure times
+		boolean page = transportCardListener != null;
+		LinearLayout buttons = view.findViewById(R.id.route_buttons);
 		FrameLayout detailsButton = view.findViewById(R.id.details_button);
+		FrameLayout showButton = view.findViewById(R.id.show_button);
+		ImageView copyButton = view.findViewById(R.id.copy_trip_button);
+		if (page && buttons.indexOfChild(detailsButton) != 0) {
+			view.findViewById(R.id.departure_times).setVisibility(View.GONE);
+			buttons.removeView(detailsButton);
+			buttons.addView(detailsButton, 0);
+			buttons.removeView(copyButton);
+			buttons.addView(copyButton);
+			int gap = AndroidUtils.dpToPx(app, 12);
+			detailsButton.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+			LinearLayout.LayoutParams wide = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+			wide.setMarginStart(gap);
+			wide.setMarginEnd(gap);
+			showButton.setLayoutParams(wide);
+			((ViewGroup.MarginLayoutParams) buttons.getLayoutParams()).bottomMargin = gap;
+		}
 
-		RouteScreenStyle.applyButton(detailsButton, false, nightMode);
+		styleButton(detailsButton, page);
 		detailsButton.setOnClickListener(v -> {
 			app.getTransportRoutingHelper().setCurrentRoute(routeId);
 			getMapActivity().refreshMap();
 			notifyButtonPressed(DETAILS_BUTTON_INDEX);
 		});
 
-		ImageView copyButton = view.findViewById(R.id.copy_trip_button);
 		copyButton.setImageDrawable(getActiveIcon(R.drawable.ic_action_copy));
-		RouteScreenStyle.applyButton(copyButton, false, nightMode);
+		styleButton(copyButton, page);
 		copyButton.setOnClickListener(v -> TripInfo.copy(getMapActivity(), routeResult));
 
-		FrameLayout showButton = view.findViewById(R.id.show_button);
 		TextView showButtonDescr = view.findViewById(R.id.show_button_descr);
-		if (isCurrentRoute()) {
+		ImageView showIcon = view.findViewById(R.id.show_button_icon);
+		boolean current = isCurrentRoute();
+		String title = !Algorithms.isEmpty(showButtonCustomTitle) ? showButtonCustomTitle
+				: app.getString(current ? R.string.shared_string_control_start : R.string.shared_string_show_on_map);
+		showButtonDescr.setText(title);
+		showButton.setContentDescription(title);
+		showButtonDescr.setVisibility(page ? View.VISIBLE : View.GONE);
+		showIcon.setVisibility(page ? View.GONE : View.VISIBLE);
+		if (current) {
+			// Also tells which trip is on the map
 			color = ContextCompat.getColor(app, R.color.card_and_list_background_light);
 			RouteScreenStyle.applyButton(showButton, true, nightMode);
-			if (!Algorithms.isEmpty(showButtonCustomTitle)) {
-				showButtonDescr.setText(showButtonCustomTitle);
-			} else {
-				showButtonDescr.setText(R.string.shared_string_control_start);
-			}
 			showButton.setOnClickListener(v -> notifyButtonPressed(SHOW_BUTTON_INDEX));
 		} else {
-			RouteScreenStyle.applyButton(showButton, false, nightMode);
-			if (!Algorithms.isEmpty(showButtonCustomTitle)) {
-				showButtonDescr.setText(showButtonCustomTitle);
-			} else {
-				showButtonDescr.setText(R.string.shared_string_show_on_map);
-			}
+			styleButton(showButton, page);
 			showButton.setOnClickListener(v -> {
 				app.getTransportRoutingHelper().setCurrentRoute(routeId);
 				getMapActivity().refreshMap();
@@ -304,9 +341,17 @@ public class PublicTransportCard extends MapBaseCard {
 			});
 		}
 		showButtonDescr.setTextColor(color);
-		// Only on the page of one route, not in the list of results
-		if (transportCardListener != null) {
-			net.osmand.plus.stm.GetOffReminder.updateButton(view.findViewById(R.id.route_buttons), getMapActivity(), routeResult, nightMode);
+		showIcon.setImageDrawable(app.getUIUtilities().getPaintedIcon(R.drawable.ic_map, color));
+		if (page) {
+			net.osmand.plus.stm.GetOffReminder.updateButton(buttons, getMapActivity(), routeResult, nightMode);
+		}
+	}
+
+	private void styleButton(@NonNull View button, boolean filled) {
+		if (filled) {
+			RouteScreenStyle.applyButton(button, false, nightMode);
+		} else {
+			button.setBackgroundResource(AndroidUtils.resolveAttribute(view.getContext(), android.R.attr.selectableItemBackground));
 		}
 	}
 
@@ -327,7 +372,7 @@ public class PublicTransportCard extends MapBaseCard {
 		String firstLine = Algorithms.capitalizeFirstLetter(app.getString(R.string.shared_string_from)) + " " + name;
 
 		if (segments.size() > 1) {
-			firstLine += "  •  " + app.getString(R.string.transfers_size, (segments.size() - 1));
+			firstLine += " · " + app.getString(R.string.transfers_size, (segments.size() - 1));
 		}
 
 		SpannableString firstLineDesc = new SpannableString(firstLine);
@@ -359,7 +404,7 @@ public class PublicTransportCard extends MapBaseCard {
 		String travelDistStr = OsmAndFormatter.getFormattedDistance(travelDist, app);
 
 		// The length of the whole trip says little when the timetable gives its duration
-		String secondLine = (routeResult instanceof ScheduledResult ? "" : travelDistStr + "  •  ") + app.getString(R.string.shared_string_walk) + " " + walkTimeStr + ", " + walkDistanceStr;
+		String secondLine = (routeResult instanceof ScheduledResult ? "" : travelDistStr + " · ") + app.getString(R.string.shared_string_walk) + " " + walkTimeStr + ", " + walkDistanceStr;
 
 		SpannableString secondLineDesc = new SpannableString(secondLine);
 

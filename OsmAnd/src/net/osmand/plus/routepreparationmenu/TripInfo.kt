@@ -97,7 +97,8 @@ object TripInfo {
 		return join(
 			going(app, moving),
 			app.getString(if (moving) R.string.trip_left else R.string.trip_leaving,
-				StmPlanner.clock(route.leave) + day, StmPlanner.clock(route.finish)),
+				(route.segments.first() as ScheduledLeg).time(route.leave) + day,
+				(route.segments.last() as ScheduledLeg).time(route.finish)),
 			// How much of the distance is done is not known on transit
 			if (moving) app.getString(R.string.trip_time_to_go, StmPlanner.duration(toGo.toInt()))
 			else app.getString(R.string.trip_length, StmPlanner.duration(route.finish - route.leave), distance),

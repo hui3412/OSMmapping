@@ -7,43 +7,59 @@
 	android:background="?attr/card_and_list_background_basic"
 	android:orientation="vertical">
 
-	<TextView
-		android:id="@+id/time"
-		android:layout_width="match_parent"
-		android:layout_height="wrap_content"
-		android:layout_marginHorizontal="@dimen/content_padding"
-		android:layout_marginTop="@dimen/content_padding_half"
-		android:textAlignment="viewStart"
-		android:textColor="?android:textColorPrimary"
-		android:textSize="@dimen/route_screen_duration_text_size"
-		android:textStyle="bold"
-		tools:text="20 min" />
-
 	<LinearLayout
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:layout_marginHorizontal="@dimen/content_padding"
-		android:layout_marginBottom="@dimen/content_padding_half"
+		android:layout_marginTop="@dimen/content_padding_half"
+		android:baselineAligned="true"
 		android:orientation="horizontal">
 
 		<TextView
-			android:id="@+id/distance"
-			android:layout_width="wrap_content"
+			android:id="@+id/time"
+			android:layout_width="0dp"
 			android:layout_height="wrap_content"
-			android:layout_marginEnd="@dimen/content_padding"
-			android:textColor="?android:textColorSecondary"
-			android:textSize="@dimen/default_list_text_size"
-			tools:text="26 km" />
+			android:layout_weight="1"
+			android:textAlignment="viewStart"
+			android:textColor="?android:textColorPrimary"
+			android:textSize="@dimen/route_screen_duration_text_size"
+			android:textStyle="bold"
+			tools:text="20 min" />
 
 		<TextView
-			android:id="@+id/time_desc"
+			android:id="@+id/arrival"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
-			android:textColor="?android:textColorSecondary"
-			android:textSize="@dimen/default_list_text_size"
+			android:layout_marginStart="@dimen/content_padding_small"
+			android:maxLines="1"
+			android:textColor="?android:textColorPrimary"
+			android:textSize="@dimen/lm_text_second_value"
+			android:textStyle="bold"
 			tools:text="Arrive at 17:47" />
 
 	</LinearLayout>
+
+	<net.osmand.plus.widgets.TextViewEx
+		android:id="@+id/distance"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_marginHorizontal="@dimen/content_padding"
+		android:textAlignment="viewStart"
+		android:textColor="?android:textColorPrimary"
+		android:textSize="@dimen/default_list_text_size"
+		app:typefaceWeight="medium"
+		tools:text="26 km" />
+
+	<TextView
+		android:id="@+id/stops_included"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_marginHorizontal="@dimen/content_padding"
+		android:textAlignment="viewStart"
+		android:textColor="?android:textColorSecondary"
+		android:textSize="@dimen/default_desc_text_size"
+		android:visibility="gone"
+		tools:text="with 30 min at stops" />
 
 	<LinearLayout
 		android:layout_width="match_parent"
@@ -83,7 +99,7 @@
 				android:id="@+id/details_button_descr"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:minHeight="@dimen/route_screen_touch_size"
+				android:minHeight="@dimen/lm_row"
 				android:layout_gravity="center"
 				android:ellipsize="end"
 				android:gravity="center"
@@ -111,7 +127,7 @@
 				android:id="@+id/start_button_descr"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:minHeight="@dimen/route_screen_touch_size"
+				android:minHeight="@dimen/lm_row"
 				android:layout_gravity="center"
 				android:ellipsize="end"
 				android:gravity="center"
@@ -396,7 +412,7 @@
 				android:id="@+id/analyse_button_descr"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:minHeight="@dimen/route_screen_touch_size"
+				android:minHeight="@dimen/lm_row"
 				android:layout_gravity="center"
 				android:ellipsize="end"
 				android:gravity="center"

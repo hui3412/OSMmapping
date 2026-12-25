@@ -23,17 +23,6 @@
 			android:layout_height="@dimen/standard_icon_size"
 			tools:src="@drawable/ic_action_car_dark" />
 
-		<net.osmand.plus.widgets.TextViewEx
-			android:id="@+id/app_mode_title"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:ellipsize="end"
-			android:maxWidth="112dp"
-			android:maxLines="1"
-			android:textSize="@dimen/default_sub_text_size"
-			app:typefaceWeight="medium"
-			tools:text="Driving" />
-
 		<!-- Always there, so that nothing moves when the time is known -->
 		<net.osmand.plus.widgets.TextViewEx
 			android:id="@+id/app_mode_time"
@@ -41,9 +30,22 @@
 			android:layout_height="wrap_content"
 			android:gravity="center"
 			android:importantForAccessibility="no"
+			android:includeFontPadding="false"
 			android:maxLines="1"
-			android:textSize="@dimen/default_sub_text_size"
+			android:textSize="@dimen/lm_text_secondary"
+			app:typefaceWeight="medium"
 			tools:text="12 min" />
+
+		<net.osmand.plus.widgets.TextViewEx
+			android:id="@+id/app_mode_title"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:ellipsize="end"
+			android:maxWidth="112dp"
+			android:includeFontPadding="false"
+			android:maxLines="1"
+			android:textSize="@dimen/lm_text_secondary"
+			tools:text="Driving" />
 
 	</LinearLayout>
 

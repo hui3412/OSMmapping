@@ -30,7 +30,7 @@
 			android:paddingTop="3dp"
 			android:paddingBottom="3dp"
 			android:text="@string/routing_attr_avoid_motorway_name"
-			android:textSize="@dimen/default_sub_text_size"
+			android:textSize="@dimen/lm_text_secondary"
 			app:typefaceWeight="medium"
 			tools:ignore="UnusedAttribute"
 			tools:textColor="?attr/wikivoyage_active_color" />

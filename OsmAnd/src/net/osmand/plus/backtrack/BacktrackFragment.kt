@@ -60,6 +60,8 @@ class BacktrackFragment : BaseSettingsFragment() {
 		super.onResume()
 		helper.lookForCar { if (isAdded) setupCar() }
 		setupRestart()
+		// May have been turned off in the notification
+		findPreference<TwoStatePreference>(settings.BACKTRACK_ON.id)?.isChecked = settings.BACKTRACK_ON.get()
 		helper.names.lookUp { }
 	}
 
@@ -72,11 +74,13 @@ class BacktrackFragment : BaseSettingsFragment() {
 	private fun alwaysLabel(): CharSequence =
 		if (Build.VERSION.SDK_INT >= 30) requireContext().packageManager.backgroundPermissionOptionLabel else ""
 
-	/** Offered while a phone restart would stop the recording. */
+	/** Offered while nothing can be recorded, or while a phone restart would stop the recording. */
 	private fun setupRestart() {
+		val refused = !BacktrackHelper.canRecord(app)
 		row("backtrack_restart").apply {
-			isVisible = settings.BACKTRACK_ON.get() && !BacktrackHelper.canStartInBackground(app)
-			summary = getString(R.string.backtrack_restart_descr, alwaysLabel())
+			isVisible = settings.BACKTRACK_ON.get() && (refused || !BacktrackHelper.canStartInBackground(app))
+			setTitle(if (refused) R.string.backtrack_allow else R.string.backtrack_restart)
+			summary = if (refused) getString(R.string.backtrack_allow_descr) else getString(R.string.backtrack_restart_descr, alwaysLabel())
 			icon = tile(R.drawable.ic_action_refresh_dark, R.color.settings_tile_teal)
 		}
 	}
@@ -135,7 +139,7 @@ class BacktrackFragment : BaseSettingsFragment() {
 			settings.BACKTRACK_ON.id -> {
 				val on = newValue == true
 				if (on && !BacktrackHelper.canRecord(app)) {
-					askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+					askLocation.launch(LOCATION)
 					return false
 				}
 				BacktrackActions.setDots(activity, on)
@@ -164,7 +168,9 @@ class BacktrackFragment : BaseSettingsFragment() {
 			"backtrack_car_walk" -> helper.car?.let { BacktrackActions.walkToCar(activity, it) }
 			"backtrack_car_save" -> BacktrackActions.parkHere(activity) { if (isAdded) setupCar() }
 			"backtrack_car_clear" -> helper.unpark { if (isAdded) setupCar() }
-			"backtrack_restart" -> if (Build.VERSION.SDK_INT >= 30) {
+			"backtrack_restart" -> if (!BacktrackHelper.canRecord(app)) {
+				askLocation.launch(LOCATION)
+			} else if (Build.VERSION.SDK_INT >= 30) {
 				askAlways.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
 			}
 			"backtrack_timeline" -> showInstance(activity, SettingsScreenType.BACKTRACK_TIMELINE)
@@ -208,5 +214,9 @@ class BacktrackFragment : BaseSettingsFragment() {
 			.setMessage(getString(R.string.backtrack_keep_days_confirm, choice.format(value)))
 			.setNegativeButton(R.string.shared_string_cancel, null)
 			.setPositiveButton(R.string.shared_string_delete) { _, _ -> apply() }.show()
+	}
+
+	private companion object {
+		val LOCATION = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
 	}
 }

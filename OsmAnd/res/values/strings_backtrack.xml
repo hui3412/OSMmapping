@@ -43,6 +43,8 @@
 	<string name="backtrack_restart">Continue after a phone restart</string>
 	<string name="backtrack_restart_descr">Tap and choose “%1$s”. Otherwise a notification reminds you.</string>
 	<string name="backtrack_restart_how">In Android settings, set the location permission to “%1$s”.</string>
+	<string name="backtrack_allow">Allow location</string>
+	<string name="backtrack_allow_descr">Nothing is recorded now. Tap to allow your precise location.</string>
 	<string name="backtrack_need_location">Backtrack needs your precise location. You can allow it in Android settings.</string>
 	<string name="backtrack_car">Parked car</string>
 	<string name="backtrack_away">%1$s away</string>

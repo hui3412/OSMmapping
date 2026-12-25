@@ -1,13 +1,9 @@
 package net.osmand.plus.stm
 
 import android.content.Context
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -50,21 +46,13 @@ object AvoidChoices {
 	}
 
 	/** "Avoiding 24, métro 1 · No REM", or null when everything is used. */
+	@JvmStatic
 	fun label(context: Context, settings: OsmandSettings): String? {
 		val avoided = read(settings)
 		if (avoided.isEmpty) return null
 		val lines = avoided.sortedLines().joinToString { AvoidedRides.name(it) }
 		return (listOfNotNull(lines.ifEmpty { null }?.let { context.getString(R.string.avoid_lines, it) }) +
 			types.filter { it.key in avoided.types }.map { context.getString(it.without) }).joinToString(" · ")
-	}
-
-	/** Goes below the chosen time, on a line of its own. Empty when everything is used. */
-	@JvmStatic
-	fun line(context: Context, app: OsmandApplication, night: Boolean): CharSequence {
-		val label = label(context, app.settings) ?: return ""
-		return SpannableString("\n" + label).apply {
-			setSpan(ForegroundColorSpan(ColorUtilities.getActiveColor(context, night)), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-		}
 	}
 
 	internal fun clear(app: OsmandApplication) = save(app, AvoidedRides())
@@ -159,12 +147,10 @@ object AvoidChoices {
 	/** Three dots at the end of the row that was added last to [rows], for the line of [segment]. */
 	@JvmStatic
 	fun addButton(rows: ViewGroup, activity: MapActivity?, segment: TransportRouteResultSegment, night: Boolean) {
-		val row = rows.getChildAt(rows.childCount - 1) as? FrameLayout ?: return
+		// The line with the badge, not what opens below it
+		val row = ((rows.getChildAt(rows.childCount - 1) as? ViewGroup)?.getChildAt(0) as? ViewGroup)?.getChildAt(0) as? LinearLayout ?: return
 		if (activity == null || !canAvoid(segment)) return
 		val context = row.context
-		val size = AndroidUtils.dpToPx(context, 48f)
-		// The name of the line ends before it
-		row.getChildAt(0)?.setPaddingRelative(0, 0, AndroidUtils.dpToPx(context, 36f), 0)
 		row.addView(ImageView(context).apply {
 			setImageDrawable(activity.app.uiUtilities.getPaintedIcon(R.drawable.ic_overflow_menu_white,
 				ColorUtilities.getDefaultIconColor(context, night)))
@@ -172,8 +158,9 @@ object AvoidChoices {
 			contentDescription = context.getString(R.string.avoid_options)
 			setBackgroundResource(AndroidUtils.resolveAttribute(context, android.R.attr.selectableItemBackgroundBorderless))
 			setOnClickListener { showMenu(it, activity, segment, night) }
-		}, FrameLayout.LayoutParams(size, size, Gravity.END or Gravity.CENTER_VERTICAL))
+		}, LinearLayout.LayoutParams(AndroidUtils.dpToPx(context, 44f), AndroidUtils.dpToPx(context, 48f)).apply { gravity = Gravity.CENTER_VERTICAL })
 	}
+
 
 	/** The user cannot avoid what they sit in. */
 	private fun canAvoid(segment: TransportRouteResultSegment) = segment is ScheduledLeg && !OnBoard.isAboard(segment)

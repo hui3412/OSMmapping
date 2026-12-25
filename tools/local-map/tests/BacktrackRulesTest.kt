@@ -147,6 +147,61 @@ private fun parking() {
 	check("moving the car around the block", again.size == 1 && off(again[0], end) < 30, again)
 }
 
+/** The positions as the app passes them on. */
+private fun trusted(trip: Trip) = JumpFilter().let { filter -> trip.fixes.flatMap { filter.next(it) } }
+
+private fun jumps() {
+	val drive = Trip().drive(12).stay(600)
+	check("a drive passes", trusted(drive).size == drive.fixes.size)
+	for (speeds in listOf(true, false)) for (step in listOf(10_000L, 30_000L, 60_000L, 120_000L)) {
+		val trip = Trip(step, speeds).stay(600).drive(12).stay(60).go(600, 1.3).stay(600)
+		val passed = trusted(trip)
+		check("nothing lost, every ${step / 1000} s, speed $speeds", trip.fixes.size - passed.size <= 1, trip.fixes.size - passed.size)
+		check("in order", passed.zipWithNext().all { (a, b) -> a.time < b.time })
+	}
+	// At home beside the car, with a position from a wrong Wi-Fi address now and then
+	for (step in listOf(30_000L, 120_000L)) {
+		val home = Trip(step, false, 20f).stay(900)
+		repeat(6) { home.time += step; home.fix(dx = 2500.0); home.stay(240) }
+		home.stay(900)
+		val car = ParkedCar(T0, lat(0.0), lon(30.0), false)
+		fun find(fixes: List<Fix>) = ParkingDetector().let { it.car = car; fixes.mapNotNull { fix -> it.next(fix, Travel.UNKNOWN) } }
+		check("jumps are left out, every ${step / 1000} s", trusted(home).none { Geo.distance(it.lat, it.lon, lat(0.0), lon(0.0)) > 500 })
+		check("jumps do not move the car", find(trusted(home)).isEmpty(), "before: ${find(home.fixes).size}")
+	}
+	val tunnel = Trip().drive(3).skip(60, 700.0).fix(dx = 3000.0).drive(3)
+	check("jump in a tunnel", trusted(tunnel).size == tunnel.fixes.size - 1, "${tunnel.fixes.size} ${trusted(tunnel).size}")
+	val coarse = Trip().stay(300).fix(accuracy = 900f, dx = 5000.0).stay(300)
+	check("imprecise ones pass", trusted(coarse).size == coarse.fixes.size)
+	val clock = Trip().stay(300).also { it.time -= 3_600_000 }.stay(300)
+	check("clock set back", trusted(clock).size == clock.fixes.size)
+}
+
+private fun transit() {
+	fun find(trip: Trip, travel: (Fix) -> Travel = { Travel.UNKNOWN }, prepare: (ParkingDetector) -> Unit = {}): List<ParkedCar> {
+		var detector = ParkingDetector().also(prepare)
+		return trip.fixes.mapNotNull { fix ->
+			detector = ParkingDetector().also { it.load(detector.save()); it.car = detector.car }
+			detector.next(fix, travel(fix))
+		}
+	}
+	// The user says where the car is, walks to a stop and takes a bus on a fast road
+	val bus = Trip().stay(300).go(900, 1.3).stay(240).drive(15).stay(1200)
+	val spot = ParkedCar(T0, lat(0.0), lon(0.0), true)
+	check("bus while the car is parked", find(bus) { it.set(spot) }.isEmpty())
+	check("without a car it counts", find(bus).size == 1)
+	check("driving mode still counts", find(bus, { Travel.CAR }) { it.set(spot) }.size == 1)
+	check("a day later it counts", find(bus) { it.set(spot.copy(time = T0 - 86_400_000)) }.size == 1)
+	check("after a time without recording it counts", find(bus) { it.set(spot); it.next(Fix(T0 - 60 * MIN, LAT, LON, 8f), Travel.UNKNOWN)
+		it.interrupted(T0) }.size == 1)
+	check("the car itself still counts", find(Trip().stay(300).drive(10).stay(900)) { it.set(spot) }.size == 1)
+	// Parked near a metro station, waited there, came out far away and walked on
+	val metro = Trip().stay(900).go(60, 1.3).stay(400).skip(1200, 9000.0).go(1200, 1.3)
+	check("metro from the car", find(metro) { it.car = spot }.isEmpty())
+	val old = ParkingDetector().also { it.load(";;;0;0;false;false") }
+	check("state of an older version", old.next(Fix(T0, LAT, LON, 8f), Travel.UNKNOWN) == null)
+}
+
 private fun stays(trip: Trip, needed: Long = NEEDED, restart: Boolean = false, change: (StayDetector, Fix) -> Unit = { _, _ -> }):
 	List<Stay> {
 	var detector = StayDetector()
@@ -268,6 +323,8 @@ private fun export() {
 
 fun main() {
 	parking()
+	jumps()
+	transit()
 	visits()
 	timeline()
 	export()

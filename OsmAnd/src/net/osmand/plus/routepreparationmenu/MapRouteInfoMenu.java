@@ -124,6 +124,7 @@ import java.util.*;
 
 public class MapRouteInfoMenu implements IRouteInformationListener, CardListener, FavoritesListener {
 
+	private static final String AVOID_CHIP = "avoid_chip";
 	private static final int BUTTON_ANIMATION_DELAY = 2000;
 	public static final int DEFAULT_MENU_STATE = 0;
 	private static final int MAX_PEDESTRIAN_ROUTE_DURATION = 30 * 60;
@@ -492,19 +493,15 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 	}
 
 	/**
-	 * Height of the travel mode tabs: an icon above a name and a travel time that follow the font size.
+	 * Height of the travel mode tabs: an icon above a travel time and a name that follow the font size.
 	 */
 	public static int getModesRowHeight(@NonNull Context context) {
-		return AndroidUtils.dpToPx(context, 44) + Math.round(AndroidUtils.spToPx(context, 12) * 2.8f);
+		return AndroidUtils.dpToPx(context, 34) + Math.round(AndroidUtils.spToPx(context, 13) * 2.5f);
 	}
 
 	public void build(LinearLayout rootView) {
 		rootView.removeAllViews();
-		MapActivity activity = getMapActivity();
-		ApplicationMode profile = activity == null ? null : activity.getApp().getRoutingHelper().getAppMode();
-		if (profile == ApplicationMode.TIMETABLE || profile == ApplicationMode.MIXED) {
-			addCard(rootView, createScheduleRow(activity, rootView.getContext(), profile));
-		}
+		updateScheduleChip();
 		for (BaseCard card : menuCards) {
 			addCard(rootView, card.build(rootView.getContext()));
 		}
@@ -519,31 +516,62 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		rootView.addView(card, params);
 	}
 
-	@NonNull
-	private View createScheduleRow(@NonNull MapActivity activity, @NonNull Context context, @NonNull ApplicationMode profile) {
+	/** "Leave now" beside the other options of a timetable trip. It opens the departure time and the transit options. */
+	private void updateScheduleChip() {
+		MapActivity activity = getMapActivity();
+		View mainView = getMainView();
+		if (activity == null || mainView == null) {
+			return;
+		}
+		LinearLayout container = mainView.findViewById(R.id.route_options_container);
+		View old = container.findViewById(R.id.schedule_button);
+		if (old != null) {
+			container.removeView(old);
+		}
+		old = container.findViewWithTag(AVOID_CHIP);
+		if (old != null) {
+			container.removeView(old);
+		}
 		OsmandApplication app = activity.getApp();
+		ApplicationMode profile = app.getRoutingHelper().getAppMode();
 		boolean mixed = profile == ApplicationMode.MIXED;
+		if (!mixed && profile != ApplicationMode.TIMETABLE) {
+			return;
+		}
 		boolean loading = app.getTransportRoutingHelper().isRefreshingSchedule();
+		String label = net.osmand.plus.stm.StmPlanner.searchLabel();
+		View chip = activity.getLayoutInflater().inflate(R.layout.route_schedule_chip, container, false);
+		RouteScreenStyle.applyChip(chip, nightMode);
+		int padding = AndroidUtils.dpToPx(activity, 8);
+		chip.setPadding(padding, 0, padding, 0);
+		chip.setContentDescription(label + (loading ? ", Updating transit routes" : ""));
+		chip.setOnClickListener(v -> net.osmand.plus.stm.StmPlanner.show(activity, mixed));
 
-		View card = activity.getLayoutInflater().inflate(R.layout.route_schedule_card, null);
-		View row = card.findViewById(R.id.schedule_button);
-		row.setBackgroundResource(AndroidUtils.resolveAttribute(context, android.R.attr.selectableItemBackground));
-		row.setOnClickListener(v -> net.osmand.plus.stm.StmPlanner.show(activity, mixed));
+		ImageView icon = chip.findViewById(R.id.schedule_icon);
+		icon.setImageDrawable(app.getUIUtilities().getPaintedIcon(R.drawable.ic_action_time, ColorUtilities.getActiveColor(activity, nightMode)));
+		TextView description = chip.findViewById(R.id.schedule_description);
+		description.setText(loading ? label + " · Updating…" : label);
+		description.setTextColor(ColorUtilities.getPrimaryTextColor(activity, nightMode));
+		AndroidUiHelper.updateVisibility(icon, !loading);
+		AndroidUiHelper.updateVisibility(chip.findViewById(R.id.schedule_progress), loading);
+		container.addView(chip);
 
-		ImageView icon = card.findViewById(R.id.schedule_icon);
-		icon.setImageDrawable(app.getUIUtilities().getPaintedIcon(profile.getIconRes(), profile.getProfileColor(nightMode)));
-		TextView title = card.findViewById(R.id.schedule_title);
-		title.setText(mixed ? "Mixed transport" : "Public transport");
-		title.setTextColor(ColorUtilities.getPrimaryTextColor(context, nightMode));
-		TextView description = card.findViewById(R.id.schedule_description);
-		description.setText(android.text.TextUtils.concat(net.osmand.plus.stm.StmPlanner.searchLabel(),
-				net.osmand.plus.stm.AvoidChoices.line(context, app, nightMode), loading ? "\nUpdating…" : ""));
-		description.setTextColor(ColorUtilities.getSecondaryTextColor(context, nightMode));
-
-		View spinner = card.findViewById(R.id.schedule_progress);
-		spinner.setContentDescription("Updating transit routes");
-		AndroidUiHelper.updateVisibility(spinner, loading);
-		return card;
+		// A forgotten choice must never hide trips unnoticed
+		String avoiding = net.osmand.plus.stm.AvoidChoices.label(activity, app.getSettings());
+		if (avoiding != null) {
+			View avoid = activity.getLayoutInflater().inflate(R.layout.route_schedule_chip, container, false);
+			avoid.setTag(AVOID_CHIP);
+			avoid.setId(View.NO_ID);
+			RouteScreenStyle.applyChip(avoid, nightMode);
+			avoid.setPadding(padding, 0, padding, 0);
+			avoid.setContentDescription(avoiding);
+			avoid.setOnClickListener(v -> net.osmand.plus.stm.StmPlanner.show(activity, mixed));
+			AndroidUiHelper.updateVisibility(avoid.findViewById(R.id.schedule_icon), false);
+			TextView text = avoid.findViewById(R.id.schedule_description);
+			text.setText(avoiding);
+			text.setTextColor(ColorUtilities.getActiveColor(activity, nightMode));
+			container.addView(avoid);
+		}
 	}
 
 	public void updateInfo(@NonNull View main) {
@@ -1209,9 +1237,11 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		LinearLayout optionsContainer = mainView.findViewById(R.id.route_options_container);
 		optionsContainer.removeAllViews();
 		if (mode == null) {
+			updateScheduleChip();
 			return;
 		}
 		createRoutingParametersButtons(mapActivity, mode, optionsContainer);
+		updateScheduleChip();
 		int endPadding = mapActivity.getResources().getDimensionPixelSize(R.dimen.action_bar_image_side_margin);
 		if (mode.parameters.size() > 2) {
 			optionsTitle.setVisibility(View.GONE);
@@ -1855,13 +1885,28 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		setupToText(mainView);
 
 		FrameLayout toButton = mainView.findViewById(R.id.to_button);
-		// "Add stop" is a row of its own, except when a track is followed
-		if (app.getRoutingHelper().isPublicTransportMode() || app.getRoutingHelper().getCurrentGPXRoute() == null) {
+		if (canAddFirstStop(app)) {
+			// With stops, "Add stop" is a row below them
+			toButton.setVisibility(View.VISIBLE);
+			setupButtonBackground(toButton);
+			mainView.findViewById(R.id.to_button_image_view).setVisibility(View.GONE);
+			toButton.setContentDescription(app.getString(R.string.stops_add));
+			TextView text = mainView.findViewById(R.id.to_button_description);
+			text.setText(R.string.stops_add_short);
+			text.setVisibility(View.VISIBLE);
+			text.setPaddingRelative(0, 0, AndroidUtils.dpToPx(app, 12), 0);
+			toButton.setOnClickListener(v -> AddPointBottomSheetDialog.showInstance(mapActivity, PointType.INTERMEDIATE));
+		} else if (app.getRoutingHelper().isPublicTransportMode() || app.getRoutingHelper().getCurrentGPXRoute() == null) {
 			toButton.setVisibility(View.GONE);
 		} else {
 			toButton.setVisibility(View.VISIBLE);
 
 			setupButtonBackground(toButton);
+			toButton.setContentDescription(app.getString(R.string.shared_string_add));
+			TextView addText = mainView.findViewById(R.id.to_button_description);
+			addText.setText(R.string.shared_string_add);
+			addText.setPaddingRelative(0, 0, 0, 0);
+			mainView.findViewById(R.id.to_button_image_view).setVisibility(View.VISIBLE);
 
 			ImageView toButtonImageView = mainView.findViewById(R.id.to_button_image_view);
 			setupButtonIcon(toButtonImageView, R.drawable.ic_action_plus);
@@ -1893,6 +1938,16 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 			}
 		}
 		updateToIcon(mainView);
+	}
+
+	private boolean canAddFirstStop(@NonNull OsmandApplication app) {
+		RoutingHelper helper = app.getRoutingHelper();
+		ApplicationMode mode = helper.getAppMode();
+		// The offline map transit of OsmAnd knows no stops
+		boolean known = !helper.isPublicTransportMode() || mode == ApplicationMode.TIMETABLE || mode == ApplicationMode.MIXED;
+		TargetPointsHelper points = app.getTargetPointsHelper();
+		return known && helper.getCurrentGPXRoute() == null && points.getPointToNavigate() != null
+				&& points.getIntermediatePointsNavigation().isEmpty();
 	}
 
 	private void updateToIcon(View parentView) {
