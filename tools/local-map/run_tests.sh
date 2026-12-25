@@ -47,7 +47,7 @@ run() {
 		java -Xmx1g -ea -cp "$OUT/c:$CP" "${t}TestKt" "${args[@]}" >"$OUT/log/$t" 2>&1
 	fi
 	code=$?
-	if [ $code = 0 ]; then echo "OK   $t ($((SECONDS - start)) s)"; else echo "FAIL $t"; tail -15 "$OUT/log/$t"; return 1; fi
+	if [ $code = 0 ]; then echo "OK   $t ($((SECONDS - start)) s)"; else echo "FAIL $t"; grep "^FAIL" "$OUT/log/$t"; tail -15 "$OUT/log/$t"; return 1; fi
 }
 
 if [ $# = 0 ]; then set -- $(ls tools/local-map/tests | sed 's/Test\..*//'); fi
