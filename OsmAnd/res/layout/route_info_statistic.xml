@@ -173,6 +173,25 @@
 
 		</LinearLayout>
 
+		<!-- Tiles by OtherRoutesRow -->
+		<HorizontalScrollView
+			android:id="@+id/other_routes"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:clipToPadding="false"
+			android:paddingHorizontal="@dimen/content_padding"
+			android:paddingVertical="4dp"
+			android:scrollbars="none"
+			android:visibility="gone">
+
+			<LinearLayout
+				android:id="@+id/other_routes_tiles"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:orientation="horizontal" />
+
+		</HorizontalScrollView>
+
 		<com.github.mikephil.charting.charts.ElevationChart
 			android:id="@+id/chart"
 			android:layout_width="match_parent"

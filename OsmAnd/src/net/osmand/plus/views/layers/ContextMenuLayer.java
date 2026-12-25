@@ -937,6 +937,10 @@ public class ContextMenuLayer extends OsmandMapLayer implements ChangeMarkerPosi
 			return true;
 		}
 
+		if (!menu.isActive() && getApplication().getOsmandMap().getMapLayers().getOtherRoutesLayer().choose(point, tileBox)) {
+			return true;
+		}
+
 		if (!disableSingleTap()) {
 			boolean res = showContextMenu(point, tileBox, false);
 			if (res) {

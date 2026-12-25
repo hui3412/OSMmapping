@@ -29,6 +29,7 @@ import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.routepreparationmenu.BikeShareRow;
 import net.osmand.plus.routepreparationmenu.DestinationHours;
 import net.osmand.plus.routepreparationmenu.EmissionHelper;
+import net.osmand.plus.routepreparationmenu.OtherRoutesRow;
 import net.osmand.plus.routepreparationmenu.EmissionHelper.MotorType;
 import net.osmand.plus.routepreparationmenu.TripInfo;
 import net.osmand.plus.routing.RoutingHelper;
@@ -64,6 +65,7 @@ public class SimpleRouteCard extends MapBaseCard {
 		setupInfoRows();
 		setupDetailsButton();
 		setupAttachToRoadsCard();
+		OtherRoutesRow.setup(view.findViewById(R.id.other_routes), app, nightMode);
 		view.findViewById(R.id.route_info_controls).setOnClickListener(v -> notifyCardPressed());
 	}
 

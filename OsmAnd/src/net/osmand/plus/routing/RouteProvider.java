@@ -13,6 +13,7 @@ import net.osmand.ResultMatcher;
 import net.osmand.plus.settings.enums.RouteCalculationMethod;
 import net.osmand.plus.shared.SharedUtil;
 import net.osmand.binary.BinaryMapIndexReader;
+import net.osmand.binary.RouteDataObject;
 import net.osmand.data.LatLon;
 import net.osmand.gpx.GPXFile;
 import net.osmand.plus.OsmandApplication;
@@ -450,8 +451,66 @@ public class RouteProvider {
 			configuration.routeCalculationTime = System.currentTimeMillis();
 		}
 		configuration.showMinorTurns = settings.SHOW_MINOR_TURNS.getModeValue(params.mode);
+		if (params.closedRoads != null) {
+			Set<Long> closed = new HashSet<>(builder.getImpassableRoadLocations());
+			closed.addAll(params.closedRoads);
+			configuration.router.setImpassableRoads(closed);
+		}
 
 		return configuration;
+	}
+
+	/** The number by which {@link RouteCalculationParams#closedRoads} knows a road. */
+	static long roadId(@NonNull RouteDataObject road) {
+		return road.getId() >> GeneralRouter.IMPASSABLE_ROAD_SHIFT;
+	}
+
+	/**
+	 * The best routes from one search, for modes with fast routing. The native engine cannot give more than one, so this
+	 * uses the Java engine. It answers with nothing when the maps have no data for fast routing: the slow search in Java
+	 * is never used.
+	 */
+	@NonNull
+	List<RouteCalculationResult> calculateSeveralRoutes(@NonNull RouteCalculationParams params, int others, int memoryMb)
+			throws IOException, InterruptedException {
+		OsmandApplication app = params.ctx;
+		OsmandSettings settings = app.getSettings();
+		RoutingConfiguration.Builder builder = app.getRoutingConfigForMode(params.mode);
+		GeneralRouter generalRouter = app.getRouter(builder, params.mode);
+		if (generalRouter == null) {
+			return Collections.emptyList();
+		}
+		RoutingConfiguration configuration = initOsmAndRoutingConfig(builder, params, settings, generalRouter);
+		configuration.memoryLimitation = Math.min(configuration.memoryLimitation, (long) memoryMb << 20);
+
+		RoutePlannerFrontEnd router = new RoutePlannerFrontEnd();
+		router.setDefaultHHRoutingConfig();
+		router.getHHRoutingConfig().calcAlternative(others);
+		router.setHHRouteCpp(false);
+		router.setUseOnlyHHRouting(true);
+		RoutingContext ctx = router.buildRoutingContext(configuration, null, app.getResourceManager().getRoutingMapFiles(),
+				RouteCalculationMode.NORMAL);
+		ctx.leftSideNavigation = params.leftSide;
+		ctx.calculationProgress = params.calculationProgress;
+		RouteResultPreparation.RouteCalcResult found = router.searchRoute(ctx,
+				new LatLon(params.start.getLatitude(), params.start.getLongitude()), params.end, null, null);
+		if (found == null || !found.isCorrect() || params.calculationProgress.isCancelled) {
+			return Collections.emptyList();
+		}
+		List<List<RouteSegmentResult>> all = new ArrayList<>(found.getAlternatives());
+		all.add(found.getList());
+		List<RouteCalculationResult> routes = new ArrayList<>();
+		for (List<RouteSegmentResult> one : all) {
+			if (one.isEmpty() || params.calculationProgress.isCancelled) {
+				continue;
+			}
+			ctx.routingTime = 0;
+			for (RouteSegmentResult segment : one) {
+				ctx.routingTime += segment.getSegmentTime();
+			}
+			routes.add(new RouteCalculationResult(one, params, ctx, null, true));
+		}
+		return routes;
 	}
 
 	private RouteCalculationResult calcOfflineRouteImpl(RouteCalculationParams params,

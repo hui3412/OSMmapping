@@ -191,6 +191,9 @@ public class HHRoutePlanner<T extends NetworkDBPoint> {
 			return new HHNetworkRouteRes("Files for hh routing were not initialized. Route couldn't be calculated.");
 		}
 
+		if (progress.isCancelled) {
+			return cancelledStatus(hctx, new TLongObjectHashMap<T>(), new TLongObjectHashMap<T>());
+		}
 		if (progress.hasMixedOrMissingMaps()) {
 			maxStartEndReiterations = config.MAX_START_END_REITERATIONS_WITH_MISSING_MAPS;
 			maxCountReiteration = config.MAX_COUNT_REITERATION_WITH_MISSING_MAPS;

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- More routes to choose from on the route screen -->
+	<string name="other_routes">Other routes</string>
+	<string name="other_routes_descr">One or two more to choose from</string>
+	<string name="other_routes_via">via %1$s</string>
+	<string name="other_routes_slower">+%1$d min</string>
+	<string name="other_routes_faster">−%1$d min</string>
+	<string name="other_routes_same">Same time</string>
+</resources>

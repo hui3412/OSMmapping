@@ -233,6 +233,22 @@ class RouteRecalculationHelper {
 	 */
 	boolean startSideCalculation(@NonNull RouteCalculationParams params, @NonNull RouteCalculationResultListener listener) {
 		RouteCalculationProgress progress = params.calculationProgress;
+		return startSideWork(progress, () -> {
+			RouteCalculationResult result;
+			try {
+				result = routingHelper.getProvider().calculateRouteImpl(params);
+			} catch (RuntimeException | OutOfMemoryError e) {
+				LOG.error("Side calculation failed", e);
+				result = new RouteCalculationResult(e.getMessage());
+			}
+			if (!progress.isCancelled || progress.memoryLimitExceeded) {
+				listener.onRouteCalculated(result);
+			}
+		});
+	}
+
+	/** The same for any work that ends soon after the progress was cancelled. It must not throw. */
+	boolean startSideWork(@NonNull RouteCalculationProgress progress, @NonNull Runnable work) {
 		synchronized (routingHelper) {
 			if (isRouteBeingCalculated()) {
 				return false;
@@ -240,22 +256,48 @@ class RouteRecalculationHelper {
 			stopSideCalculation();
 			sideProgress = progress;
 			executor.execute(() -> {
-				if (progress.isCancelled) {
-					return;
-				}
-				RouteCalculationResult result;
-				try {
-					result = routingHelper.getProvider().calculateRouteImpl(params);
-				} catch (RuntimeException | OutOfMemoryError e) {
-					LOG.error("Side calculation failed", e);
-					result = new RouteCalculationResult(e.getMessage());
-				}
-				if (!progress.isCancelled || progress.memoryLimitExceeded) {
-					listener.onRouteCalculated(result);
+				if (!progress.isCancelled) {
+					work.run();
 				}
 			});
 		}
 		return true;
+	}
+
+	/** What the route of the navigation was calculated with, or null when that is not known. */
+	@Nullable
+	RouteCalculationParams copyRouteParams(@NonNull RouteCalculationProgress progress) {
+		synchronized (routingHelper) {
+			RouteCalculationParams last = lastTask != null ? lastTask.params : null;
+			if (last == null || last.alternateResultListener != null || last.gpxRoute != null || last.mode != getAppMode()
+					|| last.end == null || !last.end.equals(routingHelper.getFinalLocation())) {
+				return null;
+			}
+			RouteCalculationParams params = new RouteCalculationParams();
+			params.ctx = app;
+			params.mode = last.mode;
+			params.start = last.start;
+			params.end = last.end;
+			params.intermediates = last.intermediates;
+			params.fast = last.fast;
+			params.leftSide = last.leftSide;
+			params.silent = true;
+			params.calculationProgress = progress;
+			return params;
+		}
+	}
+
+	/** After {@link RoutingHelper#chooseRoute}: the places along the route may take a moment to find. */
+	void updateWaypoints(@NonNull RouteCalculationResult route) {
+		executor.execute(() -> {
+			if (routingHelper.getRoute() == route) {
+				app.getWaypointHelper().setNewRoute(route);
+				RouteCalculationResult now = routingHelper.getRoute();
+				if (now != route) {
+					app.getWaypointHelper().setNewRoute(now); // it changed in the meantime
+				}
+			}
+		});
 	}
 
 	/** Takes no lock: it is also called with the lock of TransportRoutingHelper held. */

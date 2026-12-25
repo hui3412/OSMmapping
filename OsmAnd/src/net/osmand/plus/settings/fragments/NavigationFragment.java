@@ -31,6 +31,7 @@ import net.osmand.plus.profiles.data.RoutingProfilesHolder;
 import net.osmand.plus.profiles.data.RoutingProfilesResources;
 import net.osmand.plus.routepreparationmenu.RouteOptionsBottomSheet;
 import net.osmand.plus.routepreparationmenu.RouteOptionsBottomSheet.DialogMode;
+import net.osmand.plus.routing.OtherRoutes;
 import net.osmand.plus.routing.RouteService;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.router.GeneralRouter;
@@ -121,6 +122,10 @@ public class NavigationFragment extends BaseSettingsFragment implements OnSelect
 		routeParameters.setIcon(getContentIcon(R.drawable.ic_action_route_distance));
 		showRoutingAlarms.setVisible(getSelectedAppMode().supportsDrivingAlerts());
 		showRoutingAlarms.setIcon(getPersistentPrefIcon(R.drawable.ic_action_alert));
+
+		Preference otherRoutes = findPreference(settings.OTHER_ROUTES.getId());
+		otherRoutes.setVisible(OtherRoutes.isPossible(app, getSelectedAppMode()));
+		otherRoutes.setIcon(getContentIcon(R.drawable.ic_action_map_routes));
 
 		setupSpeakRoutingAlarmsPref();
 		setupVehicleParametersPref();

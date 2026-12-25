@@ -1003,6 +1003,32 @@ public class RoutingHelper {
 		return routeRecalculationHelper.startSideCalculation(params, listener);
 	}
 
+	/** See {@link RouteRecalculationHelper#startSideWork}. */
+	boolean startSideWork(@NonNull RouteCalculationProgress progress, @NonNull Runnable work) {
+		return routeRecalculationHelper.startSideWork(progress, work);
+	}
+
+	/** See {@link RouteRecalculationHelper#copyRouteParams}. */
+	@Nullable
+	RouteCalculationParams copyRouteParams(@NonNull RouteCalculationProgress progress) {
+		return routeRecalculationHelper.copyRouteParams(progress);
+	}
+
+	/** Follows another route to the same place, until the next recalculation. False when that is not possible now. */
+	boolean chooseRoute(@NonNull RouteCalculationResult chosen) {
+		synchronized (this) {
+			if (isFollowingMode || finalLocation == null || !chosen.isCalculated() || chosen.getAppMode() != mode
+					|| isRouteBeingCalculated()) {
+				return false;
+			}
+			route = chosen;
+			isDeviatedFromRoute = false;
+		}
+		routeRecalculationHelper.updateWaypoints(chosen);
+		newRouteCalculated(false, chosen);
+		return true;
+	}
+
 	public void stopSideCalculation() {
 		routeRecalculationHelper.stopSideCalculation();
 	}

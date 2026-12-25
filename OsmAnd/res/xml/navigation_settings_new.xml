@@ -69,6 +69,12 @@
 		tools:icon="@drawable/ic_action_route_distance" />
 
 	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="other_routes"
+		android:layout="@layout/preference_with_descr_dialog_and_switch"
+		android:summary="@string/other_routes_descr"
+		android:title="@string/other_routes" />
+
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
 		android:key="show_routing_alarms"
 		android:layout="@layout/preference_with_descr_dialog_and_switch"
 		android:summaryOff="@string/shared_string_off"

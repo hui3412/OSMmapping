@@ -603,6 +603,9 @@ public class RoutePlannerFrontEnd {
 			if (res != null && res.error == null) {
 				ctx.calculationProgress.hhIteration(HHIteration.DONE);
 				makeStartEndPointsPrecise(ctx, res, start, end, new ArrayList<LatLon>());
+				for (HHNetworkRouteRes alt : res.altRoutes) {
+					makeStartEndPointsPrecise(ctx, alt, start, end, new ArrayList<LatLon>());
+				}
 				return res;
 			}
 			ctx.calculationProgress.hhIteration(HHIteration.HH_NOT_STARTED);

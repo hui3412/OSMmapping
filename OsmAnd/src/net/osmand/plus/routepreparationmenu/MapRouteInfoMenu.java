@@ -87,6 +87,7 @@ import net.osmand.plus.routepreparationmenu.cards.*;
 import net.osmand.plus.routepreparationmenu.cards.BaseCard.CardListener;
 import net.osmand.plus.routing.GPXRouteParams.GPXRouteParamsBuilder;
 import net.osmand.plus.routing.IRouteInformationListener;
+import net.osmand.plus.routing.OtherRoutes;
 import net.osmand.plus.routing.RouteCalculationResult;
 import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.routing.RoutingHelperUtils;
@@ -2426,6 +2427,9 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 	public void newRouteIsCalculated(boolean newRoute, ValueHolder<Boolean> showToast) {
 		directionInfo = -1;
 		routeSelected = false;
+		if (app != null) {
+			OtherRoutes.of(app).update();
+		}
 		updateMenu();
 	}
 
@@ -2546,6 +2550,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 			settings.VOICE_MUTE.addListener(voiceMuteChangeListener);
 			app.getTargetPointsHelper().addListener(onStateChangedListener);
 			modeTimes.resume();
+			OtherRoutes.of(app).resume(this::updateMenu);
 		}
 	}
 
@@ -2556,6 +2561,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 			app.getFavoritesHelper().removeListener(this);
 			app.getTargetPointsHelper().removeListener(onStateChangedListener);
 			app.getSettings().VOICE_MUTE.removeListener(voiceMuteChangeListener);
+			OtherRoutes.of(app).pause();
 		}
 		stopRows.onPause();
 		modeTimes.pause();

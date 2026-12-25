@@ -3616,6 +3616,8 @@ public class OsmandSettings {
 	public final OsmandPreference<Boolean> USE_OSM_LIVE_FOR_PUBLIC_TRANSPORT = new BooleanPreference(this, "enable_osmc_public_transport", false).makeProfile();
 
 	public final OsmandPreference<Boolean> VOICE_MUTE = new BooleanPreference(this, "voice_mute", false).makeProfile().cache();
+	/** One or two more routes to choose from on the route screen. */
+	public final CommonPreference<Boolean> OTHER_ROUTES = new BooleanPreference(this, "other_routes", true).makeProfile().makeShared().cache();
 	public final CommonPreference<TrackApproximationType> DETAILED_TRACK_GUIDANCE = new EnumStringPreference<>(this, "detailed_track_guidance",
 			TrackApproximationType.MANUAL, TrackApproximationType.values()).makeProfile().makeShared();
 	public final OsmandPreference<Integer> GPX_APPROXIMATION_DISTANCE = new IntPreference(this, "gpx_approximation_distance", DEFAULT_POINT_APPROXIMATION).makeProfile().makeShared();
