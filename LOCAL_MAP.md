@@ -29,7 +29,7 @@ own history. `git show 290e94d` is every change made before the redesign (63 fil
 | E-bike profile and routing | `stm/TravelSettings.kt`, `settings/backend/ApplicationMode.java`, `routing/routing.xml` in the resources patch |
 | Driving tones, stop signs, speed alerts | `routing/DrivingTones.kt`, `routing/DrivingStopSigns.kt`, `activities/AdditionalFeatures.kt` |
 | Automatic driving mode from Browse map | `routing/AutoDrivingMode.kt`, `settings/fragments/AutoDrivingSettings.kt`; checks in `tools/local-map/tests/AutoDrivingTest.java` |
-| Backtrack: exact line you start by hand, and background dots | `backtrack/` (own service and database); the exact line uses OsmAnd trip recording |
+| Backtrack: exact line you start by hand, and background dots | `backtrack/` (own service and database); the exact line uses OsmAnd trip recording. After a phone restart or app update `BacktrackRestartReceiver` goes on, or shows a notification when Android does not allow it |
 | Loading the map while zooming | `OsmandMapTileView.applyDrawingSpeed()`, setting `SMOOTH_ZOOM` |
 | Reordering of route icons | `profiles/RouteIconOrder.kt` |
 | Clean map screen, menu and settings | See the next section |
