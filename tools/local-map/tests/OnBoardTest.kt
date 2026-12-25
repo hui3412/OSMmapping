@@ -214,6 +214,14 @@ private fun metros() {
 		}
 	}
 	println("Both directions at all $all métro stations away from the ends")
+	// At the end of a line there is only one way to go
+	for (head in listOf("Angrignon", "Honor")) {
+		val pattern = metro("1", head)
+		val now = 17 * 3600 + 300
+		val guesses = finder.guess(listOf(RideFix(router.stops[pattern.stop(pattern.path.lastIndex)].point, now - 900, 25f)), now)
+		println("End of the line at ${name(pattern, pattern.path.lastIndex)}: ${show(guesses)}")
+		check(guesses.any { it.ride.pattern.line == "1" } && guesses.none { it.ride.pattern.line == "1" && it.ride.head.startsWith(head) })
+	}
 	val berri = router.stops[green.stop(station(green, "Berri"))].point
 	println("Berri: ${show(finder.guess(listOf(RideFix(berri, 50000 - 200, 30f)), 50000))}")
 	// A position from Wi-Fi on the way says which direction

@@ -35,7 +35,7 @@ private fun show(place: StmBoard.Place?, now: Int) {
 	if (place == null) return println("   nothing")
 	println("   ${place.name}, ${place.distance} m")
 	for (line in place.lines) println("     ${line.ref} > ${line.head}: " +
-		line.departures.take(3).joinToString("  ") { StmBoard.label(it, now, "Now") } + "   (${line.departures.size})")
+		StmBoard.due(line.departures[0], now, "Now") + "  " + StmBoard.times(line.departures.take(3), now) + "   (${line.departures.size})")
 }
 
 private fun stop(lat: Double, lon: Double, vararg names: String, codes: Set<String> = emptySet(), refs: Set<String> = emptySet()) =
@@ -60,6 +60,10 @@ private fun StmBoard.Place?.has(ref: String, vararg heads: String) {
 }
 
 fun main(args: Array<String>) {
+	val some = listOf(StmBoard.Departure(36240, false), StmBoard.Departure(36900, true), StmBoard.Departure(40000, false))
+	check(StmBoard.due(some[0], 36000, "Now") == "4 min" && StmBoard.times(some, 36000) == "10:04 · ≈ 10:15 · 11:06")
+	check(StmBoard.due(some[0], 30000, "Now") == "10:04" && StmBoard.times(some, 30000) == "≈ 10:15 · 11:06")
+	check(StmBoard.due(some[1], 36890, "Now") == "≈ Now")
 	assets = args[0]
 	val board = load(day)
 	val now = 14 * 3600

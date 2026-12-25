@@ -1,5 +1,6 @@
 package net.osmand.plus.stm
 
+import java.io.Serializable
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -12,17 +13,20 @@ import kotlin.math.sqrt
  *
  * With a position it follows the vehicle along its line. Without one (métro, tunnels) it goes by the timetable, moved
  * by what is known about the trip so far. All times are in seconds since 1970.
+ *
+ * It can be written to a file, to go on when Android ended the app in between.
  */
 class GetOffRules(private val legs: List<Leg>, private val early: Early, private val startedAt: Long,
-	private val headsUp: Early? = null) {
+	private val headsUp: Early? = null) : Serializable {
 
 	enum class Unit { STOPS, MINUTES, METERS }
-	class Early(val unit: Unit, val amount: Int)
-	class Point(val lat: Double, val lon: Double)
-	class Stop(val name: String, val point: Point)
+	class Early(val unit: Unit, val amount: Int) : Serializable
+	class Point(val lat: Double, val lon: Double) : Serializable
+	class Stop(val name: String, val point: Point) : Serializable
 
 	/** [satellite] is false for positions from Wi-Fi or phone masts, which can be old or wrong underground. */
-	class Fix(val point: Point, val accuracy: Float, val speed: Float?, val time: Long, val satellite: Boolean = true)
+	class Fix(val point: Point, val accuracy: Float, val speed: Float?, val time: Long, val satellite: Boolean = true) :
+		Serializable
 
 	/**
 	 * [change] is true when another vehicle follows, false at the last stop. [stopsAhead] is set for the first, gentle
@@ -38,7 +42,7 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 	 */
 	class Leg @JvmOverloads constructor(val stops: List<Stop>, val times: LongArray?, val duration: Int, val underground: Boolean,
 		val walkBefore: Int = 0, val headway: Int = 0, path: List<Point> = emptyList(),
-		val aboard: Boolean = false) {
+		val aboard: Boolean = false) : Serializable {
 
 		internal val line: List<Point>
 		internal val along: DoubleArray
@@ -107,10 +111,13 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 	}
 
 	/** What is known about the user on one leg. */
-	private class Track(val leg: Leg, startedAt: Long) {
+	private class Track(val leg: Leg, startedAt: Long) : Serializable {
 		var riding = leg.aboard
 		var progress = 0.0
 		var movedAt = if (leg.aboard) leg.times?.get(0) ?: startedAt else 0L
+		/** When a position last fitted the line, also while the vehicle stands still. */
+		var placedAt = movedAt
+			private set
 		/** Until a position shows the vehicle on its way, it goes by the timetable. */
 		var seenRiding = false
 			private set
@@ -128,8 +135,9 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 				distance(before.point, fix.point) / seconds else 0.0
 			val limit = leg.tolerance + min(fix.accuracy, 100f)
 			if (riding) {
-				val place = leg.locate(fix.point, max(0.0, progress - 150), progress + 40.0 * max(0L, fix.time - movedAt) + 600, limit)
+				val place = leg.locate(fix.point, max(0.0, progress - 150), progress + 40.0 * max(0L, fix.time - placedAt) + 600, limit)
 				matched = place != null
+				if (place != null) placedAt = max(placedAt, fix.time)
 				if (place != null && place > progress + 10) {
 					progress = place
 					movedAt = fix.time
@@ -153,6 +161,7 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 					seenRiding = true
 					progress = place
 					movedAt = fix.time
+					placedAt = fix.time
 				}
 				if (seen < 0 || abs(moved) >= 30 || riding) {
 					seen = place
@@ -176,6 +185,9 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 	private var previousArrival: Double? = null
 	private var lastAlertAt: Long? = null
 	private var headsUpGiven = false
+	/** The first position from outside the station where an underground ride ends. */
+	private var outsideAt: Long? = null
+	private var clock = startedAt
 
 	var finished = false
 		private set
@@ -186,7 +198,12 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 	/** Stops still to go, counting the one to get off at. Null when not known to be on board. */
 	val stopsLeft: Int?
 		get() = if (finished || current > legs.lastIndex || !track.seenRiding) null
-		else track.leg.stopAt.count { it > track.progress + 20 }.coerceAtLeast(1)
+		else {
+			// Without positions the vehicle goes on by the timetable
+			val leg = track.leg
+			val ridden = if (isLost(clock)) clock - arrival() + leg.rideSeconds else null
+			leg.stopAt.count { if (ridden == null) it > track.progress + 20 else leg.rideTime(it) > ridden }.coerceAtLeast(1)
+		}
 
 	/** True when positions should come often because the stop is near. */
 	fun isClose(now: Long): Boolean {
@@ -205,10 +222,21 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 			if (distance(fix.point, legs.last().stops.last().point) < 60 && fix.time - (lastAlertAt ?: 0) > 30) finished = true
 			return onTime(fix.time)
 		}
+		if (isOutside(fix)) {
+			// Twice, because a single position can be wrong
+			if (outsideAt == null) outsideAt = fix.time else {
+				// Got off already, for example after an earlier train. Nothing to say any more.
+				lastAlertAt = fix.time
+				advance(fix.time.toDouble())
+				if (current > legs.lastIndex) finished = true
+			}
+			return onTime(fix.time)
+		}
+		if (fix.satellite) outsideAt = null
 		track.add(fix, before)
 		val next = following
-		// Already on the next vehicle, for example after getting on an earlier one
-		if (next != null && fix.time > arrival()) {
+		// Already on the next vehicle, for example after getting on an earlier one or walking instead of this ride
+		if (next != null && (fix.time > arrival() || !track.riding && fix.satellite && !next.leg.underground)) {
 			next.add(fix, before)
 			if (next.riding) {
 				advance(fix.time.toDouble())
@@ -221,6 +249,7 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 	/** Call every few seconds, also without a position. Returns an alert when it is time. */
 	fun onTime(now: Long): Alert? {
 		if (finished) return null
+		clock = max(clock, now)
 		if (now > deadline()) {
 			finished = true
 			return null
@@ -235,7 +264,8 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 			if (first == null || headsUpGiven || track.leg.stops.lastIndex <= first.amount ||
 				!isNear(now, first) && !isTimeUp(now, first)) return null
 			headsUpGiven = true
-			return Alert(stopName, changes, first.amount)
+			// Fewer when the positions were away for a while, or where stops are very far apart
+			return Alert(stopName, changes, min(first.amount, stopsLeft ?: first.amount))
 		}
 		val alert = Alert(stopName, changes)
 		lastAlertAt = now
@@ -246,11 +276,22 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 	private fun advance(arrived: Double) {
 		previousArrival = arrived
 		headsUpGiven = false
+		outsideAt = null
 		current++
 		if (current <= legs.lastIndex) {
 			track = Track(legs[current], startedAt)
 			following = legs.getOrNull(current + 1)?.let { Track(it, startedAt) }
 		}
+	}
+
+	/** Up on the street again near the end of an underground ride, after enough time for it. */
+	private fun isOutside(fix: Fix): Boolean {
+		val leg = track.leg
+		if (!leg.underground || !fix.satellite) return false
+		val away = distance(fix.point, leg.stops.last().point)
+		if (away > 500 || away > distance(fix.point, leg.stops[0].point) / 2) return false
+		val boarded = (if (track.riding) null else ready()) ?: (arrival() - leg.rideSeconds)
+		return fix.time >= boarded + leg.rideSeconds / 2
 	}
 
 	/** By position: the vehicle has come close enough to the stop. */
@@ -276,19 +317,26 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 	}
 
 	/** By the timetable, once positions have stopped or no longer move along the line underground. */
-	private fun isTimeUp(now: Long, early: Early): Boolean {
+	private fun isTimeUp(now: Long, early: Early) = isLost(now) && now >= arrival() - notice(track.leg, early)
+
+	private fun isLost(now: Long): Boolean {
 		val leg = track.leg
-		val lost = if (leg.underground) leg.aboard && !track.seenRiding || now - max(track.movedAt, startedAt) >= 45
+		return if (leg.underground) leg.aboard && !track.seenRiding || now - max(track.movedAt, startedAt) >= 45
 			else now - max(last?.time ?: 0, startedAt) >= 60
-		return lost && now >= arrival() - notice(leg, early)
 	}
+
+	/** When the user can be at the first stop, as far as that is known. */
+	private fun ready(): Double? = listOfNotNull(previousArrival?.let { it + track.leg.walkBefore * 0.8 }, track.ready).maxOrNull()
 
 	/** Best guess of when this leg ends. */
 	private fun arrival(): Double {
 		val leg = track.leg
-		if (track.riding) return track.movedAt + leg.rideSeconds - leg.rideTime(track.progress)
-		val before = previousArrival?.let { it + leg.walkBefore * 0.8 }
-		val ready = listOfNotNull(before, track.ready).maxOrNull()
+		if (track.riding) {
+			// A bus in traffic is still there. Under ground the positions of a station can stay behind.
+			val at = if (leg.underground) track.movedAt else track.placedAt
+			return at + leg.rideSeconds - leg.rideTime(track.progress)
+		}
+		val ready = ready()
 		val planned = leg.times?.get(0)?.toDouble() ?: return (ready ?: (startedAt + leg.walkBefore).toDouble()) + leg.rideSeconds
 		var shift = 0.0
 		if (ready != null) {

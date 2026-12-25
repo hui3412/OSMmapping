@@ -175,16 +175,19 @@ internal class StmBoard(val router: StmRouter, val day: LocalDate) {
 			}.take(count)
 		}
 
-		/** "4 min · 14:15", or only the time when it is more than an hour away. */
-		fun label(departure: Departure, now: Int, soon: String): String {
+		private fun isSoon(departure: Departure, now: Int) = departure.time - now < 3600
+
+		/** "4 min", or the time when it is more than an hour away. */
+		fun due(departure: Departure, now: Int, soon: String): String {
 			val mark = if (departure.estimated) "≈ " else ""
 			val minutes = (departure.time - now) / 60
-			return when {
-				minutes < 1 -> soon + " · " + mark + clock(departure.time)
-				minutes < 60 -> mark + minutes + " min · " + clock(departure.time)
-				else -> mark + clock(departure.time)
-			}
+			return mark + if (minutes < 1) soon else if (isSoon(departure, now)) "$minutes min" else clock(departure.time)
 		}
+
+		/** "14:15 · 14:27 · 14:39", what [due] does not say about the same departures. */
+		fun times(departures: List<Departure>, now: Int): String =
+			departures.drop(if (isSoon(departures[0], now)) 0 else 1)
+				.joinToString(" · ") { (if (it.estimated) "≈ " else "") + clock(it.time) }
 
 		fun clock(time: Int): String {
 			val t = Math.floorMod(time, 86400)

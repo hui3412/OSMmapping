@@ -82,33 +82,51 @@ object StmStyle {
 	}
 
 	/** A line with its direction, the next departure and the ones after it. [departures] is not empty. */
-	internal fun row(context: Context, night: Boolean, line: StmBoard.Line, departures: List<StmBoard.Departure>, now: Int): LinearLayout {
+	internal fun row(context: Context, night: Boolean, line: StmBoard.Line, departures: List<StmBoard.Departure>, now: Int) =
+		row(context, night, line, StmBoard.due(departures[0], now, context.getString(R.string.nearby_now)), StmBoard.times(departures, now))
+
+	/** The large text of a row: when the next one leaves. */
+	internal fun due(context: Context, night: Boolean, value: String) = TextView(context).apply {
+		text = value
+		textSize = 20f
+		maxLines = 1
+		includeFontPadding = false
+		fontFeatureSettings = "tnum"
+		typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+		setTextColor(ColorUtilities.getPrimaryTextColor(context, night))
+	}
+
+	/** [next] is large at the right, with the grey [times] below it, which can use the whole width. */
+	internal fun row(context: Context, night: Boolean, line: StmBoard.Line, next: String, times: String): LinearLayout {
 		fun dp(size: Int) = AndroidUtils.dpToPx(context, size.toFloat())
-		val primary = ColorUtilities.getPrimaryTextColor(context, night)
-		fun text(value: String, size: Float, color: Int) = TextView(context).apply {
-			text = value
-			textSize = size
-			setTextColor(color)
-		}
 		return LinearLayout(context).apply {
 			gravity = Gravity.CENTER_VERTICAL
 			minimumHeight = dp(48)
 			setPadding(dp(16), dp(4), dp(16), dp(4))
 			setBackgroundResource(AndroidUtils.resolveAttribute(context, android.R.attr.selectableItemBackground))
 			addView(badgeBox(context, night, line))
-			addView(text(line.head, 15f, primary).apply {
-				setPaddingRelative(dp(10), 0, dp(10), 0)
-				maxLines = 2
-				ellipsize = TextUtils.TruncateAt.END
-			}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 			addView(LinearLayout(context).apply {
 				orientation = LinearLayout.VERTICAL
-				gravity = Gravity.END
-				addView(text(StmBoard.label(departures[0], now, context.getString(R.string.nearby_now)), 15f, primary))
-				val later = departures.drop(1)
-				if (later.isNotEmpty()) addView(text(later.joinToString("  ") { StmBoard.clock(it.time) }, 13f,
-					ColorUtilities.getSecondaryTextColor(context, night)))
-			})
+				setPaddingRelative(dp(10), 0, 0, 0)
+				addView(LinearLayout(context).apply {
+					addView(TextView(context).apply {
+						text = line.head
+						textSize = 15f
+						maxLines = 2
+						ellipsize = TextUtils.TruncateAt.END
+						setTextColor(ColorUtilities.getPrimaryTextColor(context, night))
+						setPaddingRelative(0, 0, dp(10), 0)
+					}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+					addView(due(context, night, next))
+				})
+				if (times.isNotEmpty()) addView(TextView(context).apply {
+					text = times
+					textSize = 13f
+					gravity = Gravity.END
+					fontFeatureSettings = "tnum"
+					setTextColor(ColorUtilities.getSecondaryTextColor(context, night))
+				}, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+			}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 		}
 	}
 

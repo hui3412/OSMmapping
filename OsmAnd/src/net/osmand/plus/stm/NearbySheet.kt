@@ -85,14 +85,14 @@ class NearbySheet : BottomSheetDialogFragment() {
 			LinearLayout.LayoutParams(dp(36), dp(5)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(6) })
 		content.addView(text(getString(R.string.nearby_departures), 24f, primary()).apply {
 			typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-			setPadding(dp(20), dp(12), dp(20), 0)
+			setPadding(dp(16), dp(8), dp(16), 0)
 			ViewCompat.setAccessibilityHeading(this, true)
 		})
 	}
 
 	private fun message(id: Int) {
 		header()
-		content.addView(text(getString(id), 17f, secondary()).apply { setPadding(dp(20), dp(16), dp(20), 0) })
+		content.addView(text(getString(id), 17f, secondary()).apply { setPadding(dp(16), dp(16), dp(16), 0) })
 	}
 
 	private fun card(place: StmBoard.Place, now: Int) {
@@ -100,12 +100,12 @@ class NearbySheet : BottomSheetDialogFragment() {
 			orientation = LinearLayout.VERTICAL
 			background = rounded(ColorUtilities.getListBgColor(context, night), 12)
 			clipToOutline = true
-			setPadding(0, 0, 0, dp(6))
+			setPadding(0, 0, 0, dp(4))
 		}
 		card.addView(LinearLayout(requireContext()).apply {
 			gravity = Gravity.CENTER_VERTICAL
 			minimumHeight = dp(48)
-			setPadding(dp(16), dp(8), dp(14), dp(4))
+			setPadding(dp(16), dp(4), dp(14), 0)
 			setBackgroundResource(AndroidUtils.resolveAttribute(context, android.R.attr.selectableItemBackground))
 			addView(text(place.name, 17f, primary()).apply {
 				typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
