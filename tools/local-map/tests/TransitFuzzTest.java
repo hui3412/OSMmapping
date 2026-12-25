@@ -38,8 +38,8 @@ public class TransitFuzzTest {
 	}
 
 	/**
-	 * Known: a ride whose fastest way on turns back is dropped as a whole, also when it has another good way on. It must stay
-	 * rare. SHOW=1 in the environment prints them.
+	 * A short ride whose fastest way on turns back is still dropped as a whole, also when it has another good way on. It
+	 * must stay rare. SHOW=1 in the environment prints them.
 	 */
 	static void missed(boolean better, Object detail) {
 		count("compared with the best way");
