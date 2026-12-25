@@ -102,7 +102,7 @@ internal class WordSounds(lexicons: List<InputStream>) {
 			"ham" to "əm", "ley" to "li", "man" to "mən", "son" to "sən")
 		private val ABBREVIATIONS = mapOf("mt" to "mount", "mtn" to "mountain", "hwy" to "highway", "pkwy" to "parkway",
 			"rd" to "road", "ct" to "court", "pl" to "place", "bd" to "boulevard", "sq" to "square", "ltd" to "limited",
-			"carr" to "carrefour", "hop" to "hopital", "bldg" to "building", "pte" to "pointe", "mgr" to "monseigneur", "stn" to "station", "xxiii" to "twenty three", "xiii" to "thirteen",
+			"carr" to "carrefour", "hop" to "hopital", "bldg" to "building", "pte" to "pointe", "mgr" to "mtlmonseigneur", "stn" to "station", "xxiii" to "twenty three", "xiii" to "thirteen",
 			"xiv" to "fourteen", "xvi" to "sixteen", "vii" to "seven", "viii" to "eight")
 
 		private const val START = -0x7ee3623b

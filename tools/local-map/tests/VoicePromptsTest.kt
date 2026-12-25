@@ -260,5 +260,5 @@ private val NAMES = listOf(
 	"Avenue de l'Hôtel-de-Ville" to "avenue de lotˈɛl de ville",
 	"Place d'Armes" to "place dˈaʁm",
 	"Boul. Curé-Labelle" to "boulevard kyʁˈe labelle",
-	"Rue Mgr-Laval" to "road mɔ\u0303sɛɲˈœʁ laval",
+	"Rue Mgr-Laval" to "road monseigneur laval",
 )

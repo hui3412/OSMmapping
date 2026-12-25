@@ -114,7 +114,8 @@ public class VoiceRouter {
 		@Override
 		public void routeWasCancelled() {
 			plannedRoutes++;
-			if (player instanceof JsTtsCommandPlayer kokoro) {
+			// Also called for each change of a route: only when there is nowhere left to go
+			if (router.getFinalLocation() == null && player instanceof JsTtsCommandPlayer kokoro) {
 				kokoro.release();
 			}
 		}

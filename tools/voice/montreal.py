@@ -41,7 +41,7 @@ manual = {
     'mtlcharon':'ʃaʁˈɔ̃', 'mtlfortin':'fɔʁtˈɛ̃', 'mtlchevalier':'ʃəvaljˈe', 'mtlboyer':'bwajˈe',
     'mtllambert':'lɑ̃bˈɛʁ', 'mtlrichard':'ʁiʃˈaʁ', 'mtlgascon':'ɡaskˈɔ̃', 'mtlsoleil':'sɔlˈɛj', 'mtlvital':'vitˈal',
     'mtlcommune':'kɔmˈyn', 'mtlbellevue':'bɛlvˈy', 'mtlarts':'ˈaʁ', 'mtlsimon':'simˈɔ̃', 'mtlthomas':'tɔmˈa',
-    'mtlgabriel':'ɡabʁijˈɛl', 'mtlconstant':'kɔ̃stˈɑ̃',
+    'mtlgabriel':'ɡabʁijˈɛl', 'mtlconstant':'kɔ̃stˈɑ̃', 'mtlmonseigneur':'mɔ̃sɛɲˈœʁ',
     # English words the bundled lexicon lacks. The engine skips an unknown word without a sound.
     'minutes':'mˈɪnəts', 'recalculated':'ɹikˈælkjəlˌAɾᵻd', 'recovered':'ɹəkˈʌvəɹd', 'gps':'ʤˌipˌiˈɛs',
     'mtla':'ə', 'mtlthe':'ðə', 'airports':'ˈɛɹpˌɔɹts', 'animals':'ˈænəmᵊlz',
