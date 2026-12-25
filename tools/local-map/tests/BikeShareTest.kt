@@ -57,7 +57,7 @@ fun main(args: Array<String>) {
 	val config = RoutingConfiguration.getDefault().build("bicycle",
 		RoutingMemoryLimits(RoutingConfiguration.DEFAULT_MEMORY_LIMIT * 3, RoutingConfiguration.DEFAULT_NATIVE_MEMORY_LIMIT))
 	val context = planner.buildRoutingContext(config, null, arrayOf(reader), RoutePlannerFrontEnd.RouteCalculationMode.NORMAL)
-	val route = planner.searchRoute(context, LatLon(50.82680, 4.38265), LatLon(50.83849, 4.36870), null).detailed
+	val route = planner.searchRoute(context, LatLon(50.82680, 4.38265), LatLon(50.83849, 4.36870), null).list
 	val tags = route.flatMap { s -> s.`object`.types.map { s.`object`.region.quickGetEncodingRule(it) } }.map { it.tag + "=" + it.value }
 	val split = BikeShare.split(route)!!
 	val text = split.parts.joinToString { "${it.kind} ${it.meters.toInt()} m ${it.percent}%" }
