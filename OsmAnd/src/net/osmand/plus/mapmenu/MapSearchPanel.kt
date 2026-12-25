@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.util.AttributeSet
 import android.view.GestureDetector
 import android.view.Gravity
@@ -62,19 +63,20 @@ class MapSearchPanel @JvmOverloads constructor(context: Context, attrs: Attribut
 		card.isClickable = true
 		addView(card, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 
-		card.addView(handle, LinearLayout.LayoutParams(dp(36), dp(5)).apply {
+		// Lying down there is little height: the handle goes, a swipe up still opens the menu
+		val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+		if (!landscape) card.addView(handle, LinearLayout.LayoutParams(dp(36), dp(5)).apply {
 			gravity = Gravity.CENTER_HORIZONTAL
 			topMargin = dp(6)
 		})
 
 		val row = LinearLayout(context).apply {
 			gravity = Gravity.CENTER_VERTICAL
-			setPadding(dp(12), dp(8), dp(12), dp(12))
+			setPadding(dp(12), dp(if (landscape) 4 else 6), dp(10), dp(if (landscape) 4 else 10))
 		}
 		card.addView(row, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 
 		search.gravity = Gravity.CENTER_VERTICAL
-		search.setPadding(dp(12), 0, dp(12), 0)
 		search.isFocusable = true
 		search.contentDescription = context.getString(R.string.search_button)
 		searchIcon.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -84,10 +86,10 @@ class MapSearchPanel @JvmOverloads constructor(context: Context, attrs: Attribut
 		searchText.setPaddingRelative(dp(8), 0, 0, 0)
 		search.addView(searchText)
 		search.setOnClickListener { openSearch() }
-		row.addView(search, LinearLayout.LayoutParams(0, dp(44), 1f))
-		for (button in listOf(directions, menu)) {
-			row.addView(button, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(10) })
-		}
+		// 44 dp to see, 48 dp to touch, 8 dp between them
+		row.addView(search, LinearLayout.LayoutParams(0, dp(48), 1f))
+		row.addView(directions, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(6) })
+		row.addView(menu, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(4) })
 		card.addView(nearby, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 		directions.setOnClickListener { mapActivity?.let {
 			it.fragmentsHelper.dismissCardDialog()
@@ -132,12 +134,13 @@ class MapSearchPanel @JvmOverloads constructor(context: Context, attrs: Attribut
 		val active = ColorUtilities.getActiveColor(context, nightMode)
 		card.background = rounded(ColorUtilities.getListBgColor(context, nightMode), 20)
 		handle.background = rounded(color(if (nightMode) R.color.text_color_tertiary_dark else R.color.text_color_tertiary_light), 3)
-		search.background = rounded(field, 12)
+		search.background = InsetDrawable(rounded(field, 12), 0, dp(2), 0, dp(2))
+		search.setPadding(dp(12), 0, dp(12), 0)
 		searchText.setTextColor(hint)
 		searchIcon.setImageDrawable(app.uiUtilities.getPaintedIcon(R.drawable.ic_action_search_dark, hint))
-		directions.background = rounded(active, 22)
+		setCircle(directions, active)
 		directions.setImageDrawable(app.uiUtilities.getPaintedIcon(R.drawable.ic_action_gdirections_dark, Color.WHITE))
-		menu.background = rounded(field, 22)
+		setCircle(menu, field)
 		menu.setImageDrawable(app.uiUtilities.getPaintedIcon(R.drawable.ic_navigation_drawer, active))
 	}
 
@@ -158,8 +161,13 @@ class MapSearchPanel @JvmOverloads constructor(context: Context, attrs: Attribut
 	private fun circleButton(@StringRes description: Int) = ImageView(context).apply {
 		contentDescription = context.getString(description)
 		scaleType = ImageView.ScaleType.CENTER_INSIDE
-		setPadding(dp(10), dp(10), dp(10), dp(10))
 		isFocusable = true
+	}
+
+	/** A new background brings its own padding, so the padding comes after it. */
+	private fun setCircle(button: ImageView, color: Int) {
+		button.background = InsetDrawable(rounded(color, 22), dp(2))
+		button.setPadding(dp(12), dp(12), dp(12), dp(12))
 	}
 
 	private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {

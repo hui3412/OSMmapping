@@ -46,6 +46,19 @@ class ButtonPositionSizeTest {
 	}
 
 	@Test
+	fun testButtonsWithGapIncludedStandEdgeToEdge() {
+		val buttons = listOf(
+			ButtonPositionSize("panel", 51, true, false).setSize(51, 9).setMoveDescendantsVertical(),
+			ButtonPositionSize("zoom_out", 7, false, false).setMoveVertical(),
+			ButtonPositionSize("zoom_in", 7, false, false).setMoveVertical(),
+		)
+		buttons.drop(1).forEach { it.gapIncluded = true }
+		assertTrue(ButtonPositionSize.computeNonOverlap(1, buttons, 51, 100))
+		assertTrue(buttons[1].marginY == 10) // one cell above the panel, as before
+		assertTrue(buttons[2].marginY == 17) // and right on top of the other button
+	}
+
+	@Test
 	fun testLayout1() {
 		ButtonPositionSize.DEBUG_PRINT = true;
 //		ButtonPositionSize.ALTERNATIVE_ALGORITHM = true;

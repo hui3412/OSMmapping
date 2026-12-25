@@ -21,6 +21,9 @@ class ButtonPositionSize {
 	var yMove: Boolean = false
 	var moveDescendants: Int = MOVE_DESCENDANTS_ANY
 
+	/** The size already holds the gap around it, so two of these may stand edge to edge. */
+	var gapIncluded: Boolean = false
+
 	internal val bounds = KQuadRect()
 
 	constructor(id: String) : this(id, 7, true, true)
@@ -206,6 +209,9 @@ class ButtonPositionSize {
 	}
 
 	fun overlap(position: ButtonPositionSize): Boolean {
+		if (gapIncluded && position.gapIncluded) {
+			return KQuadRect.intersectionArea(this.bounds, position.bounds) > 0
+		}
 		return KQuadRect.intersects(this.bounds, position.bounds)
 	}
 

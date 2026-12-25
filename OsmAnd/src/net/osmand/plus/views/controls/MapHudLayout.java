@@ -396,6 +396,7 @@ public class MapHudLayout extends FrameLayout {
 			if (button.getVisibility() == VISIBLE) {
 				ButtonPositionSize position = updateButtonPosition(button, button.getDefaultPositionSize());
 				if (position != null && position.getHeight() > 0 && position.getWidth() > 0) {
+					position.setGapIncluded(true);
 					map.put(button, position);
 				}
 			}
