@@ -222,7 +222,7 @@ object PlaceButtons {
 	fun shortName(id: String) = when (id) {
 		"std_drinking_water" -> R.string.places_water
 		"std_toilets" -> R.string.places_toilets
-		"std_sustenance" -> R.string.places_food
+		"std_cafe_and_restaurant" -> R.string.places_food
 		"std_shop_food" -> R.string.places_groceries
 		"std_fuel" -> R.string.places_gas
 		"std_charging_station" -> R.string.places_charging

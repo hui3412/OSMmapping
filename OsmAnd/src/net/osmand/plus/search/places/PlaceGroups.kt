@@ -59,7 +59,7 @@ object PlaceGroups {
 
 	/** Buttons shown until the user chooses others, with the id of an existing OsmAnd filter or type. */
 	@JvmField
-	val DEFAULT_BUTTONS = listOf("drinking_water", "toilets", "sustenance", "shop_food", "fuel", "charging_station", "parking",
+	val DEFAULT_BUTTONS = listOf("drinking_water", "toilets", "cafe_and_restaurant", "shop_food", "fuel", "charging_station", "parking",
 		"bicycle_repair_station", "pharmacy", "atm").map { PREFIX + it }
 
 	private class Home(val group: PlaceGroup, val named: Boolean)
