@@ -64,6 +64,18 @@ public class PathGeometryZoom {
 		double distInPix = (tb.getDistance(0, 0, tb.getPixWidth(), 0) / tb.getPixWidth());
 		double cullDistance = (distInPix * (EPSILON_IN_DPI * Math.max(1, tb.getDensity())));
 		cullRamerDouglasPeucker(simplifyPoints, locationProvider, 0, size - 1, cullDistance);
+		// Where the walk to or from the road ends. Without it the first street would be drawn as a walk too
+		for (int i = 0; i < size; i++) {
+			if (locationProvider.isFirstLastLocation(i)) {
+				simplifyPoints.set(i, (byte) 1);
+				if (i > 0) {
+					simplifyPoints.set(i - 1, (byte) 1);
+				}
+				if (i < size - 1) {
+					simplifyPoints.set(i + 1, (byte) 1);
+				}
+			}
+		}
 	}
 
 	@NonNull

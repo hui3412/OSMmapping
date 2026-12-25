@@ -269,7 +269,8 @@ public abstract class GeometryWay<T extends CommonGeometryWayContext, D extends 
 						addLocation(tb, previous, dist, style, points);
 					} else if (lastProjection != null) {
 						addLocation(tb, lastProjection.getLatitude(), lastProjection.getLongitude(), i - 1, dist, true,
-								getStyle(i - 1, walkWayStyle), points); // first point
+								getStyle(i - 1, i > 0 && !locationProvider.isFirstLastLocation(i - 1)
+										? defaultWayStyle : walkWayStyle), points); // first point
 					}
 				}
 				addLocation(tb, i, dist, style, points);
