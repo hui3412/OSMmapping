@@ -117,7 +117,8 @@ class SettingsSearchDialog : DialogFragment() {
 			}, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 		}
 		ViewCompat.setOnApplyWindowInsetsListener(page) { view, insets ->
-			val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
+			val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+				or WindowInsetsCompat.Type.ime())
 			view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
 			insets
 		}

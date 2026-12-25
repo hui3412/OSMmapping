@@ -113,6 +113,12 @@
 		android:summary="@string/backtrack_on_descr"
 		android:title="@string/backtrack_on" />
 
+	<Preference
+		android:key="backtrack_restart"
+		android:layout="@layout/backtrack_plain_row"
+		android:persistent="false"
+		android:title="@string/backtrack_restart" />
+
 	<SwitchPreferenceCompat
 		android:key="backtrack_show"
 		android:layout="@layout/preference_switch_row"

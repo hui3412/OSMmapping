@@ -1,6 +1,9 @@
 package net.osmand.plus.backtrack
 
+import android.Manifest
+import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Build
 import android.os.Handler
@@ -8,6 +11,7 @@ import android.os.HandlerThread
 import android.os.Process
 import android.os.SystemClock
 import android.text.format.DateUtils
+import androidx.core.content.ContextCompat
 import net.osmand.PlatformUtil
 import net.osmand.data.QuadRect
 import net.osmand.plus.OsmandApplication
@@ -194,18 +198,43 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 	/** Call when the app comes to the front: Android only lets location recording start from there. */
 	fun startIfNeeded() {
 		lookForCar(null)
-		if (!settings.BACKTRACK_ON.get() || BacktrackService.running) return
-		if (!canRecord(app)) return
+		listenForRestart()
+		if (isMissing()) start()
+	}
+
+	private fun isMissing() = settings.BACKTRACK_ON.get() && !BacktrackService.running && canRecord(app)
+
+	private fun start(): Boolean {
 		try {
 			val intent = Intent(app, BacktrackService::class.java)
 			if (Build.VERSION.SDK_INT >= 26) app.startForegroundService(intent) else app.startService(intent)
+			return true
 		} catch (e: Exception) {
 			log.error("Backtrack could not start", e)
+			return false
+		}
+	}
+
+	/** The phone or the app was restarted, and the app is not open. */
+	fun startAfterRestart() {
+		if (isMissing() && !(canStartInBackground(app) && start())) BacktrackService.showPaused(app)
+	}
+
+	/** Otherwise the phone would start the whole app each time it is turned on, for nothing. */
+	private fun listenForRestart() = background {
+		val receiver = ComponentName(app, BacktrackRestartReceiver::class.java)
+		val state = if (settings.BACKTRACK_ON.get()) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+			else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+		val packages = app.packageManager
+		if (packages.getComponentEnabledSetting(receiver) != state) {
+			packages.setComponentEnabledSetting(receiver, state, PackageManager.DONT_KILL_APP)
 		}
 	}
 
 	fun stop() {
+		listenForRestart()
 		app.stopService(Intent(app, BacktrackService::class.java))
+		BacktrackService.hidePaused(app)
 	}
 
 	fun clear(done: () -> Unit) = background {
@@ -342,6 +371,10 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 
 		/** Approximate location is off by kilometres, so it is no use here. */
 		fun canRecord(app: OsmandApplication) = net.osmand.plus.OsmAndLocationProvider.hasFineLocationPermission(app)
+
+		/** Since Android 11 a recording started while the app is closed gets no positions without "Allow all the time". */
+		fun canStartInBackground(app: OsmandApplication) = Build.VERSION.SDK_INT < 30 || ContextCompat.checkSelfPermission(app,
+			Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
 
 		/** The recorded trip from its end to its start, as one line to follow back. Null when there is nothing to follow. */
 		@JvmStatic

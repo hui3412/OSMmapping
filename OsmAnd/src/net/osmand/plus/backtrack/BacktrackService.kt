@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.hardware.Sensor
@@ -73,7 +74,7 @@ class BacktrackService : Service(), LocationListener {
 		} catch (e: Exception) {
 			// Not allowed from the background, e.g. after Android ended the app. It starts again when the app is opened.
 			log.error("Backtrack cannot run in the background now", e)
-			if (on) showPaused()
+			if (on) showPaused(app)
 			stopSelf()
 			return START_NOT_STICKY
 		}
@@ -84,7 +85,7 @@ class BacktrackService : Service(), LocationListener {
 		if (!running) {
 			running = true
 			instance = this
-			NotificationManagerCompat.from(this).cancel(PAUSED_ID)
+			hidePaused(this)
 			helper.onServiceStarted()
 			listen()
 		}
@@ -161,18 +162,10 @@ class BacktrackService : Service(), LocationListener {
 		super.onDestroy()
 	}
 
-	private fun open(): PendingIntent = PendingIntent.getActivity(this, 71, Intent(this, MapActivity::class.java)
-		.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP), FLAGS)
-
-	private fun builder() = NotificationCompat.Builder(this, NotificationHelper.NOTIFICATION_CHANEL_ID)
-		.setSmallIcon(R.drawable.ic_notification_track)
-		.setContentIntent(open())
-		.setSilent(true)
-
 	private fun notification(): Notification {
 		app.notificationHelper.createNotificationChannel()
 		val stop = PendingIntent.getService(this, 72, Intent(this, BacktrackService::class.java).setAction(ACTION_STOP), FLAGS)
-		return builder()
+		return builder(this)
 			.setContentTitle(getString(R.string.backtrack_running))
 			.setContentText(getString(R.string.backtrack_running_descr))
 			.setOngoing(true)
@@ -180,20 +173,6 @@ class BacktrackService : Service(), LocationListener {
 			.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
 			.addAction(0, getString(R.string.shared_string_turn_off), stop)
 			.build()
-	}
-
-	/** Without this the user would not know that nothing is recorded any more. */
-	@SuppressLint("MissingPermission")
-	private fun showPaused() {
-		try {
-			NotificationManagerCompat.from(this).notify(PAUSED_ID, builder()
-				.setContentTitle(getString(R.string.backtrack_paused))
-				.setContentText(getString(R.string.backtrack_paused_descr))
-				.setAutoCancel(true)
-				.build())
-		} catch (e: Exception) {
-			log.error("Backtrack notification", e)
-		}
 	}
 
 	companion object {
@@ -215,6 +194,32 @@ class BacktrackService : Service(), LocationListener {
 
 		@Volatile
 		private var instance: BacktrackService? = null
+
+		private fun open(context: Context): PendingIntent = PendingIntent.getActivity(context, 71,
+			Intent(context, MapActivity::class.java)
+				.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP), FLAGS)
+
+		private fun builder(context: Context) = NotificationCompat.Builder(context, NotificationHelper.NOTIFICATION_CHANEL_ID)
+			.setSmallIcon(R.drawable.ic_notification_track)
+			.setContentIntent(open(context))
+			.setSilent(true)
+
+		/** Without this the user would not know that nothing is recorded any more. Opening the app starts it again. */
+		@SuppressLint("MissingPermission")
+		fun showPaused(app: OsmandApplication) {
+			try {
+				app.notificationHelper.createNotificationChannel()
+				NotificationManagerCompat.from(app).notify(PAUSED_ID, builder(app)
+					.setContentTitle(app.getString(R.string.backtrack_paused))
+					.setContentText(app.getString(R.string.backtrack_paused_descr))
+					.setAutoCancel(true)
+					.build())
+			} catch (e: Exception) {
+				log.error("Backtrack notification", e)
+			}
+		}
+
+		fun hidePaused(context: Context) = NotificationManagerCompat.from(context).cancel(PAUSED_ID)
 
 		/** Uses a changed interval at once. */
 		fun refresh() {

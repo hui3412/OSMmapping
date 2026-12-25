@@ -356,7 +356,7 @@ object StmPlanner {
 			}
 		}
 		date.setOnClickListener {
-			DatePickerDialog(activity, { _, y, m, d ->
+			DatePickerDialog(ctx, { _, y, m, d ->
 				day = LocalDate.of(y,m+1,d)
 				live.isChecked = false
 				refresh()
@@ -364,7 +364,7 @@ object StmPlanner {
 			},day.year,day.monthValue-1,day.dayOfMonth).show()
 		}
 		time.setOnClickListener {
-			TimePickerDialog(activity, { _, h, m ->
+			TimePickerDialog(ctx, { _, h, m ->
 				seconds = h*3600+m*60
 				live.isChecked = false
 				refresh()

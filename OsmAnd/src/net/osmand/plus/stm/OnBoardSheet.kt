@@ -20,6 +20,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
 import androidx.core.widget.doAfterTextChanged
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import net.osmand.Location
@@ -80,7 +81,11 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 			insets
 		}
 		dialog.setContentView(scroll)
-		dialog.setOnShowListener { (scroll.parent as? View)?.setBackgroundColor(Color.TRANSPARENT) }
+		dialog.setOnShowListener {
+			(scroll.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
+			// Lying down, a part of the height is too little
+			if (resources.displayMetrics.run { widthPixels > heightPixels }) dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+		}
 		dialog.setOnKeyListener { _, key, event ->
 			val action = back
 			if (key != KeyEvent.KEYCODE_BACK || action == null) return@setOnKeyListener false
