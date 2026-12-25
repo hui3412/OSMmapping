@@ -10,13 +10,23 @@ import java.io.InputStream
 internal class WordSounds(lexicons: List<InputStream>) {
 
 	/** Only sorted hashes of the words, 0.7 MB. A mix-up needs two words with the same 32 bits. */
-	private val known: IntArray = lexicons.fold(IntArray(0)) { all, stream -> all + stream.use(::hashes) }.apply { sort() }
+	private val known: IntArray
+	private val english: IntArray
+
+	init {
+		val lists = lexicons.map { it.use(::hashes) }
+		known = lists.fold(IntArray(0)) { all, words -> all + words }.apply { sort() }
+		english = lists.first().apply { sort() }
+	}
 
 	private val cache = object : LinkedHashMap<String, String>(64, 0.75f, true) {
 		override fun removeEldestEntry(eldest: Map.Entry<String, String>) = size > 200
 	}
 
-	fun knows(word: String): Boolean = known.binarySearch(word.fold(START) { hash, c -> step(hash, c.code) }) >= 0
+	fun knows(word: String): Boolean = known.binarySearch(hash(word)) >= 0
+
+	/** In the first lexicon, which only has English sounds. */
+	fun isEnglish(word: String): Boolean = english.binarySearch(hash(word)) >= 0
 
 	/** [word] has only a-z. [written] is the same word with its accents, [frenchName] when the text around it is French. */
 	fun respell(word: String, written: String = word, capitals: Boolean = false, frenchName: Boolean = false): String =
@@ -92,11 +102,12 @@ internal class WordSounds(lexicons: List<InputStream>) {
 			"ham" to "əm", "ley" to "li", "man" to "mən", "son" to "sən")
 		private val ABBREVIATIONS = mapOf("mt" to "mount", "mtn" to "mountain", "hwy" to "highway", "pkwy" to "parkway",
 			"rd" to "road", "ct" to "court", "pl" to "place", "bd" to "boulevard", "sq" to "square", "ltd" to "limited",
-			"carr" to "carrefour", "hop" to "hopital", "bldg" to "building", "pte" to "pointe", "stn" to "station", "xxiii" to "twenty three", "xiii" to "thirteen",
+			"carr" to "carrefour", "hop" to "hopital", "bldg" to "building", "pte" to "pointe", "mgr" to "mtlmonseigneur", "stn" to "station", "xxiii" to "twenty three", "xiii" to "thirteen",
 			"xiv" to "fourteen", "xvi" to "sixteen", "vii" to "seven", "viii" to "eight")
 
 		private const val START = -0x7ee3623b
 		private fun step(hash: Int, code: Int) = (hash xor code) * 16777619
+		private fun hash(word: String) = word.fold(START) { hash, c -> step(hash, c.code) }
 
 		/** The words of a lexicon: every line up to its first space. */
 		private fun hashes(stream: InputStream): IntArray {

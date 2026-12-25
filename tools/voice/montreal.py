@@ -30,6 +30,18 @@ manual = {
     'mtltalon':'talˈɔ̃', 'mtlnotre':'nˈɔtʁ', 'mtlneiges':'nˈɛʒ',
     'ouest':'wˈɛst', 'nord':'nˈɔʁ', 'sud':'sˈyd', 'des':'de', 'du':'dy',
     'de':'də', 'le':'lə', 'les':'le', 'mtlneuf':'nˈœf', 'mtlchamplain':'ʃɑ̃plˈɛ̃',
+    'aylmer':'ˈAlməɹ', 'lasalle':'lasˈal',
+    # Used only when the text around them is French: the bundled lexicon has the English word.
+    'mtlguy':'ɡˈi', 'mtlroy':'ʁwˈa', 'mtlrang':'ʁˈɑ̃', 'mtlpins':'pˈɛ̃', 'mtlsources':'sˈuʁs', 'mtlprairies':'pʁɛʁˈi',
+    'mtlvertu':'vɛʁtˈy', 'mtlrachel':'ʁaʃˈɛl', 'mtlcharles':'ʃˈaʁl', 'mtlmartin':'maʁtˈɛ̃', 'mtljoseph':'ʒozˈɛf',
+    'mtldenis':'dənˈi', 'mtlpierre':'pjˈɛʁ', 'mtlrobert':'ʁɔbˈɛʁ', 'mtlroyal':'ʁwajˈal', 'mtlbernard':'bɛʁnˈaʁ',
+    'mtlpointe':'pwˈɛ̃t', 'mtltrembles':'tʁˈɑ̃bl', 'mtlverdun':'vɛʁdˈœ̃', 'mtlcentre':'sˈɑ̃tʁ', 'mtlfort':'fˈɔʁ',
+    'mtlgrand':'ɡʁˈɑ̃', 'mtlcouture':'kutˈyʁ', 'mtlforget':'fɔʁʒˈɛ', 'mtlcoin':'kwˈɛ̃', 'mtlgermain':'ʒɛʁmˈɛ̃',
+    'mtlclaude':'klˈod', 'mtlracette':'ʁasˈɛt', 'mtlperron':'pɛʁˈɔ̃', 'mtlvincent':'vɛ̃sˈɑ̃', 'mtlbeaumont':'bomˈɔ̃',
+    'mtlcharon':'ʃaʁˈɔ̃', 'mtlfortin':'fɔʁtˈɛ̃', 'mtlchevalier':'ʃəvaljˈe', 'mtlboyer':'bwajˈe',
+    'mtllambert':'lɑ̃bˈɛʁ', 'mtlrichard':'ʁiʃˈaʁ', 'mtlgascon':'ɡaskˈɔ̃', 'mtlsoleil':'sɔlˈɛj', 'mtlvital':'vitˈal',
+    'mtlcommune':'kɔmˈyn', 'mtlbellevue':'bɛlvˈy', 'mtlarts':'ˈaʁ', 'mtlsimon':'simˈɔ̃', 'mtlthomas':'tɔmˈa',
+    'mtlgabriel':'ɡabʁijˈɛl', 'mtlconstant':'kɔ̃stˈɑ̃', 'mtlmonseigneur':'mɔ̃sɛɲˈœʁ',
     # English words the bundled lexicon lacks. The engine skips an unknown word without a sound.
     'minutes':'mˈɪnəts', 'recalculated':'ɹikˈælkjəlˌAɾᵻd', 'recovered':'ɹəkˈʌvəɹd', 'gps':'ʤˌipˌiˈɛs',
     'mtla':'ə', 'mtlthe':'ðə', 'airports':'ˈɛɹpˌɔɹts', 'animals':'ˈænəmᵊlz',

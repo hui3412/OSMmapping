@@ -99,7 +99,12 @@ class WarningDetails(private val fragment: BaseSettingsFragment) {
 			val mode = mode
 			slider(R.string.voice_volume, text(R.string.beep_volume_hint), 0..200, settings.VOICE_VOLUME.getModeValue(mode),
 				::percent, R.string.beep_play, false, {
-					(app.routingHelper.voiceRouter.player as? JsTtsCommandPlayer)?.playSample(text(R.string.voice_volume_sample), it)
+					val app = app
+					val sample = text(R.string.voice_volume_sample)
+					// Before the first route of the day there is no voice yet
+					app.initVoiceCommandPlayer(app, mode, {
+						(app.routingHelper.voiceRouter.player as? JsTtsCommandPlayer)?.playSample(sample, it)
+					}, false, false, false, false)
 				}) {
 				settings.VOICE_VOLUME.setModeValue(mode, it)
 				refresh()

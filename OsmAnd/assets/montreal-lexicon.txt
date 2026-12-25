@@ -178,7 +178,7 @@ avoca a v o k ˈ a
 avonmore a v ɔ ̃ m ˈ ɔ ʁ
 avrille a v ʁ i j ˈ e
 avro a v ʁ ˈ o
-aylmer ɛ l m ˈ e
+aylmer ˈ A l m ə ɹ
 aylwin ɛ l w ˈ ɛ ̃
 ayot ɛ j ˈ o
 azilda a z i l d ˈ a
@@ -1812,7 +1812,7 @@ larose l a ʁ ˈ ɔ z
 larrey l a ʁ ˈ ɛ
 larrieu l a ʁ j ˈ ø
 lartigue l a ʁ t ˈ i ɡ
-lasalle l a z ˈ a l
+lasalle l a s ˈ a l
 lasnier l a s n j ˈ e
 latour l a t ˈ u ʁ
 latreille l a t ʁ ˈ ɛ j
@@ -2279,21 +2279,69 @@ moyle m w ˈ a l
 moyne m w ˈ a n
 mozart m o z ˈ a ʁ
 mtla ə
+mtlarts ˈ a ʁ
+mtlbeaumont b o m ˈ ɔ ̃
+mtlbellevue b ɛ l v ˈ y
+mtlbernard b ɛ ʁ n ˈ a ʁ
+mtlboyer b w a j ˈ e
+mtlcentre s ˈ ɑ ̃ t ʁ
 mtlchamplain ʃ ɑ ̃ p l ˈ ɛ ̃
+mtlcharles ʃ ˈ a ʁ l
+mtlcharon ʃ a ʁ ˈ ɔ ̃
+mtlchevalier ʃ ə v a l j ˈ e
+mtlclaude k l ˈ o d
+mtlcoin k w ˈ ɛ ̃
+mtlcommune k ɔ m ˈ y n
+mtlconstant k ɔ ̃ s t ˈ ɑ ̃
+mtlcouture k u t ˈ y ʁ
 mtldame d ˈ a m
+mtldenis d ə n ˈ i
 mtlest ˈ ɛ s t
+mtlforget f ɔ ʁ ʒ ˈ ɛ
+mtlfort f ˈ ɔ ʁ
+mtlfortin f ɔ ʁ t ˈ ɛ ̃
+mtlgabriel ɡ a b ʁ i j ˈ ɛ l
+mtlgascon ɡ a s k ˈ ɔ ̃
+mtlgermain ʒ ɛ ʁ m ˈ ɛ ̃
+mtlgrand ɡ ʁ ˈ ɑ ̃
+mtlguy ɡ ˈ i
 mtljacques ʒ ˈ a k
 mtljean ʒ ˈ ɑ ̃
+mtljoseph ʒ o z ˈ ɛ f
+mtllambert l ɑ ̃ b ˈ ɛ ʁ
 mtllaurent l o ʁ ˈ ɑ ̃
+mtlmartin m a ʁ t ˈ ɛ ̃
+mtlmonseigneur m ɔ ̃ s ɛ ɲ ˈ œ ʁ
 mtlmontreal m ɔ ̃ ʁ e ˈ a l
 mtlneiges n ˈ ɛ ʒ
 mtlneuf n ˈ œ f
 mtlnotre n ˈ ɔ t ʁ
+mtlperron p ɛ ʁ ˈ ɔ ̃
 mtlpie p ˈ i
+mtlpierre p j ˈ ɛ ʁ
+mtlpins p ˈ ɛ ̃
+mtlpointe p w ˈ ɛ ̃ t
+mtlprairies p ʁ ɛ ʁ ˈ i
 mtlquebec k e b ˈ ɛ k
+mtlracette ʁ a s ˈ ɛ t
+mtlrachel ʁ a ʃ ˈ ɛ l
+mtlrang ʁ ˈ ɑ ̃
+mtlrichard ʁ i ʃ ˈ a ʁ
+mtlrobert ʁ ɔ b ˈ ɛ ʁ
+mtlroy ʁ w ˈ a
+mtlroyal ʁ w a j ˈ a l
 mtlsaint s ˈ ɛ ̃
+mtlsimon s i m ˈ ɔ ̃
+mtlsoleil s ɔ l ˈ ɛ j
+mtlsources s ˈ u ʁ s
 mtltalon t a l ˈ ɔ ̃
 mtlthe ð ə
+mtlthomas t ɔ m ˈ a
+mtltrembles t ʁ ˈ ɑ ̃ b l
+mtlverdun v ɛ ʁ d ˈ œ ̃
+mtlvertu v ɛ ʁ t ˈ y
+mtlvincent v ɛ ̃ s ˈ ɑ ̃
+mtlvital v i t ˈ a l
 muguets m y ɡ ˈ ɛ
 muir m y ˈ i ʁ
 mullins m y l ˈ ɛ ̃

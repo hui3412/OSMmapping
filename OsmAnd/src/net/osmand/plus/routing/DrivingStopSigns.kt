@@ -39,7 +39,7 @@ internal class DrivingStopSigns {
 			road.directionRoute(segment, true) - Math.toRadians(location.bearing.toDouble()),
 		)) < Math.PI / 2
 		val indices = if (forward) (segment + 1)..points.lastIndex else segment downTo 0
-		val lookAheadMeters = (location.speed * seconds).coerceIn(25f, maxOf(90f, 15 * seconds))
+		val lookAheadMeters = lookAhead(location.speed, seconds)
 		val now = SystemClock.elapsedRealtime()
 		announcedAt.entries.removeAll { now - it.value >= 120_000 }
 		var traveled = 0.0
@@ -51,7 +51,7 @@ internal class DrivingStopSigns {
 			previous = point
 			val types = road.getPointTypes(index) ?: continue
 			val key = road.getPoint31XTile(index) to road.getPoint31YTile(index)
-			if (key in announcedAt) continue
+			if (key in announcedAt) return null // the one after it is announced once this one is past
 			for (type in types) {
 				val rule = road.region.quickGetEncodingRule(type)
 				if (rule.tag == "highway" && rule.value == "stop"
@@ -62,5 +62,11 @@ internal class DrivingStopSigns {
 			}
 		}
 		return null
+	}
+
+	companion object {
+		/** Meters before a stop sign to warn, also during navigation. */
+		@JvmStatic
+		fun lookAhead(speed: Float, seconds: Float) = (speed * seconds).coerceIn(25f, maxOf(90f, 15 * seconds))
 	}
 }

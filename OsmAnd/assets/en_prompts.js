@@ -110,6 +110,66 @@ route_recalc = function(dist, seconds) {
 	return "Route recalculated. " + trip_distance(dist) + " to go" + (seconds > 0 ? ", " + trip_time(seconds) : "") + ".";
 };
 
+//// ROADS: "autoroute 40" and "route 138" instead of only the number, and each number once
+var AUTOROUTES = [5, 10, 13, 15, 19, 20, 25, 30, 31, 35, 40, 50, 55, 70, 73, 85, 440, 520, 540, 573, 610, 640, 720, 730, 740, 930, 955, 973];
+var COMPASS = { "e": "est", "o": "ouest", "n": "nord", "s": "sud", "w": "west" };
+
+function road_name(text) {
+	var parts = /^(A |QC )?(\d{1,3})(?: +(\w+))?$/i.exec(text);
+	if (!parts || parts[2] < 5 || (parts[3] && !/^([eonsw]|est|ouest|nord|sud|east|west|north|south)$/i.test(parts[3]))) {
+		return text;
+	}
+	var number = Number(parts[2]);
+	var kind = /^a/i.test(parts[1] || "") || AUTOROUTES.indexOf(number) >= 0 ? "autoroute " : number >= 100 && number < 400 ? "route " : "highway ";
+	var side = parts[3] ? " " + (COMPASS[parts[3].toLowerCase()] || parts[3]) : "";
+	return kind + number + side;
+}
+
+function road_names(text) {
+	var names = String(text || "").split(/[,;]/), result = [];
+	for (var i = 0; i < names.length; i++) {
+		var name = names[i].replace(/^\s+|\s+$/g, "");
+		if (name != "") {
+			result.push(road_name(name));
+		}
+	}
+	return result.join(", ");
+}
+
+function toward(place, first) {
+	return place ? (first ? "" : " ") + dictionary["toward"] + " " + road_names(place) : "";
+}
+
+assemble_street_name = function(streetName) {
+	var name = road_names(streetName["toStreetName"]);
+	var ref = road_names(streetName["toRef"]);
+	var number = /\d+/.exec(ref);
+	if (name != "" && number && new RegExp("\\b" + number[0] + "\\b").test(name)) {
+		ref = "";
+	} else if (/^autoroute /.test(ref)) {
+		name = name.replace(/^autoroute +/i, "");
+	}
+	return ref + (ref != "" && name != "" ? "; " : "") + name + toward(streetName["toDest"]);
+};
+
+function only_place(streetName) {
+	return streetName["toDest"] && !streetName["toStreetName"] && !streetName["toRef"];
+}
+
+var osmandTurnStreet = turn_street;
+turn_street = function(streetName) {
+	return only_place(streetName) ? toward(streetName["toDest"], true) : osmandTurnStreet(streetName);
+};
+
+take_exit = function(turnType, dist, exitString, exitInt, streetName) {
+	return (dist < 5 ? "" : "in " + distance(dist) + ", ") + getTurnType(turnType) + " and take exit " + exitString + take_exit_name(streetName);
+};
+
+take_exit_name = function(streetName) {
+	var name = road_names(streetName["toStreetName"]);
+	return name == "" && !streetName["toDest"] ? "" : ", " + name + toward(streetName["toDest"], name == "");
+};
+
 //// TURNS: a pause after each distance, and no "in 0 meters"
 var osmandTurn = turn;
 turn = function(turnType, dist, streetName) {

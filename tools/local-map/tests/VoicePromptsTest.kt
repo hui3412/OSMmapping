@@ -131,7 +131,7 @@ fun main(args: Array<String>) {
 	check("in about one kilometer, turn right", js("turn", "right", 980.0, street()))
 	check("in about two kilometers, turn right", js("turn", "right", 1700.0, street()))
 	check("after four hundred meters, keep left", js("prepare_turn", "left_keep", 400.0, street()))
-	check("turn left onto fifteen, autoroute des laurentides toward saint jerome",
+	check("turn left onto autoroute fifteen, des laurentides toward saint jerome",
 		js("turn", "left", -1.0, street("15; ", "Autoroute des Laurentides", "Saint-Jérôme")))
 	check("turn left onto avenue le parc, then turn right",
 		js("turn", "left", -1.0, street(name = "Avenue l'Parc")), js("then"), js("turn", "right", 3.0, street()))
@@ -139,10 +139,26 @@ fun main(args: Array<String>) {
 	check("in three hundred meters, make a u turn", js("make_ut", 300.0, street()))
 	check("make a u turn on road sherbrooke ouest", js("make_ut", -1.0, street(name = "Rue Sherbrooke Ouest", from = "Rue Sherbrooke Ouest")))
 	check("when possible, please make a u turn", js("make_ut_wp"))
-	check("keep right onto exit four a, toward montreal",
+	check("keep right and take exit four a, toward montreal",
 		js("take_exit", "right_keep", -1.0, "4 A", 4, street(dest = "Montréal")))
 	check("continue for about five kilometers on road sherbrooke ouest",
 		js("go_ahead", 5000.0, street(name = "Rue Sherbrooke Ouest", from = "Rue Sherbrooke Ouest")))
+	check("in five hundred meters, keep right and take exit seventy, toward autoroute forty est, quebec",
+		js("take_exit", "right_keep", 500.0, "70", 70, street(dest = "40 Est, Québec")))
+	check("take exit one", js("take_exit", "", -1.0, "1", 1, street()).trim().removePrefix("and "))
+	println("-- Road numbers")
+	fun onto(expected: String, ref: String = "", name: String = "", dest: String = "") =
+		check("turn right $expected", js("turn", "right", -1.0, street(ref, name, dest)))
+	onto("onto autoroute forty", "40")
+	onto("onto autoroute forty est", "40 E")
+	onto("onto autoroute twenty", "A 20")
+	onto("onto route one hundred thirty eight, road sherbrooke est", "138; ", "Rue Sherbrooke Est")
+	onto("onto route one hundred thirty two", "132; ", "Route 132")
+	onto("onto autoroute fifteen, autoroute forty", "15, 40")
+	onto("onto autoroute fifteen, decarie", "15; ", "Autoroute Décarie")
+	onto("onto highway four hundred one toward toronto", "401", dest = "Toronto")
+	onto("onto route one hundred seventeen, montee ryan toward autoroute fifteen nord, saint jerome", "117; ", "Montée Ryan", "15 Nord, Saint-Jérôme")
+	onto("toward autoroute twenty ouest, toronto", dest = "20 O, Toronto")
 	println("-- Roundabouts")
 	check("in two hundred meters, enter the roundabout, and take the second exit onto road sherbrooke ouest", js("roundabout", 200.0, 90.0, 2, main))
 	check("take the third exit", js("roundabout", -1.0, 90.0, 3, street()))
@@ -163,6 +179,23 @@ fun main(args: Array<String>) {
 	check("gps signal is back", js("location_recovered"))
 	check("you are over the speed limit. the limit is fifty kilometers per hour.",
 		"You are over the speed limit. The limit is 50 kilometers per hour.")
+
+	println("-- French words that English has too")
+	fun local(name: String, vararg words: String) {
+		val spoken = MontrealSpeech.normalize(name, sounds).split(' ', ',')
+		val ok = words.all { "mtl$it" in spoken }
+		if (!ok) failed++
+		println((if (ok) "ok    " else "FAIL  ") + name + " " + spoken)
+	}
+	local("Rue Guy", "guy")
+	local("Guy-Concordia", "guy")
+	local("Boul. St-Charles", "saint", "charles")
+	local("Rue Saint-Denis", "saint", "denis")
+	local("Avenue du Mont-Royal Est", "royal", "est")
+	local("Côte-Vertu", "vertu")
+	local("Rue de la Commune", "commune")
+	check("mount royal avenue", "Mount Royal Avenue")
+	if ("mtlroyal" in MontrealSpeech.normalize("Mount Royal Avenue", sounds)) { failed++; println("FAIL  an English name was said in French") }
 
 	println("-- Names in neither lexicon")
 	val rows = File(args[1], "montreal-lexicon.txt").readLines().filter { it[0] in '\u4e00'..'\u9fff' }
@@ -214,4 +247,18 @@ private val NAMES = listOf(
 	"7-Eleven" to "seven eleven",
 	"AFURI™" to "afyʁˈi",
 	"Москва Café" to "cafe",
+	"Montée de Liesse" to "montee de liesse",
+	"Boul Ste-Anne" to "boulevard sainte anne",
+	"Rue Ontario E" to "road ontario est",
+	"Av. du Mont-Royal O." to "avenue du mont royal ouest",
+	"Ste. Catherine St. W" to "sainte catherine street west",
+	"Boul. Pie-IX" to "boulevard pie neuf",
+	"1re Avenue" to "first avenue",
+	"42e Avenue" to "forty second avenue",
+	"Rue de l'Église" to "road de leɡlˈiz",
+	"Rue d'Iberville" to "road dibɛʁvˈil",
+	"Avenue de l'Hôtel-de-Ville" to "avenue de lotˈɛl de ville",
+	"Place d'Armes" to "place dˈaʁm",
+	"Boul. Curé-Labelle" to "boulevard kyʁˈe labelle",
+	"Rue Mgr-Laval" to "road monseigneur laval",
 )
