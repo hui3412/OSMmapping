@@ -30,6 +30,27 @@ internal class KokoroSpeech(private val assets: AssetManager) {
 	// Only the synthesis worker touches ONNX and the cache. Playback is ordered
 	// separately so the next maneuver can be rendered while a prompt is audible.
 	private val playback = ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, LinkedBlockingQueue())
+	/** One text to say. Everything is called on this class's own threads. */
+	interface Prompt {
+		/** False when it came too late to be true. */
+		fun isWanted(): Boolean
+
+		/** Right before the first sound: takes the audio focus. Null when it cannot be said now. */
+		fun start(): Output?
+		fun done()
+
+		/** The voice itself cannot run on this phone now. */
+		fun engineFailed()
+	}
+
+	class Output(val usage: Int, val delayMs: Int)
+	private class EngineFailure(cause: Throwable) : Exception(cause)
+
+	/** True while a prompt can be heard. */
+	@Volatile
+	var speaking = false
+		private set
+
 	private class Clip(val samples: FloatArray, val sampleRate: Int)
 	private val cache = object : android.util.LruCache<Pair<String, Float>, Clip>(8 * 1024 * 1024) {
 		override fun sizeOf(key: Pair<String, Float>, value: Clip) = value.samples.size * 4
@@ -42,7 +63,11 @@ internal class KokoroSpeech(private val assets: AssetManager) {
 		if (generation.get() != request) return null
 		val key = MontrealSpeech.normalize(text, sounds) to speed
 		cache.get(key)?.let { return it }
-		val tts = engine ?: createEngine().also { engine = it }
+		val tts = engine ?: try {
+			createEngine().also { engine = it }
+		} catch (error: Throwable) { // also a missing library or too little memory
+			throw EngineFailure(error)
+		}
 		if (generation.get() != request) return null
 		val audio = tts.generateWithConfig(key.first, GenerationConfig(silenceScale = 0.10f, speed = speed, sid = 0,
 			extra = mapOf("max_words_in_sentence" to "100"))) // a respelled word counts as many
@@ -57,25 +82,28 @@ internal class KokoroSpeech(private val assets: AssetManager) {
 				render(text, speed, request)
 			} catch (error: Exception) {
 				log.warn("Kokoro prediction failed", error)
-			} catch (error: LinkageError) {
-				log.warn("Kokoro prediction unavailable", error)
+			} catch (error: OutOfMemoryError) {
+				log.warn("No memory for a Kokoro prediction", error)
 			}
 		}
 	}
 
-	fun enqueue(text: String, speed: Float, usage: Int, delayMs: Int, volume: Int, onDone: Runnable) {
+	fun enqueue(text: String, speed: Float, volume: Int, prompt: Prompt) {
 		val request = generation.get()
 		val ready = executor.submit<Clip?> {
-			if (isCurrent(request)) render(text, speed, request) else null
+			if (generation.get() == request && prompt.isWanted()) render(text, speed, request) else null
 		}
 		playback.execute {
 			try {
 				val clip = ready.get()
-				if (clip != null && isCurrent(request)) play(clip, usage, delayMs, volume, request)
+				if (clip != null && generation.get() == request) {
+					prompt.start()?.let { play(clip, it.usage, it.delayMs, volume, request) }
+				}
 			} catch (error: Exception) {
 				log.error("Kokoro navigation speech failed", error)
+				if (error.cause is EngineFailure) prompt.engineFailed()
 			} finally {
-				onDone.run()
+				prompt.done()
 			}
 		}
 	}
@@ -87,12 +115,17 @@ internal class KokoroSpeech(private val assets: AssetManager) {
 		executor.execute { cache.evictAll() }
 	}
 
-	fun close() {
-		stop()
+	/** Gives back the memory of the voice, some hundreds of MB, after what is still waiting. The next prompt loads it again. */
+	fun release() {
 		executor.execute {
 			engine?.release()
 			engine = null
 		}
+	}
+
+	fun close() {
+		stop()
+		release()
 		executor.shutdown()
 		playback.shutdown()
 	}
@@ -151,6 +184,7 @@ internal class KokoroSpeech(private val assets: AssetManager) {
 			check(track.state == AudioTrack.STATE_INITIALIZED) { "AudioTrack could not initialize" }
 			if (delayMs > 0) SystemClock.sleep(delayMs.toLong())
 			if (!isCurrent(request)) return
+			speaking = true
 			track.play()
 			var written = 0
 			var deadline = SystemClock.elapsedRealtime() + 3000
@@ -169,6 +203,7 @@ internal class KokoroSpeech(private val assets: AssetManager) {
 				SystemClock.sleep(10)
 			}
 		} finally {
+			speaking = false
 			track.release()
 		}
 	}

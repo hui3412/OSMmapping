@@ -40,6 +40,11 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 	private int queued;
 	private int generation;
 	private boolean closed;
+	private boolean focusRequested;
+	private boolean failureShown;
+	// Set while VoiceRouter goes through the prompts of the next turn
+	private TurnPrompts turnPrompts;
+	private TurnPrompts lastTurnPrompts;
 
 	protected JsTtsCommandPlayer(@NonNull OsmandApplication app,
 	                             @NonNull ApplicationMode applicationMode,
@@ -88,22 +93,88 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 
 	private void say(@NonNull String text, int volume) {
 		if (!closed && !voiceRouter.isMute()) {
-			boolean first = queued == 0;
-			if (first) {
-				requestAudioFocus();
+			float speed = app.accessibilityEnabled() ? settings.SPEECH_RATE.get() : 1f;
+			int request = generation;
+			TurnPrompts turn = turnPrompts;
+			if (turn != null && turn != lastTurnPrompts) {
+				dropTurnPrompts();
+				lastTurnPrompts = turn;
 			}
-			if (AudioFocusHelperImpl.playbackAuthorized) {
-				ApplicationMode mode = app.getRoutingHelper().getAppMode();
-				OsmandPreference<Integer> promptDelay = settings.VOICE_PROMPT_DELAY[streamType];
-				int delay = first && promptDelay != null ? promptDelay.getModeValue(mode) : 0;
-				int usage = settings.AUDIO_USAGE[streamType].get();
-				float speed = app.accessibilityEnabled() ? settings.SPEECH_RATE.get() : 1f;
-				int request = generation;
-				queued++;
-				speech.enqueue(text, speed, usage, delay, volume, () -> onSpeechDone(request));
-			} else if (first) {
-				abandonAudioFocus();
-			}
+			queued++;
+			speech.enqueue(text, speed, volume, new KokoroSpeech.Prompt() {
+				@Override
+				public boolean isWanted() {
+					return turn == null || turn.getWanted();
+				}
+
+				@Override
+				public KokoroSpeech.Output start() {
+					return startSpeech(request, turn);
+				}
+
+				@Override
+				public void done() {
+					onSpeechDone(request);
+				}
+
+				@Override
+				public void engineFailed() {
+					showFailure();
+				}
+			});
+		}
+	}
+
+	/** The audio focus is only taken now, so music does not go quiet while the voice is still being made. */
+	@Nullable
+	private synchronized KokoroSpeech.Output startSpeech(int request, @Nullable TurnPrompts turn) {
+		if (request != generation || (turn != null && !turn.start())) {
+			return null;
+		}
+		boolean first = !focusRequested;
+		if (first) {
+			focusRequested = true;
+			requestAudioFocus();
+		}
+		if (!AudioFocusHelperImpl.playbackAuthorized) {
+			return null;
+		}
+		OsmandPreference<Integer> promptDelay = settings.VOICE_PROMPT_DELAY[streamType];
+		int delay = first && promptDelay != null ? promptDelay.getModeValue(app.getRoutingHelper().getAppMode()) : 0;
+		return new KokoroSpeech.Output(settings.AUDIO_USAGE[streamType].get(), delay);
+	}
+
+	private synchronized void showFailure() {
+		if (!failureShown) {
+			failureShown = true;
+			app.showToastMessage(R.string.kokoro_voice_failed);
+		}
+	}
+
+	/** Everything said until {@link #endTurnPrompts()} is about the next turn. */
+	public synchronized void beginTurnPrompts() {
+		turnPrompts = new TurnPrompts();
+	}
+
+	public synchronized void endTurnPrompts() {
+		turnPrompts = null;
+	}
+
+	/** The turn is past: what was not said yet about it is left out. */
+	public synchronized void dropTurnPrompts() {
+		if (lastTurnPrompts != null) {
+			lastTurnPrompts.drop();
+		}
+	}
+
+	public boolean isSpeaking() {
+		return speech.getSpeaking();
+	}
+
+	/** Gives back the voice's memory until the next prompt. */
+	public synchronized void release() {
+		if (!closed) {
+			speech.release();
 		}
 	}
 
@@ -114,7 +185,8 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 	}
 
 	private synchronized void onSpeechDone(int request) {
-		if (request == generation && --queued == 0) {
+		if (request == generation && --queued == 0 && focusRequested) {
+			focusRequested = false;
 			abandonAudioFocus();
 		}
 	}
@@ -158,6 +230,7 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 		}
 		generation++;
 		queued = 0;
+		focusRequested = false;
 		speech.stop();
 		abandonAudioFocus();
 	}

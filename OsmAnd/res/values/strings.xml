@@ -104,6 +104,7 @@
 	<string name="extra_pair">Stop sign pair</string>
 	<string name="driving_tones">Use beeps for speed and stop sign warnings</string>
 	<string name="kokoro_voice_announces_info">Navigation uses the built-in offline Kokoro voice.</string>
+	<string name="kokoro_voice_failed">The voice could not start. Close other apps and try again.</string>
 	<string name="kokoro_speed_warning_kmh">You are over the speed limit. The limit is %1$d kilometers per hour.</string>
 	<string name="kokoro_speed_warning_mph">You are over the speed limit. The limit is %1$d miles per hour.</string>
 	<string name="copy_poi">Copy POI</string>

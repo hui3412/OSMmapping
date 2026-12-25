@@ -81,9 +81,6 @@ internal class DrivingTones(private val context: Context) {
 		pool.play(sound(tone), volume, volume, priority, 0, 1f)
 	}
 
-	@Synchronized
-	fun resetSpeed() = cadence.reset()
-
 	private companion object {
 		val standardSounds = DrivingTone.entries.map { it.sound }.toSet()
 	}
@@ -93,21 +90,30 @@ internal class DrivingTones(private val context: Context) {
 internal class SpeedToneCadence {
 	private var nextSpeed = 0L
 	private var stopUntil = 0L
+	private var lastOver = 0L
 	private var wasHigh = false
 
 	fun reserveStop(now: Long) {
 		stopUntil = now + 600
 	}
 
+	/** To be called for each position that is over the limit. */
 	fun due(now: Long, high: Boolean, repeat: Long = 2000): Boolean {
+		// Going a little under the limit and over it again is not a new warning
+		if (now - lastOver > UNDER_LIMIT) {
+			nextSpeed = 0
+			wasHigh = false
+		}
+		lastOver = now
 		if (now < stopUntil || (now < nextSpeed && (!high || wasHigh))) return false
-		nextSpeed = now + repeat
+		nextSpeed = now + repeat - EARLY
 		wasHigh = high
 		return true
 	}
 
-	fun reset() {
-		nextSpeed = 0
-		wasHigh = false
+	private companion object {
+		const val UNDER_LIMIT = 5000L
+		/** Positions come about every second: one that is a moment early must not wait for the next. */
+		const val EARLY = 300L
 	}
 }

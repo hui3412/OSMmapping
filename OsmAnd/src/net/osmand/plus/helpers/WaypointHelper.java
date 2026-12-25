@@ -483,6 +483,7 @@ public class WaypointHelper {
 					AnnounceTimeDistances atd = voiceRouter.getAnnounceTimeDistances();
 					RouteDirectionInfo nextRoute = voiceRouter.getNextRouteDirection();
 					float atdSpeed = atd.getSpeed(lastKnownLocation);
+					boolean stopSignAhead = false;
 					while (kIterator < lp.size()) {
 						LocationPointWrapper lwp = lp.get(kIterator);
 						if (lwp.announce) {
@@ -528,7 +529,10 @@ public class WaypointHelper {
 										announceRadius = STATE_LONG_ALARM_ANNOUNCE;
 										break;
 								}
-								boolean proceed = atd.isTurnStateActive(atdSpeed, d1, announceRadius);
+								// Each stop sign is announced once the one before it is past, at the time chosen for stop signs
+								boolean proceed = t == AlarmInfoType.STOP
+										? !stopSignAhead && d1 <= DrivingStopSigns.lookAhead(atdSpeed, voiceRouter.getStopSignSeconds())
+										: atd.isTurnStateActive(atdSpeed, d1, announceRadius);
 								if (proceed && filterCloseAlarms) {
 									AlarmInfo lastAlarm = lastAnnouncedAlarms.get(t);
 									if (lastAlarm != null) {
@@ -552,6 +556,7 @@ public class WaypointHelper {
 									approachPoints.add(lwp);
 								}
 							}
+							stopSignAhead |= type == ALARMS && ((AlarmInfo) point).getType() == AlarmInfoType.STOP;
 						}
 						kIterator++;
 					}
