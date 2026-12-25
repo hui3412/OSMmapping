@@ -28,16 +28,8 @@ class AboutDialog : BaseAlertDialogFragment() {
 		return builder.create()
 	}
 
-	/** res/raw/whats_new.txt: a line with a version number, then one line for each change. */
-	private fun news(): String {
-		val lines = resources.openRawResource(R.raw.whats_new).bufferedReader().use { it.readLines() }
-		return lines.map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.withIndex().joinToString("\n") { (index, line) ->
-			when {
-				line.toIntOrNull() == null -> "• $line"
-				index == 0 -> getString(R.string.settings_version, line)
-				else -> "\n" + getString(R.string.settings_version, line)
-			}
-		}
+	private fun news() = UpdateText.news(requireContext(), 0).joinToString("\n\n") { release ->
+		getString(R.string.settings_version, release.version.toString()) + release.changes.joinToString("") { "\n• $it" }
 	}
 
 	companion object {

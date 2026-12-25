@@ -28,6 +28,9 @@ object UpdateText {
 		}
 	}
 
+	fun news(context: Context, installed: Int): List<WhatsNew.Release> =
+		WhatsNew.read(context.resources.openRawResource(R.raw.whats_new).bufferedReader().use { it.readLines() }, installed)
+
 	/** One line for the About row on the front page of Settings. */
 	@JvmStatic
 	fun about(context: Context, state: AppUpdate.State): String = when (state.step) {

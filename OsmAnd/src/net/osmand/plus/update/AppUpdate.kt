@@ -348,6 +348,7 @@ class AppUpdate private constructor(private val app: OsmandApplication) {
 				if (id == null) throw IOException("The finished update is no longer there")
 				val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
 				val answer = PendingIntent.getBroadcast(app, id, Intent(app, UpdateReceiver::class.java), flags)
+				prefs.edit().putInt(FROM, BuildConfig.VERSION_CODE).commit()
 				installer.openSession(id).use { it.commit(answer.intentSender) }
 			} catch (e: Exception) {
 				log.error("Cannot install the update", e)
@@ -363,7 +364,11 @@ class AppUpdate private constructor(private val app: OsmandApplication) {
 			PackageInstaller.STATUS_PENDING_USER_ACTION -> {
 				val question = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java) ?: return
 				val page = onQuestion
-				if (page != null) page(question) else guarded { app.startActivity(question.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+				if (!isOnScreen()) {
+					// Android would not show it now. Tapping the notification asks again.
+					page?.invoke(null)
+					UpdateService.showReady(app)
+				} else if (page != null) page(question) else guarded { app.startActivity(question.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 			}
 			PackageInstaller.STATUS_SUCCESS -> Unit
 			else -> {
@@ -470,6 +475,8 @@ class AppUpdate private constructor(private val app: OsmandApplication) {
 		private const val CHECKED = "checked"
 		private const val TRIED = "tried"
 		private const val VERSION = "version"
+		/** The version that was installed when Android was asked to install the new one. */
+		private const val FROM = "from"
 		private const val SESSION = "session"
 		private const val SESSION_SHA = "session_sha"
 		private const val HOUR = 3_600_000L
@@ -489,8 +496,17 @@ class AppUpdate private constructor(private val app: OsmandApplication) {
 		/** Once the new version runs, the pieces of the update are not needed any more. */
 		@JvmStatic
 		fun tidyUp(app: OsmandApplication) {
+			UpdateService.hideUpdated(app)
 			val version = app.getSharedPreferences("app_update", Context.MODE_PRIVATE).getInt(VERSION, 0)
 			if (instance == null && version in 1..BuildConfig.VERSION_CODE && folder(app).exists()) get(app)
+		}
+
+		/** Android closed the app to update it, and doesn't say when it is done. */
+		fun onReplaced(app: OsmandApplication) {
+			val prefs = app.getSharedPreferences("app_update", Context.MODE_PRIVATE)
+			val from = prefs.getInt(FROM, 0)
+			prefs.edit().remove(FROM).apply()
+			if (from in 1 until BuildConfig.VERSION_CODE) UpdateService.showUpdated(app, UpdateText.news(app, from))
 		}
 
 		fun megabytes(bytes: Long): String {

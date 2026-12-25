@@ -22,9 +22,13 @@ class AboutFragment : BaseSettingsFragment() {
 
 	private val update by lazy { AppUpdate.get(app) }
 
+	/** The user allowed installing, but after a restart of the app the update may not be known yet. */
+	private var startWhenKnown = false
+
 	/** Back from Android's own page where the user allows this app to install updates. */
 	private val allowInstalls = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-		if (mayInstall()) startUpdate() else app.showToastMessage(R.string.update_not_allowed)
+		startWhenKnown = mayInstall()
+		if (startWhenKnown) showUpdate() else app.showToastMessage(R.string.update_not_allowed)
 	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,9 +69,14 @@ class AboutFragment : BaseSettingsFragment() {
 		row("about_check").isVisible = !state.busy && state.step != AppUpdate.Step.READY
 		row("about_check").isEnabled = state.step != AppUpdate.Step.CHECKING
 		row("about_cancel_info").isVisible = state.busy
+		if (startWhenKnown && state.step == AppUpdate.Step.AVAILABLE) {
+			startWhenKnown = false
+			startUpdate()
+		}
 	}
 
 	override fun onPreferenceClick(preference: Preference): Boolean {
+		startWhenKnown = false
 		when (preference.key) {
 			"about_version" -> ShareMenu.copyToClipboardWithToast(requireContext(),
 				Version.getFullVersionWithReleaseDate(app) + ", " + BuildConfig.VERSION_CODE, false)
