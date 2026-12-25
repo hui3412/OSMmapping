@@ -107,13 +107,14 @@ public class FavouritePointMenuBuilder extends MenuBuilder {
 
 	@Override
 	public void buildInternal(View view) {
-		buildDateRow(view, app.getString(R.string.created_on), point.getTimestamp());
+		buildInMoreRows(view, rows -> buildDateRow(rows, app.getString(R.string.created_on), point.getTimestamp()));
 		buildCommentRow(view, point.getComment());
 
 		if (!Algorithms.isEmpty(mergedAmenityExtensions)) {
 			AmenityUIHelper helper = new AmenityUIHelper(mapActivity, mergedAmenityInfoBundle);
 			helper.setGenericRowKeys(genericRowKeys);
 			helper.setLight(isLightContent());
+			helper.setMoreRows(getMoreRows());
 			helper.setLatLon(getLatLon());
 			helper.setCollapseExpandListener(getCollapseExpandListener());
 			helper.buildInternal(view);

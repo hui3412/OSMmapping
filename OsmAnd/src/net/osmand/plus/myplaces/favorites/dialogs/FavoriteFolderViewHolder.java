@@ -56,6 +56,7 @@ public class FavoriteFolderViewHolder extends RecyclerView.ViewHolder {
 		divider = view.findViewById(R.id.divider);
 		fullDivider = view.findViewById(R.id.full_divider);
 
+		FavoriteViewHolder.setupCompactRow(view);
 		setupSelectionMode();
 	}
 
@@ -133,13 +134,13 @@ public class FavoriteFolderViewHolder extends RecyclerView.ViewHolder {
 		String description;
 		if (lastModified > 0) {
 			String formattedDate = OsmAndFormatter.getFormattedDate(app, lastModified);
-			description = app.getString(R.string.ltr_or_rtl_combine_via_comma, formattedDate, numberOfPoints);
+			description = numberOfPoints + " · " + formattedDate;
 		} else {
 			description = numberOfPoints;
 		}
 		if (group != null && !group.isVisible()) {
 			String hidden = app.getString(R.string.shared_string_hidden);
-			return app.getString(R.string.ltr_or_rtl_combine_via_bold_point, hidden, description);
+			return hidden + " · " + description;
 		}
 		return description;
 	}

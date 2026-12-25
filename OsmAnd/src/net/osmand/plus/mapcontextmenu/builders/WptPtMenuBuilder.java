@@ -151,6 +151,7 @@ public class WptPtMenuBuilder extends MenuBuilder {
 			AmenityUIHelper helper = new AmenityUIHelper(mapActivity, bundle);
 			helper.setGenericRowKeys(genericRowKeys);
 			helper.setLight(light);
+			helper.setMoreRows(getMoreRows());
 			helper.setLatLon(getLatLon());
 			helper.setCollapseExpandListener(getCollapseExpandListener());
 			helper.buildInternal(view);

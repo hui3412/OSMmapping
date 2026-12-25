@@ -17,7 +17,8 @@ class UpdateInstallActivity : Activity() {
 
 	private val question: (Intent?) -> Unit = { intent ->
 		try {
-			if (intent != null) startActivity(intent)
+			// Opened from a notification, so the About page is not there to say what went wrong
+			if (intent != null) startActivity(intent) else update.state.problem?.let { (application as OsmandApplication).showToastMessage(it) }
 		} catch (e: Exception) {
 			PlatformUtil.getLog(UpdateInstallActivity::class.java).error("Cannot open the installer", e)
 		}
@@ -26,12 +27,14 @@ class UpdateInstallActivity : Activity() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
+		// Android ended the app meanwhile: no answer will come. The update is still ready.
+		if (savedInstanceState != null) return finish()
 		setContentView(FrameLayout(this).apply {
 			addView(ProgressBar(context), FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
 				FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
 		})
 		update.onQuestion = question
-		if (savedInstanceState == null) update.install()
+		update.install()
 	}
 
 	override fun onDestroy() {

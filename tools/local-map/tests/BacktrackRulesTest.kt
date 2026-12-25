@@ -316,9 +316,41 @@ private fun export() {
 	check("all dots", Regex("\\[\"\\d\\d:").findAll(text).count() == 2 * 60 * 24 * 9)
 	check("brackets match", text.count { it == '[' } == text.count { it == ']' } && text.count { it == '{' } == text.count { it == '}' })
 	java.io.File(System.getProperty("java.io.tmpdir"), "backtrack-test.json").writeText(text.toString())
+	restore(text.toString(), stay)
 	val empty = StringBuilder()
 	check("empty history", BacktrackJson(empty, zone).write(Data(0, emptyList(), emptyList()), T0) { true } && "\"dots_by_day\": [\n]" in empty)
 	check("can be stopped", !BacktrackJson(StringBuilder(), zone).write(Data(100_000, emptyList(), emptyList()), T0) { it < 50 })
+}
+
+private class Restored : BacktrackReader.Target {
+	val stays = ArrayList<Stay>()
+	val cars = ArrayList<ParkedCar>()
+	val dots = ArrayList<BacktrackDot>()
+	override fun add(stay: Stay) { stays.add(stay) }
+	override fun add(car: ParkedCar) { cars.add(car) }
+	override fun add(dot: BacktrackDot) { dots.add(dot) }
+}
+
+/** The exported file, read back. */
+private fun restore(text: String, stay: Stay) {
+	val back = Restored()
+	BacktrackReader(back).read(text.reader().buffered())
+	check("stay restored", back.stays == listOf(stay.copy(lat = 45.50481, open = false)), back.stays)
+	check("car restored", back.cars == listOf(ParkedCar(T0, 45.5, -73.6, true)), back.cars)
+	check("dots restored, also over the change to summer time",
+		back.dots == (0 until 2 * 60 * 24 * 9).map { BacktrackDot(T0 + it * 30_000L, 45.5, -73.6) }, back.dots.size)
+	fun refused(bad: String) = try {
+		BacktrackReader(Restored()).read(bad.reader().buffered())
+		false
+	} catch (e: java.io.IOException) {
+		true
+	}
+	check("cut off file refused", refused(text.take(text.length / 2)))
+	check("last line missing refused", refused(text.trimEnd().dropLast(1)))
+	check("other files refused", refused("") && refused("{\n\"type\": \"FeatureCollection\"\n}") && refused("PK\u0003\u0004"))
+	check("impossible position refused", refused(text.replace("45.50481", "145.50481")))
+	val empty = StringBuilder().also { BacktrackJson(it).write(Data(0, emptyList(), emptyList()), T0) { true } }
+	check("empty history read back", !refused(empty.toString()))
 }
 
 fun main() {

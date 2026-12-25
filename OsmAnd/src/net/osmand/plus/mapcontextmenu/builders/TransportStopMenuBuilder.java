@@ -25,6 +25,7 @@ public class TransportStopMenuBuilder extends MenuBuilder {
 			builder.setLatLon(getLatLon());
 			builder.setLight(light);
 			builder.setShowNearestPoi(false);
+			builder.setMoreRows(getMoreRows());
 			builder.buildInternal(view);
 		}
 	}

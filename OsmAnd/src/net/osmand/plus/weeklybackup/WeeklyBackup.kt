@@ -12,6 +12,7 @@ import net.osmand.PlatformUtil
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.backtrack.BacktrackExport
+import net.osmand.plus.backtrack.BacktrackHelper
 import net.osmand.plus.settings.backend.backup.SettingsExporter
 import net.osmand.plus.settings.backend.backup.SettingsHelper.ExportProgressListener
 import net.osmand.plus.settings.backend.backup.exporttype.ExportType
@@ -136,6 +137,26 @@ class WeeklyBackup private constructor(private val app: OsmandApplication) {
 		}
 	}
 
+	@Volatile
+	var restoring = false
+		private set
+
+	/** Brings back a Backtrack copy, for the button in Settings. Entries that are already there are not added twice. */
+	fun restoreHistory(file: Uri) {
+		if (restoring) return
+		restoring = true
+		onChange?.invoke()
+		BacktrackHelper.get(app).restore({ resolver.openInputStream(file) }) { added ->
+			restoring = false
+			when (added) {
+				null -> app.showToastMessage(R.string.backtrack_restore_failed)
+				0 -> app.showToastMessage(R.string.backtrack_restore_nothing)
+				else -> app.showToastMessage(R.string.backtrack_restored)
+			}
+			onChange?.invoke()
+		}
+	}
+
 	private class Interrupted : IOException("Navigation started")
 
 	private fun workFolder() = File(app.cacheDir, "weekly_backup")
@@ -235,7 +256,10 @@ class WeeklyBackup private constructor(private val app: OsmandApplication) {
 
 		/** Everything here is small and the user's own. No maps, voices or map sources. */
 		private val TYPES = listOf(ExportType.PROFILE, ExportType.GLOBAL, ExportType.QUICK_ACTIONS, ExportType.FAVORITES,
-			ExportType.TRACKS, ExportType.GPX_DIR, ExportType.ACTIVE_MARKERS, ExportType.HISTORY_MARKERS, ExportType.ITINERARY_GROUPS)
+			ExportType.TRACKS, ExportType.GPX_DIR, ExportType.ACTIVE_MARKERS, ExportType.HISTORY_MARKERS, ExportType.ITINERARY_GROUPS,
+			ExportType.POI_TYPES, ExportType.AVOID_ROADS, ExportType.SEARCH_HISTORY, ExportType.NAVIGATION_HISTORY,
+			ExportType.OSM_NOTES, ExportType.OSM_EDITS, ExportType.ONLINE_ROUTING_ENGINES, ExportType.CUSTOM_RENDER_STYLE,
+			ExportType.CUSTOM_ROUTING)
 
 		@Volatile
 		private var instance: WeeklyBackup? = null

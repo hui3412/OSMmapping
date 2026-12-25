@@ -1729,16 +1729,6 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 						int dy = 0;
 						if (!menu.isLandscapeLayout()) {
 							TextView line1 = view.findViewById(R.id.context_menu_line1);
-							TextView line2 = view.findViewById(R.id.context_menu_line2);
-							int line2LineCount = 0;
-							int line2LineHeight = 0;
-							int line2MeasuredHeight = 0;
-							if (line2 != null) {
-								line2LineCount = line2.getLineCount();
-								line2LineHeight = line2.getLineHeight();
-								line2MeasuredHeight = line2.getMeasuredHeight();
-							}
-
 							int customAddressLineHeight = 0;
 							View customAddressLine = view.findViewById(R.id.context_menu_custom_address_line);
 							if (customAddressLine.getVisibility() == View.VISIBLE) {
@@ -1793,10 +1783,9 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 								transportBadgesHeight = transportBadgesContainer.getMeasuredHeight();
 							}
 							if (menuTopViewHeight != 0) {
-								int titleHeight = line1.getLineCount() * line1.getLineHeight()
-										+ line2LineCount * line2LineHeight + menuTitleTopBottomPadding;
-								if (titleHeight < line1.getMeasuredHeight() + line2MeasuredHeight) {
-									titleHeight = line1.getMeasuredHeight() + line2MeasuredHeight;
+								int titleHeight = line1.getLineCount() * line1.getLineHeight() + menuTitleTopBottomPadding;
+								if (titleHeight < line1.getMeasuredHeight()) {
+									titleHeight = line1.getMeasuredHeight();
 								}
 								newMenuTopViewHeight = menuTopViewHeightExcludingTitle + titleHeight
 										+ titleButtonHeight + customAddressLineHeight + downloadButtonsHeight
@@ -1806,12 +1795,11 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 										- (newMenuTopShadowAllHeight - menuTopShadowAllHeight));
 							} else {
 								menuTopViewHeightExcludingTitle = newMenuTopViewHeight - line1.getMeasuredHeight()
-										- line2MeasuredHeight - customAddressLineHeight	- titleButtonHeight
+										- customAddressLineHeight - titleButtonHeight
 										- downloadButtonsHeight - titleBottomButtonHeight - additionalButtonsHeight
 										- titleProgressHeight - transportBadgesHeight - line3Height - actionsHeight;
 
-								menuTitleTopBottomPadding = (line1.getMeasuredHeight() - line1.getLineCount() * line1.getLineHeight())
-										+ (line2MeasuredHeight - line2LineCount * line2LineHeight);
+								menuTitleTopBottomPadding = line1.getMeasuredHeight() - line1.getLineCount() * line1.getLineHeight();
 							}
 							// In the full screen state everything from the actions row down stays below the toolbar
 							View bottomButtons = view.findViewById(R.id.context_menu_bottom_buttons);
@@ -1919,6 +1907,7 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 			AndroidUtils.setCompoundDrawablesWithIntrinsicBounds(line2, null, null, null, null);
 			LinearLayout customAddressLine = view.findViewById(R.id.context_menu_custom_address_line);
 			customAddressLine.removeAllViews();
+			String streetText = null;
 			if (menu.hasCustomAddressLine()) {
 				menu.buildCustomAddressLine(customAddressLine);
 				AndroidUiHelper.updateVisibility(line2, false);
@@ -1936,21 +1925,22 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 							line2, icon, null, null, null);
 					line2.setCompoundDrawablePadding(dpToPx(5f));
 				}
-				if (!Algorithms.isEmpty(streetStr) && !menu.displayStreetNameInTitle()) {
-					if (line2Str.length() > 0) {
-						line2Str.append(", ");
-					}
-					line2Str.append(streetStr);
-				}
-				if (!TextUtils.isEmpty(line2Str)) {
+				boolean showStreet = !Algorithms.isEmpty(streetStr) && !menu.displayStreetNameInTitle();
+				if (!TextUtils.isEmpty(line2Str) || showStreet) {
 					if (!setFavoriteFolderPathText(line2)) {
 						line2.setText(line2Str.toString());
+						streetText = showStreet ? streetStr : null;
 					}
-					line2.setVisibility(View.VISIBLE);
+					line2.setVisibility(line2.length() > 0 ? View.VISIBLE : View.GONE);
 				} else {
 					line2.setVisibility(View.GONE);
 				}
 			}
+
+			// After the distance and the opening hours, which matter more
+			TextView street = view.findViewById(R.id.context_menu_street);
+			street.setText(streetText);
+			AndroidUiHelper.updateVisibility(street, streetText != null);
 
 			TextView line3 = view.findViewById(R.id.context_menu_line3);
 			CharSequence subtypeStr = menu.getSubtypeStr();
@@ -1991,12 +1981,7 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 			}
 			additionalInfoImageView.setVisibility(showAdditionalImage ? View.VISIBLE : View.GONE);
 
-			boolean showCompass = menu.displayDistanceDirection();
-			boolean showCompassSeparator = showAdditionalInfo && showCompass;
-			View compassSeparator = view.findViewById(R.id.info_compass_separator);
-			compassSeparator.setVisibility(showCompassSeparator ? View.VISIBLE : View.GONE);
-
-			updateAltitudeText(showAdditionalInfo || showCompass);
+			updateAltitudeText();
 		}
 
 		updateCompassVisibility();
@@ -2012,23 +1997,20 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 		return false;
 	}
 
-	private void updateAltitudeText(boolean addSeparator) {
-		View altitudeSeparator = view.findViewById(R.id.info_altitude_separator);
+	private void updateAltitudeText() {
 		View altitudeLayout = view.findViewById(R.id.altitude_layout);
 		TextView tvAltitude = view.findViewById(R.id.altitude);
 
-		if (tvAltitude.length() > 0) {
-			AndroidUiHelper.updateVisibility(altitudeSeparator, addSeparator);
-		} else {
-			altitudeSeparator.setVisibility(View.GONE);
+		if (tvAltitude.length() == 0) {
 			altitudeLayout.setVisibility(View.GONE);
 
 			menu.getFormattedAltitude(formattedAltitude -> {
 				if (!TextUtils.isEmpty(formattedAltitude) && !destroyed) {
-					AndroidUiHelper.updateVisibility(altitudeSeparator, addSeparator);
-
 					tvAltitude.setText(formattedAltitude);
 					altitudeLayout.setVisibility(View.VISIBLE);
+					updateAdditionalInfoVisibility();
+					// It may have started another line
+					runLayoutListener();
 				}
 			});
 		}
@@ -2041,39 +2023,28 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 				updateDistanceDirection();
 				compassView.setVisibility(View.VISIBLE);
 			} else {
-				compassView.setVisibility(View.INVISIBLE);
+				compassView.setVisibility(View.GONE);
 			}
 		}
 	}
 
+	/** Puts a dot between the parts that are shown, and hides the line when there are none. */
 	private void updateAdditionalInfoVisibility() {
 		if (view != null) {
-			View line3 = view.findViewById(R.id.context_menu_line3);
-			View additionalInfoImageView = view.findViewById(R.id.additional_info_image_view);
-			View additionalInfoTextView = view.findViewById(R.id.additional_info_text_view);
-			View compassView = view.findViewById(R.id.compass_layout);
-			View altitudeView = view.findViewById(R.id.altitude_layout);
-			View titleButtonContainer = view.findViewById(R.id.title_button_container);
-			View downloadButtonsContainer = view.findViewById(R.id.download_buttons_container);
-			View titleBottomButtonContainer = view.findViewById(R.id.title_bottom_button_container);
-			View titleProgressContainer = view.findViewById(R.id.title_progress_container);
-
-			if (line3.getVisibility() == View.GONE
-					&& additionalInfoImageView.getVisibility() == View.GONE
-					&& additionalInfoTextView.getVisibility() == View.GONE
-					&& compassView.getVisibility() == View.INVISIBLE
-					&& altitudeView.getVisibility() == View.GONE
-					&& titleButtonContainer.getVisibility() == View.GONE
-					&& downloadButtonsContainer.getVisibility() == View.GONE
-					&& titleBottomButtonContainer.getVisibility() == View.GONE) {
-				if (titleProgressContainer.getVisibility() == View.VISIBLE) {
-					view.findViewById(R.id.additional_info_row_container).setVisibility(View.GONE);
+			ViewGroup row = view.findViewById(R.id.additional_info_row);
+			boolean shown = false;
+			View separator = null;
+			for (int i = 0; i < row.getChildCount(); i++) {
+				View child = row.getChildAt(i);
+				if ("separator".equals(child.getTag())) {
+					separator = child;
+				} else {
+					boolean visible = child.getVisibility() == View.VISIBLE;
+					AndroidUiHelper.updateVisibility(separator, visible && shown);
+					shown |= visible;
 				}
-				view.findViewById(R.id.additional_info_row).setVisibility(View.GONE);
-			} else {
-				view.findViewById(R.id.additional_info_row_container).setVisibility(View.VISIBLE);
-				view.findViewById(R.id.additional_info_row).setVisibility(View.VISIBLE);
 			}
+			AndroidUiHelper.updateVisibility(view.findViewById(R.id.additional_info_row_container), shown);
 		}
 	}
 

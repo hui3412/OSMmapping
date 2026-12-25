@@ -7,10 +7,12 @@ SHERPA=https://github.com/k2-fsa/sherpa-onnx/releases/download
 
 # 1. OsmAnd resources, with this project's e-bike routing and voice changes
 if [ ! -d "$ROOT/resources/.git" ]; then
-	git init -q "$ROOT/resources"
-	git -C "$ROOT/resources" fetch -q --depth 1 https://github.com/osmandapp/OsmAnd-resources.git $RES_COMMIT
-	git -C "$ROOT/resources" checkout -q FETCH_HEAD
-	git -C "$ROOT/resources" apply "$REPO/tools/local-map/resources.patch"
+	# In a folder of its own first, so that a lost connection does not look like a finished one the next time
+	T=$ROOT/resources.part; rm -rf "$T"; git init -q "$T"
+	git -C "$T" fetch -q --depth 1 https://github.com/osmandapp/OsmAnd-resources.git $RES_COMMIT
+	git -C "$T" checkout -q FETCH_HEAD
+	git -C "$T" apply "$REPO/tools/local-map/resources.patch"
+	mv "$T" "$ROOT/resources"
 fi
 
 # 2. Android SDK

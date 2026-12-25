@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 	<string name="place_page_more">More</string>
+	<string name="place_more_details">More details</string>
 	<string name="place_page_more_actions">More actions</string>
 </resources>

@@ -59,14 +59,6 @@
 						android:layout_height="wrap_content"
 						android:layout_marginTop="@dimen/context_menu_subtitle_margin">
 
-						<TextView
-							android:id="@+id/context_menu_line2"
-							style="@style/TextAppearance.ContextMenuSubtitle"
-							android:layout_width="wrap_content"
-							android:layout_height="wrap_content"
-							android:layout_gravity="center_vertical"
-							android:text="@string/amenity_type_finance" />
-
 						<LinearLayout
 							android:id="@+id/context_menu_custom_address_line"
 							android:layout_width="wrap_content"
@@ -95,7 +87,6 @@
 				<LinearLayout
 					android:layout_width="wrap_content"
 					android:layout_height="wrap_content"
-					android:layout_marginTop="@dimen/content_padding_minimal"
 					android:layout_marginBottom="@dimen/content_padding_small_half"
 					android:gravity="top"
 					android:orientation="horizontal"
@@ -106,8 +97,24 @@
 						android:id="@+id/additional_info_row"
 						android:layout_width="wrap_content"
 						android:layout_height="wrap_content"
-						app:horizontalItemsSpacing="@dimen/content_padding_half"
-						app:verticalItemsSpacing="@dimen/content_padding_small_half">
+						app:horizontalItemsSpacing="@dimen/content_padding_small_half"
+						app:verticalItemsSpacing="@dimen/content_padding_minimal">
+
+						<!-- The dots between are shown by MapContextMenuFragment -->
+						<TextView
+							android:id="@+id/context_menu_line2"
+							style="@style/TextAppearance.ContextMenuSubtitle"
+							android:layout_width="wrap_content"
+							android:layout_height="wrap_content"
+							android:text="@string/amenity_type_finance" />
+
+						<TextView
+							android:layout_width="wrap_content"
+							android:layout_height="wrap_content"
+							android:tag="separator"
+							android:text="·"
+							android:textColor="?android:textColorSecondary"
+							android:visibility="gone" />
 
 						<net.osmand.plus.widgets.TextViewEx
 							android:id="@+id/context_menu_line3"
@@ -121,38 +128,13 @@
 							app:typefaceWeight="medium"
 							tools:text="Some really long string" />
 
-						<LinearLayout
-							android:id="@+id/additional_info_layout"
-							android:layout_width="wrap_content"
-							android:layout_height="wrap_content"
-							android:orientation="horizontal">
-
-							<androidx.appcompat.widget.AppCompatImageView
-								android:id="@+id/additional_info_image_view"
-								android:layout_width="wrap_content"
-								android:layout_height="wrap_content"
-								android:layout_gravity="top"
-								android:layout_marginEnd="@dimen/context_menu_padding_margin_small"
-								android:paddingTop="1dp"
-								tools:src="@drawable/ic_action_opening_hour_16" />
-
-							<TextView
-								android:id="@+id/additional_info_text_view"
-								android:layout_width="0dp"
-								android:layout_height="wrap_content"
-								android:layout_weight="1"
-								tools:text="Closed till 10:00" />
-
-						</LinearLayout>
-
 						<TextView
-							android:id="@+id/info_compass_separator"
 							android:layout_width="wrap_content"
 							android:layout_height="wrap_content"
-							android:text="•"
-							android:textColor="@color/icon_color_default_light"
-							android:visibility="gone"
-							tools:visibility="visible" />
+							android:tag="separator"
+							android:text="·"
+							android:textColor="?android:textColorSecondary"
+							android:visibility="gone" />
 
 						<LinearLayout
 							android:id="@+id/compass_layout"
@@ -181,13 +163,44 @@
 						</LinearLayout>
 
 						<TextView
-							android:id="@+id/info_altitude_separator"
 							android:layout_width="wrap_content"
 							android:layout_height="wrap_content"
-							android:text="•"
-							android:textColor="@color/icon_color_default_light"
-							android:visibility="gone"
-							tools:visibility="visible" />
+							android:tag="separator"
+							android:text="·"
+							android:textColor="?android:textColorSecondary"
+							android:visibility="gone" />
+
+						<LinearLayout
+							android:id="@+id/additional_info_layout"
+							android:layout_width="wrap_content"
+							android:layout_height="wrap_content"
+							android:orientation="horizontal">
+
+							<androidx.appcompat.widget.AppCompatImageView
+								android:id="@+id/additional_info_image_view"
+								android:layout_width="wrap_content"
+								android:layout_height="wrap_content"
+								android:layout_gravity="top"
+								android:layout_marginEnd="@dimen/context_menu_padding_margin_small"
+								android:paddingTop="1dp"
+								tools:src="@drawable/ic_action_opening_hour_16" />
+
+							<TextView
+								android:id="@+id/additional_info_text_view"
+								android:layout_width="0dp"
+								android:layout_height="wrap_content"
+								android:layout_weight="1"
+								tools:text="Closed till 10:00" />
+
+						</LinearLayout>
+
+						<TextView
+							android:layout_width="wrap_content"
+							android:layout_height="wrap_content"
+							android:tag="separator"
+							android:text="·"
+							android:textColor="?android:textColorSecondary"
+							android:visibility="gone" />
 
 						<LinearLayout
 							android:id="@+id/altitude_layout"
@@ -214,6 +227,25 @@
 								tools:text="177 m" />
 
 						</LinearLayout>
+
+						<TextView
+							android:layout_width="wrap_content"
+							android:layout_height="wrap_content"
+							android:tag="separator"
+							android:text="·"
+							android:textColor="?android:textColorSecondary"
+							android:visibility="gone" />
+
+						<TextView
+							android:id="@+id/context_menu_street"
+							style="@style/TextAppearance.ContextMenuSubtitle"
+							android:layout_width="wrap_content"
+							android:layout_height="wrap_content"
+							android:ellipsize="end"
+							android:maxLines="2"
+							android:visibility="gone"
+							tools:text="Rue Sainte-Catherine"
+							tools:visibility="visible" />
 
 					</net.osmand.plus.widgets.FlowLayout>
 

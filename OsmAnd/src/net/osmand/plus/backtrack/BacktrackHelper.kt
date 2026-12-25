@@ -24,6 +24,8 @@ import net.osmand.shared.gpx.primitives.Track
 import net.osmand.shared.gpx.primitives.TrkSegment
 import net.osmand.shared.gpx.primitives.WptPt
 import net.osmand.util.MapUtils
+import java.io.IOException
+import java.io.InputStream
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -275,6 +277,19 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 			done()
 		}
 		changed()
+	}
+
+	/** Brings back a history file. [done] gets the number of new entries, or null when that didn't work. */
+	fun restore(open: () -> InputStream?, done: (Int?) -> Unit) = background {
+		var added: Int? = null
+		try {
+			val input = open() ?: throw IOException("Cannot open the file")
+			added = input.bufferedReader().use { file -> store.restore { BacktrackReader(it).read(file) } }
+			lastDot = store.lastDot()
+			changed()
+		} finally {
+			app.runInUIThread { done(added) }
+		}
 	}
 
 	// Parked car

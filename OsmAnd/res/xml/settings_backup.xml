@@ -16,6 +16,12 @@
 		android:title="@string/import_from_file" />
 
 	<Preference
+		android:key="backtrack_restore"
+		android:layout="@layout/preference_button"
+		android:persistent="false"
+		android:title="@string/backtrack_restore" />
+
+	<Preference
 		android:layout="@layout/list_item_divider"
 		android:selectable="false" />
 

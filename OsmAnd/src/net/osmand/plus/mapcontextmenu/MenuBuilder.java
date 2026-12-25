@@ -48,6 +48,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.appcompat.widget.AppCompatImageView;
 import androidx.core.content.ContextCompat;
+import androidx.core.util.Consumer;
 
 import net.osmand.NativeLibrary.RenderedObject;
 import net.osmand.PlatformUtil;
@@ -149,6 +150,10 @@ public class MenuBuilder {
 	private boolean customOnlinePhotosPosition;
 
 	private final List<OsmandPlugin> menuPlugins = new ArrayList<>();
+
+	/** Rows of little use on the spot, shown under "More details". */
+	@Nullable
+	private LinearLayout moreRows;
 
 	@Nullable
 	private OnlinePhotosRowController onlinePhotosRowController;
@@ -302,11 +307,11 @@ public class MenuBuilder {
 	public void build(@NonNull ViewGroup view, @Nullable Object object) {
 		firstRow = true;
 		hidden = false;
+		moreRows = (LinearLayout) createRowContainer(view.getContext(), null);
 		buildTopInternal(view);
 		if (showTitleIfTruncated) {
 			buildTitleRow(view);
 		}
-		buildWithinRow(view);
 		buildNearestRows(view, object);
 
 		if (needBuildPlainMenuItems()) {
@@ -314,13 +319,47 @@ public class MenuBuilder {
 		}
 		buildInternal(view);
 		buildPluginRows(view, object);
+		buildWithinRow(view);
 
-		if (needBuildCoordinatesRow()) {
-			buildCoordinatesRow(view);
-		}
 		if (!isCustomOnlinePhotosPosition()) {
 			buildPhotosRow(view, object);
 		}
+		// The coordinates alone need no row to open first
+		boolean more = moreRows.getChildCount() > 0;
+		if (needBuildCoordinatesRow()) {
+			if (more) {
+				buildInMoreRows(view, this::buildCoordinatesRow);
+			} else {
+				buildCoordinatesRow(view);
+			}
+		}
+		if (more) {
+			buildRow(view, new BuildRowAttrs.Builder().setIconId(R.drawable.ic_action_info_dark)
+					.setText(app.getString(R.string.place_more_details)).setCollapsable(true)
+					.setCollapsableView(new CollapsableView(moreRows, this, true)).build());
+		}
+	}
+
+	@Nullable
+	protected LinearLayout getMoreRows() {
+		return moreRows;
+	}
+
+	/** For a builder that adds rows to the page of another one. */
+	public void setMoreRows(@Nullable LinearLayout moreRows) {
+		this.moreRows = moreRows;
+	}
+
+	/** Builds rows under "More details", or in the view itself when this page has no such row. */
+	protected void buildInMoreRows(@NonNull View view, @NonNull Consumer<View> rows) {
+		if (moreRows == null) {
+			rows.accept(view);
+			return;
+		}
+		boolean first = firstRow;
+		firstRow = moreRows.getChildCount() == 0;
+		rows.accept(moreRows);
+		firstRow = first;
 	}
 
 	public void buildNearestRows(@NonNull ViewGroup view, @Nullable Object object) {
@@ -440,6 +479,9 @@ public class MenuBuilder {
 			if (!Algorithms.isEmpty(polygons)) {
 				List<MenuObject> menuObjects = MenuObjectUtils.createMenuObjectsList(mapActivity, polygons, getLatLon());
 				Context context = viewGroup.getContext();
+				if (!isFirstRow()) {
+					buildRowDivider(viewGroup);
+				}
 				View rowContainer = createRowContainer(context, WITHIN_POLYGONS_ROW_KEY);
 				buildDetailsRow(rowContainer, getRowIcon(R.drawable.ic_action_pin_location),
 						app.getString(R.string.transport_nearby_routes), null,
@@ -864,7 +906,7 @@ public class MenuBuilder {
 			AndroidUtils.setMargins(llTextParams, icon == null ? dpToPx(16f) : 0, dpToPx(8f), 0, 0);
 			textPrefixView.setLayoutParams(llTextParams);
 			textPrefixView.setTypeface(DEFAULT);
-			textPrefixView.setTextSize(12);
+			textPrefixView.setTextSize(13);
 			textPrefixView.setTextColor(ColorUtilities.getSecondaryTextColor(app, !light));
 			textPrefixView.setMinLines(1);
 			textPrefixView.setMaxLines(1);
@@ -1044,7 +1086,7 @@ public class MenuBuilder {
 		AndroidUtils.setMargins(llTextParams, dpToPx(16f), dpToPx(8f), 0, 0);
 		textPrefixView.setLayoutParams(llTextParams);
 		textPrefixView.setTypeface(DEFAULT);
-		textPrefixView.setTextSize(12);
+		textPrefixView.setTextSize(13);
 		textPrefixView.setTextColor(ColorUtilities.getSecondaryTextColor(app, !light));
 		textPrefixView.setMinLines(1);
 		textPrefixView.setMaxLines(1);

@@ -311,14 +311,14 @@ public class GpxUiHelper {
 		String numberOfPoints = pointsCount > 0 ? app.getString(R.string.gpx_selection_number_of_points, String.valueOf(pointsCount)) : empty;
 		if (lastModified > 0) {
 			String formattedDate = OsmAndFormatter.getFormattedDate(app, lastModified);
-			description = app.getString(R.string.ltr_or_rtl_combine_via_comma, formattedDate, numberOfPoints);
+			description = numberOfPoints + " · " + formattedDate;
 		} else {
 			description = numberOfPoints;
 		}
 
 		if (!group.isVisible()) {
 			String hidden = app.getString(R.string.shared_string_hidden);
-			return app.getString(R.string.ltr_or_rtl_combine_via_bold_point, hidden, description);
+			return hidden + " · " + description;
 		}
 		return description;
 	}

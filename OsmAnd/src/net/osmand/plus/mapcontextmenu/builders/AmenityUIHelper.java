@@ -37,6 +37,7 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.helpers.LocaleHelper;
 import net.osmand.plus.mapcontextmenu.CollapsableView;
 import net.osmand.plus.mapcontextmenu.MenuBuilder;
+import net.osmand.plus.mapcontextmenu.PlaceFacts;
 import net.osmand.plus.mapcontextmenu.builders.rows.AmenityInfoRow;
 import net.osmand.plus.mapcontextmenu.builders.rows.PoiAdditionalUiRule;
 import net.osmand.plus.mapcontextmenu.builders.rows.PoiAdditionalUiRules;
@@ -89,6 +90,7 @@ public class AmenityUIHelper extends MenuBuilder {
 		Context context = view.getContext();
 		List<AmenityTagEntry> infoEntries = new ArrayList<>();
 		List<AmenityTagEntry> descriptions = new ArrayList<>();
+		List<AmenityTagEntry> details = new ArrayList<>();
 
 		List<AmenityTagEntry> visibleTags = additionalInfo.getVisibleTags(osmEditingEnabled,
 				preferredLangCandidates, genericRowKeys);
@@ -99,6 +101,8 @@ public class AmenityUIHelper extends MenuBuilder {
 			}
 			if (amenityEntry.isDescription) {
 				descriptions.add(amenityEntry);
+			} else if (isDetail(baseEntry)) {
+				details.add(amenityEntry);
 			} else {
 				infoEntries.add(amenityEntry);
 			}
@@ -113,9 +117,25 @@ public class AmenityUIHelper extends MenuBuilder {
 		for (AmenityTagEntry info : descriptions) {
 			buildAmenityRow(view, toAmenityInfoRow(context, info));
 		}
-		if (PluginsHelper.getActivePlugin(OsmEditingPlugin.class) != null) {
-			buildWikiDataRow(view);
+		AmenityTagEntriesBuilder.sortInfoEntries(details);
+		buildInMoreRows(view, rows -> {
+			for (AmenityTagEntry info : details) {
+				buildAmenityRow(rows, toAmenityInfoRow(context, info));
+			}
+			if (PluginsHelper.getActivePlugin(OsmEditingPlugin.class) != null) {
+				buildWikiDataRow(rows);
+			}
+		});
+	}
+
+	/** Raw map tags that the app has no name for, and those of little use on the spot. The user's own data is neither. */
+	private boolean isDetail(@NonNull AmenityTagEntry entry) {
+		if (genericRowKeys.contains(entry.key)) {
+			return false;
 		}
+		boolean unknown = entry.collapsableEntryType != AmenityTagEntry.CollapsableEntryType.POI_TYPE_GROUP
+				&& (entry.resolvedType == null || entry.resolvedType.getAdditionalType() == null);
+		return unknown || PlaceFacts.isDetail(entry.key);
 	}
 
 	@Nullable
@@ -509,7 +529,7 @@ public class AmenityUIHelper extends MenuBuilder {
 			LinearLayout.LayoutParams llTextParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
 			AndroidUtils.setMargins(llTextParams, icon == null ? dpToPx(16f) : 0, dpToPx(8f), 0, 0);
 			textPrefixView.setLayoutParams(llTextParams);
-			textPrefixView.setTextSize(12);
+			textPrefixView.setTextSize(13);
 			textPrefixView.setTextColor(getColor(R.color.text_color_secondary_light));
 			textPrefixView.setEllipsize(TextUtils.TruncateAt.END);
 			textPrefixView.setMinLines(1);
