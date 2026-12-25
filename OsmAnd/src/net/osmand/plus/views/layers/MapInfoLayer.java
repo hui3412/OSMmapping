@@ -629,11 +629,19 @@ public class MapInfoLayer extends OsmandMapLayer implements ICoveredScreenRectPr
 			ResolvedPanelAppearance rightAppearance = calculatePanelAppearance(WidgetsPanel.RIGHT, layoutMode, nightMode, following);
 			ResolvedPanelAppearance topAppearance = calculatePanelAppearance(WidgetsPanel.TOP, layoutMode, nightMode, following);
 			ResolvedPanelAppearance bottomAppearance = calculatePanelAppearance(WidgetsPanel.BOTTOM, layoutMode, nightMode, following);
+			ApplicationMode appMode = settings.getApplicationMode();
+			List<String> widgetsVisibility = MapWidgetInfo.getWidgetsVisibility(app, appMode, layoutMode);
 			for (MapWidgetInfo widgetInfo : widgetRegistry.getSideWidgets()) {
+				if (widgetInfo.isEnabledForAppMode(appMode, widgetsVisibility)) {
+					widgetInfo.widget.initView();
+				}
 				boolean right = widgetInfo.getWidgetPanel() == WidgetsPanel.RIGHT;
 				widgetInfo.widget.applyPanelAppearance(right ? rightAppearance : leftAppearance);
 			}
 			for (MapWidgetInfo widgetInfo : widgetRegistry.getVerticalWidgets()) {
+				if (widgetInfo.isEnabledForAppMode(appMode, widgetsVisibility)) {
+					widgetInfo.widget.initView();
+				}
 				boolean bottom = widgetInfo.getWidgetPanel() == WidgetsPanel.BOTTOM;
 				widgetInfo.widget.applyPanelAppearance(bottom ? bottomAppearance : topAppearance);
 			}

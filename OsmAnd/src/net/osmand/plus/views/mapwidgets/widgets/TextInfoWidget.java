@@ -223,6 +223,7 @@ public abstract class TextInfoWidget extends MapWidget implements ISupportSidePa
 	}
 
 	protected View getContentView() {
+		getView();
 		return container;
 	}
 

@@ -209,7 +209,9 @@ public class LanesWidget extends MapWidget {
 	public void detachView(@NonNull WidgetsPanel widgetsPanel, @NonNull List<MapWidgetInfo> widgets, @NonNull ApplicationMode mode) {
 		super.detachView(widgetsPanel, widgets, mode);
 		// Clear in case link to previous view of LanesWidget is lost
-		getSpecialContainer().removeView(getView());
+		if (isAttached()) {
+			getSpecialContainer().removeView(getView());
+		}
 	}
 
 	@NonNull

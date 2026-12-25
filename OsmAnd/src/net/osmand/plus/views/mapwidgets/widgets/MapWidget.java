@@ -85,6 +85,9 @@ public abstract class MapWidget implements PanelAppearanceConsumer {
 		if (view == null) {
 			view = UiUtilities.getInflater(mapActivity, nightMode).inflate(getLayoutId(), null);
 			setupView(view);
+			if (panelAppearance != null) {
+				onPanelAppearanceChanged(panelAppearance);
+			}
 		}
 		return view;
 	}
@@ -134,8 +137,7 @@ public abstract class MapWidget implements PanelAppearanceConsumer {
 	}
 
 	public void detachView(@NonNull WidgetsPanel widgetsPanel, @NonNull List<MapWidgetInfo> widgets, @NonNull ApplicationMode mode) {
-		View view = getView();
-		if (view.getParent() instanceof ViewGroup viewGroup) {
+		if (view != null && view.getParent() instanceof ViewGroup viewGroup) {
 			viewGroup.removeView(view);
 		}
 	}
@@ -171,8 +173,10 @@ public abstract class MapWidget implements PanelAppearanceConsumer {
 	public final void applyPanelAppearance(@NonNull ResolvedPanelAppearance appearance) {
 		panelAppearance = appearance;
 		nightMode = appearance.getNightMode();
-		getView();
-		onPanelAppearanceChanged(appearance);
+		// Most widgets are switched off: their view is only built, with this appearance, when it is needed
+		if (view != null) {
+			onPanelAppearanceChanged(appearance);
+		}
 	}
 
 	protected void onPanelAppearanceChanged(@NonNull ResolvedPanelAppearance appearance) {

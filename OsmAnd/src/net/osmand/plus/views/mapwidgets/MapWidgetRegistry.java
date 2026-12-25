@@ -162,7 +162,6 @@ public class MapWidgetRegistry {
 				widgetsOfPanel = new TreeSet<>();
 				newAllWidgets.put(panel, widgetsOfPanel);
 			}
-			widgetInfo.widget.initView();
 			widgetsOfPanel.add(widgetInfo);
 		}
 		allWidgets = newAllWidgets;

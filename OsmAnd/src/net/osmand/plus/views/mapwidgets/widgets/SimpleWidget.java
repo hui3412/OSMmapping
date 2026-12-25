@@ -165,6 +165,7 @@ public abstract class SimpleWidget extends TextInfoWidget implements ISupportWid
 	}
 
 	public void updateWidgetView() {
+		getView();
 		boolean showIcon = shouldShowIcon();
 		AndroidUiHelper.updateVisibility(imageView, showIcon);
 		updateWidgetName();
@@ -436,7 +437,8 @@ public abstract class SimpleWidget extends TextInfoWidget implements ISupportWid
 
 	@Override
 	protected View getContentView() {
-		return isVerticalWidget() ? getView() : container;
+		View view = getView();
+		return isVerticalWidget() ? view : container;
 	}
 
 	@Override

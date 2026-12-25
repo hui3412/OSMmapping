@@ -892,7 +892,7 @@ public class UiUtilities {
 
 		for (MapWidgetInfo widgetInfo : topWidgetsInfo) {
 			MapWidget widget = widgetInfo.widget;
-			if (!widget.isViewVisible() || !widgetInfo.isEnabledForAppMode(appMode, widgetsVisibility)) {
+			if (!widgetInfo.isEnabledForAppMode(appMode, widgetsVisibility) || !widget.isViewVisible()) {
 				continue;
 			}
 			if (widget instanceof StreetNameWidget) {
@@ -917,7 +917,7 @@ public class UiUtilities {
 
 		for (MapWidgetInfo widgetInfo : topWidgetsInfo) {
 			MapWidget widget = widgetInfo.widget;
-			if (!widget.isViewVisible() || !widgetInfo.isEnabledForAppMode(appMode, widgetsVisibility)) {
+			if (!widgetInfo.isEnabledForAppMode(appMode, widgetsVisibility) || !widget.isViewVisible()) {
 				continue;
 			}
 			if (widget instanceof SimpleWidget || widget instanceof CoordinatesBaseWidget || widget instanceof IComplexWidget) {
