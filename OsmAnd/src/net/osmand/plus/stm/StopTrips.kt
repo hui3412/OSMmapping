@@ -132,6 +132,7 @@ internal object StopTrips {
 						if (atStart) options.startMode else AccessMode.WALK, if (lastStep && ride.next == null) endMode else AccessMode.WALK,
 						IntArray(ride.to - ride.from + 1) { ride.trip.times[2 * (ride.from + it) + if (it == 0) 1 else 0] + shift })
 					leg.following = next
+					if (!aboard) leg.lastRide = LastRide.find(router, ride, moment.date.plusDays(step.day.toLong()), now.toLocalDateTime())
 					if (aboard) leg.stayOn = stayOn
 					leg.before = visits
 					visits = ArrayList()

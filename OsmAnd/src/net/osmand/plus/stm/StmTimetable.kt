@@ -63,10 +63,7 @@ internal object StmTimetable : ComponentCallbacks2 {
 	/** Finds departures in the background, loading the timetable first if needed. Answers on the UI thread; null means it failed. */
 	@Synchronized
 	fun nearby(app: OsmandApplication, lat: Double, lon: Double, answer: (NearbyDepartures?) -> Unit) {
-		if (!listening) {
-			listening = true
-			app.registerComponentCallbacks(this)
-		}
+		listen(app)
 		// One request at a time is enough, a load can take a few seconds
 		waiting.add(answer)
 		releaseLater = false
@@ -95,9 +92,21 @@ internal object StmTimetable : ComponentCallbacks2 {
 		}
 	}
 
-	/** Runs [work] with the current timetable and the seconds of its day, in the background. Answers on the UI thread; null means it failed. */
-	fun <T : Any> ask(app: OsmandApplication, work: (StmBoard, Int) -> T?, answer: (T?) -> Unit) {
+	@Synchronized
+	private fun listen(app: OsmandApplication) {
+		if (listening) return
+		listening = true
+		app.registerComponentCallbacks(this)
+	}
+
+	/**
+	 * Runs [work] with the current timetable and the seconds of its day, in the background. Answers on the UI thread; null
+	 * means it failed. Nothing is loaded and there is no answer when it is not [wanted] any more once its turn comes.
+	 */
+	fun <T : Any> ask(app: OsmandApplication, work: (StmBoard, Int) -> T?, answer: (T?) -> Unit, wanted: () -> Boolean = { true }) {
+		listen(app)
 		worker.execute {
+			if (!wanted()) return@execute
 			var result: T? = null
 			try {
 				val now = LocalDateTime.now(zone)
@@ -108,6 +117,34 @@ internal object StmTimetable : ComponentCallbacks2 {
 				log.error("Timetable", e)
 			} catch (e: OutOfMemoryError) {
 				log.error("Timetable: not enough memory", e)
+				board = null
+				pausedUntil = SystemClock.elapsedRealtime() + WAIT_AFTER_LOW_MEMORY
+			}
+			app.runInUIThread { answer(result) }
+		}
+	}
+
+	/**
+	 * Like [ask], for another day. Reads only the lines around [near], which is small, and keeps nothing of it.
+	 */
+	fun <T : Any> askDay(app: OsmandApplication, day: LocalDate, near: StmRouter.Point, work: (StmBoard) -> T?,
+		wanted: () -> Boolean, answer: (T?) -> Unit) {
+		worker.execute {
+			if (!wanted()) return@execute
+			var result: T? = null
+			try {
+				val known = board?.takeIf { it.day == day } ?: run {
+					val router = StmRouter()
+					router.only = StopMatch.around(router, near)
+					load(app, router, day)
+					StmBoard(router, day)
+				}
+				result = work(known)
+			} catch (_: InterruptedException) {
+			} catch (e: Exception) {
+				log.error("Timetable of $day", e)
+			} catch (e: OutOfMemoryError) {
+				log.error("Timetable of $day: not enough memory", e)
 				board = null
 				pausedUntil = SystemClock.elapsedRealtime() + WAIT_AFTER_LOW_MEMORY
 			}

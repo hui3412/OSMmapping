@@ -42,11 +42,10 @@ internal class StmBoard(val router: StmRouter, val day: LocalDate) {
 	}
 
 	/** Seconds since the start of the timetable's day. More than 86400 after midnight. */
-	fun seconds(now: LocalDateTime): Int =
-		(ChronoUnit.DAYS.between(day, now.toLocalDate()) * 86400 + now.toLocalTime().toSecondOfDay()).toInt()
+	fun seconds(now: LocalDateTime): Int = seconds(day, now)
 
 	/** Yesterday's timetable is good for the night, so nothing has to be loaded again at midnight. */
-	fun covers(now: LocalDateTime): Boolean = seconds(now) in 0 until NIGHT_END
+	fun covers(now: LocalDateTime): Boolean = covers(day, now)
 
 	/** Null when no stop is close enough. An empty list when nothing leaves any more. */
 	fun nearby(from: StmRouter.Point, now: Int, perLine: Int = 4): List<Place>? {
@@ -84,12 +83,8 @@ internal class StmBoard(val router: StmRouter, val day: LocalDate) {
 				value.second.isNotEmpty() && (group.distance <= ALL_LINES || key !in shown)
 			}.map { (key, value) ->
 				shown.add(key)
-				val pattern = value.first
-				// REM branches share the track and differ in where they end
-				Line(pattern.agency, pattern.type, pattern.line, if (pattern.agency == "REM") "REM" else pattern.ref,
-					shortHead(pattern.head),
-					value.second.sortedBy { it.time }.distinctBy { it.time / 60 }.take(perLine))
-			}.sortedWith(compareBy({ it.type == "bus" }, { it.line.toIntOrNull() ?: Int.MAX_VALUE }, { it.line }, { it.head }))
+				line(value.first, value.second.sortedBy { it.time }.distinctBy { it.time / 60 }.take(perLine))
+			}.sortedWith(order)
 			if (lines.isNotEmpty()) {
 				places.add(Place(group.name, router.stops[group.stops[0]].point, group.distance.toInt(), lines))
 			}
@@ -98,15 +93,61 @@ internal class StmBoard(val router: StmRouter, val day: LocalDate) {
 		return places
 	}
 
+	// REM branches share the track and differ in where they end
+	private fun line(pattern: StmRouter.Pattern, departures: List<Departure>) = Line(pattern.agency, pattern.type,
+		pattern.line, if (pattern.agency == "REM") "REM" else pattern.ref, shortHead(pattern.head), departures)
+
+	/**
+	 * Everything that leaves from a stop of the map from [now] on, or null when it is not clearly one of the timetable.
+	 * The lines of the stop itself come first, then those at the same station.
+	 */
+	fun atStop(stop: MapStop, now: Int): Place? {
+		val match = StopMatch.find(router, stop) { index ->
+			(callStart[index] until callStart[index + 1]).map { patterns[(calls[it] ushr 32).toInt()] }
+		} ?: return null
+		val lines = ArrayList<Line>()
+		val shown = HashSet<String>()
+		for (group in match.groups) {
+			val found = LinkedHashMap<String, Triple<StmRouter.Pattern, ArrayList<Departure>, HashSet<StmRouter.Trip>>>()
+			for ((index, only) in group) for (c in callStart[index] until callStart[index + 1]) {
+				val pattern = patterns[(calls[c] ushr 32).toInt()]
+				val key = key(pattern)
+				if (key in shown || only != null && StopMatch.way(pattern) !in only) continue
+				val position = (calls[c] and 0xffffffffL).toInt()
+				val (_, list, trips) = found.getOrPut(key) { Triple(pattern, ArrayList(), HashSet()) }
+				for (trip in patternTrips[(calls[c] ushr 32).toInt()]) {
+					val time = trip.times[2 * position + 1]
+					// A bus may stop twice at one station
+					if (time in now until LOADED && trips.add(trip)) list.add(Departure(time, trip.estimated))
+				}
+			}
+			shown.addAll(found.keys)
+			lines.addAll(found.values.filter { it.second.isNotEmpty() }.map { (pattern, list) ->
+				line(pattern, list.sortedBy { it.time }.distinctBy { it.time / 60 })
+			}.sortedWith(order))
+		}
+		val anchor = router.stops[match.anchor]
+		return Place(shortName(anchor.name), anchor.point, stop.point.distance(anchor.point).toInt(), lines)
+	}
+
 	companion object {
-		private const val NIGHT_END = 86400 + 4 * 3600
+		const val NIGHT_END = 86400 + 4 * 3600
+		/** Later departures belong to a day that is not loaded. */
+		private const val LOADED = 108000
 		private const val RADIUS = 900.0
 		private const val MAX_DISTANCE = 3000.0
 		private const val ALL_LINES = 300.0
 		private const val HORIZON = 8 * 3600
 		private const val MAX_PLACES = 25
 
-		private val platform = Regex(" - (Quai|Voie) \\w+$")
+		private val order = compareBy<Line>({ it.type == "bus" }, { it.line.toIntOrNull() ?: Int.MAX_VALUE }, { it.line }, { it.head })
+
+		fun seconds(day: LocalDate, now: LocalDateTime): Int =
+			(ChronoUnit.DAYS.between(day, now.toLocalDate()) * 86400 + now.toLocalTime().toSecondOfDay()).toInt()
+
+		fun covers(day: LocalDate, now: LocalDateTime): Boolean = seconds(day, now) in 0 until NIGHT_END
+
+		private val platform = Regex(" (- )?([Qq]uai|Voie) \\w+$")
 		private val headExtra = Regex("^(A\\d - |Station )| ?- ?Zone \\w$")
 
 		/** Without the stop code and the platform. */

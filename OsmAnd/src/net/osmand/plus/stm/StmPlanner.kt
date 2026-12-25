@@ -57,12 +57,16 @@ class ScheduledLeg(val board: Int, val arrival: Int, val waiting: Int, val nextD
 		internal set
 	/** The next departure after a stop. It is not in [nextDeparture], so that nobody expects the user to leave a stop early. */
 	internal var following: Pair<Int, Boolean>? = nextDeparture
+	internal var lastRide: LastRide? = null
+	/** "Last 24 tonight", when the trip depends on it. */
+	val warning: String? get() = lastRide?.text
 	val exitBuffer: Int get() = if (exitMode == AccessMode.WALK) 0 else (finish - arrival - finalWalk).coerceAtLeast(0)
 	fun boardingText(): String {
 		stayOn?.let { return it }
 		val wait = if (waiting > 0) "Wait ${StmPlanner.duration(waiting)}" else "Board"
-		val next = following?.let { "  ·  Next ${if (it.second) "≈ " else ""}${StmPlanner.clock(it.first)}" } ?: ""
-		return wait + next
+		val warn = warning?.let { "  ·  $it" } ?: ""
+		val next = following?.takeIf { lastRide?.last != false }?.let { "  ·  Next ${if (it.second) "≈ " else ""}${StmPlanner.clock(it.first)}" } ?: ""
+		return wait + warn + next
 	}
 	/** Shown at the end of the row, marked when the timetable is estimated. */
 	fun boardingTime(): String = (if (estimated) "≈ " else "") + StmPlanner.clock(board)
@@ -80,9 +84,10 @@ class ScheduledResult(cfg: TransportRoutingConfiguration, val leave: Int, val fi
 	override fun getWalkDist() = super.getWalkDist() + visits.sumOf { it.walkDist }
 	override fun getTravelTime() = finish - leave - getWalkTime()
 	override fun getChangeTime(current: TransportRouteResultSegment, next: TransportRouteResultSegment?) = 0
-	/** Only what is out of the ordinary: another day, an alternative, or an estimated timetable. */
+	/** Only what is out of the ordinary: a last ride, another day, an alternative, or an estimated timetable. */
 	fun note(): String = listOfNotNull(
 		advice,
+		getSegments().mapNotNull { (it as ScheduledLeg).warning }.distinct().joinToString(" · ").ifEmpty { null },
 		StmPlanner.dayLabel(day).takeIf { it != "Today" },
 		"Alternative".takeIf { alternative },
 		"≈ Estimated times".takeIf { getSegments().any { segment -> (segment as ScheduledLeg).estimated } }
@@ -225,6 +230,7 @@ object StmPlanner {
 						exit, option.leave, option.ride.finish, router.arrivalSpeed,
 						if (first) startMode else AccessMode.WALK, if (leg.next == null) endMode else AccessMode.WALK,
 						IntArray(leg.to - leg.from + 1) { leg.trip.times[2 * (leg.from + it) + if (it == 0) 1 else 0] })
+					segment.lastRide = LastRide.find(router, leg, search.date, now.toLocalDateTime())
 					segment.route = line(router, pattern)
 					segment.start = leg.from
 					segment.end = leg.to

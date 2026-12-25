@@ -64,6 +64,8 @@ internal class StmRouter(
 	lateinit var stops: Array<Stop>
 	var trips = ArrayList<Trip>()
 		private set
+	/** Loads only the trips of these patterns, for a look at one place. [stops] is known when it is asked. */
+	var only: ((Pattern) -> Boolean)? = null
 
 	/** Uses a timetable that is already in memory. Only for the same day, and not when arriving by a set time. */
 	fun share(loaded: StmRouter) {
@@ -83,6 +85,14 @@ internal class StmRouter(
 	}
 
 	private fun DataInputStream.text() = String(ByteArray(readInt()).also { readFully(it) }, Charsets.UTF_8)
+	private fun DataInputStream.skipAll(count: Int) {
+		var remaining = count
+		while (remaining > 0) {
+			val n = skipBytes(remaining)
+			require(n > 0)
+			remaining -= n
+		}
+	}
 	private fun checkCancelled() {
 		if (Thread.currentThread().isInterrupted) throw InterruptedException()
 	}
@@ -110,6 +120,7 @@ internal class StmRouter(
 				if (pattern.type != "bus") for (i in path.indices) stops[pattern.stop(i)].rail = true
 				pattern
 			}
+			val wanted = only?.let { keep -> BooleanArray(patterns.size) { keep(patterns[it]) } }
 			repeat(data.readInt()) {
 				checkCancelled()
 				val days = HashSet<String>()
@@ -117,14 +128,17 @@ internal class StmRouter(
 				val offsets = calendar.filterValues { it in days }.keys
 				var remaining = data.readInt()
 				if (offsets.isEmpty()) {
-					while (remaining > 0) {
-						val n = data.skipBytes(remaining)
-						require(n > 0)
-						remaining -= n
-					}
+					data.skipAll(remaining)
+					remaining = 0
 				}
 				while (remaining > 0) {
-					val pattern = patterns[data.readInt()]
+					val number = data.readInt()
+					val pattern = patterns[number]
+					if (wanted != null && !wanted[number]) {
+						data.skipAll(2 + pattern.path.size * 4)
+						remaining -= 6 + pattern.path.size * 4
+						continue
+					}
 					val times = IntArray(pattern.path.size * 2)
 					times[0] = data.readInt()
 					for (i in 1..times.lastIndex) times[i] = times[i-1] + data.readUnsignedShort()

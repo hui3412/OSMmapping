@@ -7,7 +7,6 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -136,38 +135,15 @@ class NearbySheet : BottomSheetDialogFragment() {
 				LinearLayout.LayoutParams(dp(16), dp(16)))
 			setOnClickListener { showOnMap(place) }
 		})
-		for (line in place.lines) card.addView(row(line, now).apply { setOnClickListener { showOnMap(place) } })
+		for (line in place.lines) card.addView(StmStyle.row(requireContext(), night, line, line.departures, now).apply { setOnClickListener { showOnMap(place) } })
 		content.addView(card, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
 			.apply { setMargins(dp(16), dp(12), dp(16), 0) })
-	}
-
-	private fun row(line: StmBoard.Line, now: Int) = LinearLayout(requireContext()).apply {
-		gravity = Gravity.CENTER_VERTICAL
-		minimumHeight = dp(48)
-		setPadding(dp(16), dp(4), dp(16), dp(4))
-		setBackgroundResource(AndroidUtils.resolveAttribute(context, android.R.attr.selectableItemBackground))
-		addView(FrameLayout(context).apply {
-			minimumWidth = dp(44)
-			addView(StmStyle.label(context, night, line.agency, line.type, line.ref), FrameLayout.LayoutParams(
-				ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL))
-		})
-		addView(text(line.head, 15f, primary()).apply {
-			setPaddingRelative(dp(10), 0, dp(10), 0)
-			maxLines = 2
-			ellipsize = android.text.TextUtils.TruncateAt.END
-		}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-		addView(LinearLayout(context).apply {
-			orientation = LinearLayout.VERTICAL
-			gravity = Gravity.END
-			addView(text(StmBoard.label(line.departures[0], now, getString(R.string.nearby_now)), 15f, primary()))
-			val later = line.departures.drop(1)
-			if (later.isNotEmpty()) addView(text(later.joinToString("  ") { StmBoard.clock(it.time) }, 13f, secondary()))
-		})
 	}
 
 	private fun showOnMap(place: StmBoard.Place) {
 		val activity = activity as? MapActivity ?: return
 		dismissAllowingStateLoss()
+		StopDepartures.onTapped(place)
 		app.settings.setMapLocationToShow(place.point.lat, place.point.lon, 17,
 			PointDescription(PointDescription.POINT_TYPE_MARKER, place.name), false, null)
 		MapActivity.launchMapActivityMoveToTop(activity)
