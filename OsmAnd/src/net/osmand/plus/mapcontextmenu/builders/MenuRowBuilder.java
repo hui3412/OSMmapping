@@ -118,7 +118,7 @@ public class MenuRowBuilder {
 			int startMargin = parentRow ? (icon == null ? dpToPx(16f) : 0) : 0;
 			AndroidUtils.setMargins(llTextParams, startMargin, dpToPx(8f), 0, 0);
 			textPrefixView.setLayoutParams(llTextParams);
-			textPrefixView.setTextSize(12);
+			textPrefixView.setTextSize(13);
 			textPrefixView.setTextColor(getColor(R.color.text_color_secondary_light));
 			textPrefixView.setEllipsize(TextUtils.TruncateAt.END);
 			textPrefixView.setMinLines(1);
@@ -133,7 +133,7 @@ public class MenuRowBuilder {
 			int startMargin = parentRow ? (icon == null ? dpToPx(16f) : 0) : 0;
 			AndroidUtils.setMargins(llTextParams, startMargin, 0, 0, dpToPx(8f));
 			textSuffixView.setLayoutParams(llTextParams);
-			textSuffixView.setTextSize(12);
+			textSuffixView.setTextSize(13);
 			textSuffixView.setTextColor(getColor(R.color.text_color_secondary_light));
 			textSuffixView.setEllipsize(TextUtils.TruncateAt.END);
 			textSuffixView.setMinLines(1);

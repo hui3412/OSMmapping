@@ -95,8 +95,10 @@ public class AmenityMenuBuilder extends MenuBuilder {
 		buildInternalRows(view);
 
 		buildNearestRows((ViewGroup) view);
-		buildAltNamesRow((ViewGroup) view);
-		buildNamesRow((ViewGroup) view);
+		buildInMoreRows(view, rows -> {
+			buildAltNamesRow((ViewGroup) rows);
+			buildNamesRow((ViewGroup) rows);
+		});
 		if (!amenityUIHelper.isFirstRow()) {
 			firstRow = amenityUIHelper.isFirstRow();
 		}
@@ -105,6 +107,7 @@ public class AmenityMenuBuilder extends MenuBuilder {
 	public void buildInternalRows(@NonNull View view) {
 		amenityUIHelper = new AmenityUIHelper(mapActivity, infoBundle);
 		amenityUIHelper.setLight(isLightContent());
+		amenityUIHelper.setMoreRows(getMoreRows());
 		amenityUIHelper.setLatLon(getLatLon());
 		amenityUIHelper.setCollapseExpandListener(getCollapseExpandListener());
 		amenityUIHelper.buildInternal(view);
