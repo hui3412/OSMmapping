@@ -7,6 +7,7 @@ import android.graphics.Rect
 import android.os.SystemClock
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.TouchDelegate
 import android.view.View
 import android.widget.FrameLayout
@@ -42,7 +43,9 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 	private var failed = false
 	private var askedAt: Location? = null
 	private var touchArea: Rect? = null
+	private var iconArea: Rect? = null
 
+	private val header = LinearLayout(context)
 	private val title = TextView(context)
 	private val arrow = ImageView(context)
 	private val onBoard = ImageView(context)
@@ -53,16 +56,18 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 	init {
 		orientation = VERTICAL
 		visibility = GONE
-		isFocusable = true
 		setPadding(0, 0, 0, dp(8))
-		setBackgroundResource(AndroidUtils.resolveAttribute(context, android.R.attr.selectableItemBackground))
+		// A tap beside the rows opens the list too, for a screen reader the title is enough
+		importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
 
 		title.setText(R.string.nearby_departures)
 		title.textSize = 13f
 		arrow.setImageResource(R.drawable.ic_settings_chevron)
-		addView(LinearLayout(context).apply {
+		addView(header.apply {
 			gravity = Gravity.CENTER_VERTICAL
 			setPadding(dp(16), 0, dp(16), dp(2))
+			setBackgroundResource(AndroidUtils.resolveAttribute(context, android.R.attr.selectableItemBackground))
+			setOnClickListener { open() }
 			addView(title, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
 			// As high as the arrow for the layout, so the card stays the same
 			addView(onBoard, LayoutParams(dp(TOUCH), dp(TOUCH)).apply {
@@ -83,6 +88,7 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 			addView(rows)
 			addView(message, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL))
 		})
+		message.setOnClickListener { open() }
 		setOnClickListener { open() }
 
 		clipChildren = false
@@ -120,26 +126,37 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 		startOrStop()
 	}
 
-	/** The icon can be touched in the whole [TOUCH] square, a bit above this section and a bit into the first row. */
+	/**
+	 * The title and the icon are low, so they can be touched a bit above this section and a bit into the first row: the
+	 * icon in its whole [TOUCH] square, the title beside it.
+	 */
 	override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
 		super.onLayout(changed, l, t, r, b)
-		val card = parent as? View
-		if (onBoard.visibility != VISIBLE) {
-			clearTouchArea()
-			return
-		}
-		val header = onBoard.parent as View
-		val area = Rect(onBoard.left, onBoard.top, onBoard.right, onBoard.bottom).apply { offset(header.left, header.top) }
-		val onCard = Rect(area).apply { offset(l, t) }
-		if (onCard == touchArea) return
+		val icon = if (onBoard.visibility != VISIBLE) null else
+			Rect(onBoard.left, onBoard.top, onBoard.right, onBoard.bottom).apply { offset(header.left, header.top) }
+		val whole = Rect(header.left, header.top - dp(TOUCH_AROUND), header.right, header.bottom + dp(TOUCH_AROUND) - header.paddingBottom)
+		val onCard = Rect(whole).apply { offset(l, t) }
+		if (onCard == touchArea && icon == iconArea) return
 		touchArea = onCard
-		touchDelegate = TouchDelegate(area, onBoard)
-		card?.touchDelegate = TouchDelegate(onCard, onBoard)
+		iconArea = icon
+		touchDelegate = Areas(whole, icon)
+		(parent as? View)?.touchDelegate = Areas(onCard, icon?.let { Rect(it).apply { offset(l, t) } })
 	}
+
+	private inner class Areas(whole: Rect, icon: Rect?) : TouchDelegate(whole, header) {
+		private val first = icon?.let { TouchDelegate(it, onBoard) }
+
+		override fun onTouchEvent(event: MotionEvent) = first?.onTouchEvent(event) == true || super.onTouchEvent(event)
+	}
+
+	/** Before the first row, which would take a touch that is meant for the title above it. */
+	override fun onInterceptTouchEvent(event: MotionEvent): Boolean =
+		event.actionMasked == MotionEvent.ACTION_DOWN && event.y < header.bottom + dp(TOUCH_AROUND) - header.paddingBottom
 
 	private fun clearTouchArea() {
 		if (touchArea == null) return
 		touchArea = null
+		iconArea = null
 		touchDelegate = null
 		(parent as? View)?.touchDelegate = null
 	}
@@ -234,16 +251,20 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 		rows.removeAllViews()
 		for (index in 0 until rowCount) {
 			val row = list.getOrNull(index)
-			rows.addView(if (row != null) rowView(row, departures!!.now) else emptyRow(),
+			rows.addView(if (row != null) rowView(row, departures!!) else emptyRow(),
 				LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 		}
 	}
 
-	private fun rowView(row: StmBoard.Row, now: Int): View {
+	private fun rowView(row: StmBoard.Row, near: NearbyDepartures): View {
+		val now = near.now
 		// The first one is the next that can still be caught
 		val next = row.line.departures.filter { it.time >= row.departure.time }.take(2)
 		return rowView(StmStyle.label(context, night, row.line.agency, row.line.type, row.line.ref), row.line.head, row.place.name,
-			StmBoard.due(row.departure, now, context.getString(R.string.nearby_now)), StmBoard.times(next, now))
+			StmBoard.due(row.departure, now, context.getString(R.string.nearby_now)), StmBoard.times(next, now)).apply {
+			setBackgroundResource(AndroidUtils.resolveAttribute(context, android.R.attr.selectableItemBackground))
+			setOnClickListener { activity?.let { LineSheet.show(it, near.day, row.line, row.departure) } }
+		}
 	}
 
 	/** Same height as the others, so the card does not move. */
@@ -261,7 +282,7 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 		val primary = ColorUtilities.getPrimaryTextColor(context, night)
 		return LinearLayout(context).apply {
 			gravity = Gravity.CENTER_VERTICAL
-			minimumHeight = dp(44)
+			minimumHeight = dp(48)
 			setPadding(dp(16), dp(2), dp(16), dp(2))
 			addView(FrameLayout(context).apply {
 				addView(badge, FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL))

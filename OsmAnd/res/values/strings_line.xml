@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="line_directions">Directions here</string>
+	<string name="line_other_direction">Other direction, %1$s</string>
+	<string name="line_previous_run">Previous, %1$s</string>
+	<string name="line_next_run">Next, %1$s</string>
+	<string name="line_drop_off_only">Drop-off only</string>
+	<string name="line_boarding_only">Boarding only</string>
+	<string name="line_gone">These times have changed. Open the stop again.</string>
+	<plurals name="line_earlier_stops">
+		<item quantity="one">%1$d earlier stop</item>
+		<item quantity="other">%1$d earlier stops</item>
+	</plurals>
+</resources>

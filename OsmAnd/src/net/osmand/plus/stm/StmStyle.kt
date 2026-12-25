@@ -50,14 +50,17 @@ object StmStyle {
 		}
 	}
 
+	/** The colour of any line, also for the map. */
+	internal fun color(agency: String, type: String, ref: String): Int = when (agency) {
+		"STM" -> color(type, ref).takeIf { it != 0 } ?: 0xFF009EE0.toInt()
+		"REM" -> 0xFF5E8C00.toInt()
+		else -> 0xFF3A3A3C.toInt()
+	}
+
 	/** Small label with the line's number in its colour. */
 	fun label(context: Context, night: Boolean, agency: String, type: String, ref: String): TextView {
 		fun dp(size: Float) = AndroidUtils.dpToPx(context, size)
-		val color = when (agency) {
-			"STM" -> color(type, ref).takeIf { it != 0 } ?: 0xFF009EE0.toInt()
-			"REM" -> 0xFF5E8C00.toInt()
-			else -> 0xFF3A3A3C.toInt()
-		}
+		val color = color(agency, type, ref)
 		val outlined = color == purple && ref.toIntOrNull() in peak
 		return TextView(context).apply {
 			text = ref
