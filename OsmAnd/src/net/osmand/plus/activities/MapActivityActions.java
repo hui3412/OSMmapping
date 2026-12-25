@@ -19,6 +19,7 @@ import net.osmand.data.PointDescription;
 import net.osmand.plus.OsmAndLocationProvider;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.backtrack.BacktrackActions;
 import net.osmand.plus.Version;
 import net.osmand.plus.backup.ui.BackupAuthorizationFragment;
 import net.osmand.plus.backup.ui.BackupCloudFragment;
@@ -91,6 +92,7 @@ public class MapActivityActions extends MapActions {
 	public static final int CHANGE_POSITION_ITEM_ORDER = 3000;
 	public static final int EDIT_GPX_WAYPOINT_ITEM_ORDER = 9000;
 	public static final int ADD_GPX_WAYPOINT_ITEM_ORDER = 9000;
+	public static final int PARK_BIKE_ITEM_ORDER = 10600;
 	public static final int MEASURE_DISTANCE_ITEM_ORDER = 13000;
 	public static final int AVOID_ROAD_ITEM_ORDER = 14000;
 
@@ -194,6 +196,15 @@ public class MapActivityActions extends MapActions {
 				|| (PluginsHelper.isActive(OsmandMonitoringPlugin.class))) {
 			adapter.addItem(addGpxItem);
 		}
+
+		adapter.addItem(new ContextMenuItem(MAP_CONTEXT_MENU_ACTIONS + "park_bike")
+				.setTitleId(R.string.park_bike_here, activity)
+				.setIcon(R.drawable.ic_action_bicycle_dark)
+				.setOrder(PARK_BIKE_ITEM_ORDER)
+				.setListener((callback, view, item, isChecked) -> {
+					BacktrackActions.parkBike(activity, latitude, longitude);
+					return true;
+				}));
 
 		adapter.addItem(new ContextMenuItem(MAP_CONTEXT_MENU_MEASURE_DISTANCE)
 				.setTitleId(R.string.plan_route, activity)

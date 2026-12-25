@@ -22,6 +22,12 @@
 		android:title="@string/backtrack_car_walk" />
 
 	<Preference
+		android:key="backtrack_car_meter"
+		android:layout="@layout/backtrack_page_row"
+		android:persistent="false"
+		android:title="@string/meter" />
+
+	<Preference
 		android:key="backtrack_car_save"
 		android:layout="@layout/backtrack_plain_row"
 		android:persistent="false"
@@ -45,6 +51,43 @@
 		android:layout="@layout/preference_switch_row"
 		android:summary="@string/backtrack_parking_descr"
 		android:title="@string/backtrack_parking" />
+
+	<PreferenceCategory
+		android:key="backtrack_bike_group"
+		android:layout="@layout/preference_category_with_descr"
+		android:title="@string/parked_bike"
+		app:iconSpaceReserved="false" />
+
+	<Preference
+		android:key="backtrack_bike"
+		android:layout="@layout/backtrack_page_row"
+		android:persistent="false"
+		android:title="@string/parked_bike" />
+
+	<Preference
+		android:key="backtrack_bike_walk"
+		android:layout="@layout/backtrack_page_row"
+		android:persistent="false"
+		android:title="@string/parked_bike_walk" />
+
+	<Preference
+		android:key="backtrack_bike_meter"
+		android:layout="@layout/backtrack_page_row"
+		android:persistent="false"
+		android:title="@string/meter" />
+
+	<Preference
+		android:key="backtrack_bike_save"
+		android:layout="@layout/backtrack_plain_row"
+		android:persistent="false"
+		android:summary="@string/backtrack_car_save_descr"
+		android:title="@string/park_bike_here" />
+
+	<Preference
+		android:key="backtrack_bike_clear"
+		android:layout="@layout/backtrack_plain_row"
+		android:persistent="false"
+		android:title="@string/parked_forget" />
 
 	<PreferenceCategory
 		android:key="backtrack_history"

@@ -7,6 +7,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.preference.Preference
 import androidx.preference.TwoStatePreference
 import net.osmand.plus.R
+import net.osmand.plus.activities.MapActivity
 import net.osmand.plus.settings.backend.preferences.CommonPreference
 import net.osmand.plus.settings.fragments.BaseSettingsFragment
 import net.osmand.plus.settings.fragments.SettingsCards
@@ -14,7 +15,7 @@ import net.osmand.plus.settings.fragments.SettingsScreenType
 import net.osmand.plus.settings.fragments.voice.SliderDialog
 import net.osmand.plus.utils.OsmAndFormatter
 
-/** The parked car, the history, and both backtracks: the detailed one started by hand, and the dots that can stay on. */
+/** The parked car and bike, the history, and both backtracks: the detailed one started by hand, and the dots that can stay on. */
 class BacktrackFragment : BaseSettingsFragment() {
 
 	private val helper get() = BacktrackHelper.get(app)
@@ -58,7 +59,7 @@ class BacktrackFragment : BaseSettingsFragment() {
 
 	override fun onResume() {
 		super.onResume()
-		helper.lookForCar { if (isAdded) setupCar() }
+		helper.lookForCar { if (isAdded) setupParked() }
 		setupRestart()
 		// May have been turned off in the notification
 		findPreference<TwoStatePreference>(settings.BACKTRACK_ON.id)?.isChecked = settings.BACKTRACK_ON.get()
@@ -85,26 +86,53 @@ class BacktrackFragment : BaseSettingsFragment() {
 		}
 	}
 
-	private fun setupCar() {
-		val car = helper.car
-		row("backtrack_car").apply {
-			isVisible = car != null
-			summary = car?.let { BacktrackActions.describe(app, requireContext(), it) }
-			icon = tile(R.drawable.ic_action_parking_dark, R.color.settings_tile_blue)
+	private fun setupParked() {
+		setupParked(false)
+		setupParked(true)
+	}
+
+	private fun setupParked(bike: Boolean) {
+		val spot = helper.parked(bike)
+		val key = if (bike) "backtrack_bike" else "backtrack_car"
+		row(key).apply {
+			isVisible = spot != null
+			summary = spot?.let { BacktrackActions.describe(app, requireContext(), it) }
+			icon = if (bike) tile(R.drawable.ic_action_bicycle_dark, R.color.settings_tile_green)
+				else tile(R.drawable.ic_action_parking_dark, R.color.settings_tile_blue)
 		}
-		row("backtrack_car_walk").apply {
-			isVisible = car != null
+		row(key + "_walk").apply {
+			isVisible = spot != null
 			icon = tile(R.drawable.ic_action_pedestrian_dark, R.color.settings_tile_green)
 		}
-		row("backtrack_car_save").icon = tile(R.drawable.ic_action_marker_dark, R.color.settings_tile_orange)
-		row("backtrack_car_clear").apply {
-			isVisible = car != null
+		row(key + "_meter").apply {
+			isVisible = spot != null
+			if (spot != null) {
+				title = BacktrackActions.meterText(requireContext(), spot)
+				summary = BacktrackActions.meterNote(requireContext(), spot)
+			}
+			icon = tile(R.drawable.ic_action_timer, R.color.settings_tile_indigo)
+		}
+		row(key + "_save").icon = tile(R.drawable.ic_action_marker_dark, R.color.settings_tile_orange)
+		row(key + "_clear").apply {
+			isVisible = spot != null
 			icon = tile(R.drawable.ic_action_remove_dark, R.color.settings_tile_gray)
 		}
 	}
 
+	private fun clickParked(activity: MapActivity, bike: Boolean, action: String) {
+		val done = { if (isAdded) setupParked(bike) }
+		if (action == "save") return BacktrackActions.parkHere(activity, bike, done)
+		val spot = helper.parked(bike) ?: return
+		when (action) {
+			"" -> BacktrackActions.open(activity, spot.lat, spot.lon, BacktrackActions.name(activity, spot), spot)
+			"walk" -> BacktrackActions.walkTo(activity, spot)
+			"meter" -> BacktrackActions.chooseMeter(activity, isNightMode, spot, done)
+			"clear" -> helper.unpark(bike, done)
+		}
+	}
+
 	override fun setupPreferences() {
-		setupCar()
+		setupParked()
 		setupRestart()
 		row("backtrack_timeline").icon = tile(R.drawable.ic_action_time_span, R.color.settings_tile_indigo)
 		row("backtrack_places").icon = tile(R.drawable.ic_action_building, R.color.settings_tile_purple)
@@ -162,12 +190,10 @@ class BacktrackFragment : BaseSettingsFragment() {
 	override fun onPreferenceClick(preference: Preference): Boolean {
 		val activity = mapActivity ?: return false
 		when (preference.key) {
-			"backtrack_car" -> helper.car?.let {
-				BacktrackActions.open(activity, it.lat, it.lon, getString(R.string.backtrack_car), it)
-			}
-			"backtrack_car_walk" -> helper.car?.let { BacktrackActions.walkToCar(activity, it) }
-			"backtrack_car_save" -> BacktrackActions.parkHere(activity) { if (isAdded) setupCar() }
-			"backtrack_car_clear" -> helper.unpark { if (isAdded) setupCar() }
+			"backtrack_car", "backtrack_car_walk", "backtrack_car_meter", "backtrack_car_save", "backtrack_car_clear" ->
+				clickParked(activity, false, preference.key.removePrefix("backtrack_car").removePrefix("_"))
+			"backtrack_bike", "backtrack_bike_walk", "backtrack_bike_meter", "backtrack_bike_save", "backtrack_bike_clear" ->
+				clickParked(activity, true, preference.key.removePrefix("backtrack_bike").removePrefix("_"))
 			"backtrack_restart" -> if (!BacktrackHelper.canRecord(app)) {
 				askLocation.launch(LOCATION)
 			} else if (Build.VERSION.SDK_INT >= 30) {
@@ -186,7 +212,7 @@ class BacktrackFragment : BaseSettingsFragment() {
 			"backtrack_clear" -> AlertDialog.Builder(themedInflater.context).setTitle(R.string.backtrack_clear)
 				.setMessage(R.string.backtrack_clear_descr)
 				.setNegativeButton(R.string.shared_string_cancel, null)
-				.setPositiveButton(R.string.shared_string_delete) { _, _ -> helper.clear { if (isAdded) setupCar() } }.show()
+				.setPositiveButton(R.string.shared_string_delete) { _, _ -> helper.clear { if (isAdded) setupParked() } }.show()
 			else -> {
 				val choice = choices.find { it.pref.id == preference.key } ?: return super.onPreferenceClick(preference)
 				val values = choice.values

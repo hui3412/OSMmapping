@@ -66,6 +66,8 @@ import net.osmand.plus.OsmAndTaskManager;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.backtrack.ParkedCar;
+import net.osmand.plus.backtrack.VisitsRow;
 import net.osmand.plus.chooseplan.ChoosePlanFragment;
 import net.osmand.plus.chooseplan.OsmAndFeature;
 import net.osmand.plus.gallery.attached.AttachedMediaRowController;
@@ -320,6 +322,7 @@ public class MenuBuilder {
 		buildInternal(view);
 		buildPluginRows(view, object);
 		buildWithinRow(view);
+		buildVisitsRow(view, object);
 
 		if (!isCustomOnlinePhotosPosition()) {
 			buildPhotosRow(view, object);
@@ -338,6 +341,31 @@ public class MenuBuilder {
 					.setText(app.getString(R.string.place_more_details)).setCollapsable(true)
 					.setCollapsableView(new CollapsableView(moreRows, this, true)).build());
 		}
+	}
+
+	/** How often the user was here. It is read in the background, and nothing is shown when they never were. */
+	private void buildVisitsRow(@NonNull ViewGroup view, @Nullable Object object) {
+		LatLon place = getLatLon();
+		if (place == null || object instanceof ParkedCar) {
+			return;
+		}
+		LinearLayout row = (LinearLayout) createRowContainer(view.getContext(), null);
+		boolean first = isFirstRow();
+		view.addView(row);
+		VisitsRow.load(app, place.getLatitude(), place.getLongitude(), (text, time) -> {
+			if (isHidden() || row.getParent() == null || row.getChildCount() > 0) {
+				return;
+			}
+			boolean before = firstRow;
+			firstRow = first;
+			buildRow(row, new BuildRowAttrs.Builder().setIconId(R.drawable.ic_action_history).setText(text)
+					.setOnClickListener(v -> VisitsRow.open(mapActivity, time)).build());
+			firstRow = before;
+			if (first && view.indexOfChild(row) < view.getChildCount() - 1) {
+				buildRowDivider(row);
+			}
+			requestMenuRelayout(row);
+		});
 	}
 
 	@Nullable

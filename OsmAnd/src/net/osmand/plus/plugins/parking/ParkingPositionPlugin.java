@@ -26,6 +26,7 @@ import net.osmand.data.SpecialPointType;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.backtrack.BacktrackHelper;
 import net.osmand.plus.dashboard.tools.DashFragmentData;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
 import net.osmand.plus.plugins.OsmandPlugin;
@@ -156,6 +157,7 @@ public class ParkingPositionPlugin extends OsmandPlugin {
 		if (pnt != null) {
 			app.getFavoritesHelper().deleteFavourite(pnt);
 		}
+		BacktrackHelper.get(app).getLink().onCleared();
 		return true;
 	}
 

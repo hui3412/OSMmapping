@@ -20,13 +20,14 @@ import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.NativeUtilities
+import net.osmand.plus.utils.OsmAndFormatter
 import net.osmand.plus.views.OsmandMapTileView
 import net.osmand.plus.views.layers.ContextMenuLayer.IContextMenuProvider
 import net.osmand.plus.views.layers.MapSelectionResult
 import net.osmand.plus.views.layers.MapSelectionRules
 import net.osmand.plus.views.layers.base.OsmandMapLayer
 
-/** Draws the dots of the general backtrack and the parked car. Tapping one shows when you were there. */
+/** Draws the dots of the general backtrack and the parked car and bike. Tapping one shows when you were there. */
 class BacktrackLayer(context: Context) : OsmandMapLayer(context), IContextMenuProvider {
 
 	private val helper by lazy { BacktrackHelper.get(application) }
@@ -34,10 +35,17 @@ class BacktrackLayer(context: Context) : OsmandMapLayer(context), IContextMenuPr
 	private val recent = round(0xFFFF3B30.toInt())
 	private val old = round(0xFFFF9B95.toInt())
 	private val parking = round(BLUE)
-	private val parkingIcon by lazy {
-		AppCompatResources.getDrawable(context, R.drawable.ic_action_parking_dark)?.mutate()?.apply { setTint(Color.WHITE) }
+	private val cycling = round(0xFF248A3D.toInt())
+	private val parkingIcon by lazy { icon(R.drawable.ic_action_parking_dark) }
+	private val bikeIcon by lazy { icon(R.drawable.ic_action_bicycle_dark) }
+	private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+		textSize = AndroidUtils.spToPx(context, 13f).toFloat()
+		textAlign = Paint.Align.CENTER
+		strokeJoin = Paint.Join.ROUND
 	}
 	private var chip: TextView? = null
+
+	private fun icon(id: Int) = AppCompatResources.getDrawable(context, id)?.mutate()?.apply { setTint(Color.WHITE) }
 
 	private fun round(paintColor: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
 		color = paintColor
@@ -54,7 +62,10 @@ class BacktrackLayer(context: Context) : OsmandMapLayer(context), IContextMenuPr
 	override fun onPrepareBufferImage(canvas: Canvas, tileBox: RotatedTileBox, settings: DrawSettings) {
 		val renderer = mapRenderer
 		dots(tileBox)?.let { drawDots(canvas, tileBox, renderer, it) }
-		helper.car?.let { if (tileBox.containsLatLon(it.lat, it.lon)) drawCar(canvas, tileBox, renderer, it) }
+		val markers = markers(tileBox, renderer)
+		// Two distances beside each other would run together, and they are the same anyway
+		markers.forEachIndexed { index, marker -> drawParked(canvas, marker, tileBox.zoom >= LABEL_ZOOM && (index == 0 ||
+			Math.hypot((marker.x - markers[0].x).toDouble(), (marker.y - markers[0].y).toDouble()) > label.textSize * 5)) }
 	}
 
 	/** A chosen day is shown even when the dots are off. */
@@ -96,16 +107,45 @@ class BacktrackLayer(context: Context) : OsmandMapLayer(context), IContextMenuPr
 		}
 	}
 
-	private fun drawCar(canvas: Canvas, tileBox: RotatedTileBox, renderer: MapRendererView?, car: ParkedCar) {
-		val point = NativeUtilities.getElevatedPixelFromLatLon(renderer, tileBox, car.lat, car.lon)
+	private class Marker(val spot: ParkedCar, val x: Float, val y: Float)
+
+	/** Where the car and the bike are drawn: beside each other when they are too close for two icons. */
+	private fun markers(tileBox: RotatedTileBox, renderer: MapRendererView?): List<Marker> {
+		val size = AndroidUtils.dpToPxF(context, 32f)
+		val markers = ArrayList<Marker>()
+		for (spot in listOfNotNull(helper.car, helper.bike)) {
+			if (!tileBox.containsLatLon(spot.lat, spot.lon)) continue
+			val point = NativeUtilities.getElevatedPixelFromLatLon(renderer, tileBox, spot.lat, spot.lon)
+			val covered = markers.any { Math.hypot((it.x - point.x).toDouble(), (it.y - point.y).toDouble()) < size }
+			markers.add(if (covered) Marker(spot, markers[0].x + size, markers[0].y) else Marker(spot, point.x, point.y))
+		}
+		return markers
+	}
+
+	private fun drawParked(canvas: Canvas, marker: Marker, withDistance: Boolean) {
 		val radius = AndroidUtils.dpToPxF(context, 14f)
-		canvas.drawCircle(point.x, point.y, radius * 1.15f, edge)
-		canvas.drawCircle(point.x, point.y, radius, parking)
-		parkingIcon?.let {
+		val x = marker.x
+		val y = marker.y
+		canvas.drawCircle(x, y, radius * 1.15f, edge)
+		canvas.drawCircle(x, y, radius, if (marker.spot.bike) cycling else parking)
+		(if (marker.spot.bike) bikeIcon else parkingIcon)?.let {
 			val half = (radius * 0.68f).toInt()
-			it.setBounds(point.x.toInt() - half, point.y.toInt() - half, point.x.toInt() + half, point.y.toInt() + half)
+			it.setBounds(x.toInt() - half, y.toInt() - half, x.toInt() + half, y.toInt() + half)
 			it.draw(canvas)
 		}
+		val here = application.locationProvider.lastKnownLocation
+		if (!withDistance || here == null) return
+		val metres = Geo.distance(here.latitude, here.longitude, marker.spot.lat, marker.spot.lon)
+		if (metres < 30) return
+		val text = OsmAndFormatter.getFormattedDistance(metres.toFloat(), application)
+		val below = y + radius * 1.15f + label.textSize
+		label.style = Paint.Style.STROKE
+		label.strokeWidth = AndroidUtils.dpToPxF(context, 3f)
+		label.color = Color.WHITE
+		canvas.drawText(text, x, below, label)
+		label.style = Paint.Style.FILL
+		label.color = 0xFF1C1C1E.toInt()
+		canvas.drawText(text, x, below, label)
 	}
 
 	override fun drawInScreenPixels() = true
@@ -173,7 +213,9 @@ class BacktrackLayer(context: Context) : OsmandMapLayer(context), IContextMenuPr
 			return Math.hypot((pixel.x - point.x).toDouble(), (pixel.y - point.y).toDouble())
 		}
 		val reach = AndroidUtils.dpToPxF(context, 14f).toDouble()
-		helper.car?.let { if (apart(it.lat, it.lon) <= reach * 1.3) return result.collect(it, this) }
+		val marker = markers(box, renderer).map { it to Math.hypot((it.x - point.x).toDouble(), (it.y - point.y).toDouble()) }
+			.filter { it.second <= reach * 1.3 }.minByOrNull { it.second }?.first
+		if (marker != null) return result.collect(marker.spot, this)
 		val shown = dots(box) ?: return
 		shown.stays.map { it to apart(it.lat, it.lon) }.filter { it.second <= reach }.minByOrNull { it.second }
 			?.let { return result.collect(it.first, this) }
@@ -193,7 +235,7 @@ class BacktrackLayer(context: Context) : OsmandMapLayer(context), IContextMenuPr
 			is BacktrackDot -> context.getString(R.string.backtrack_dot, BacktrackActions.moment(context, o.time))
 			is Stay -> (helper.names.favourites()(o.lat, o.lon, o.name) ?: context.getString(R.string.backtrack_stay)) +
 				" · " + BacktrackActions.times(context, o)
-			is ParkedCar -> context.getString(R.string.backtrack_car) + " · " + BacktrackActions.moment(context, o.time)
+			is ParkedCar -> BacktrackActions.name(context, o) + " · " + BacktrackActions.moment(context, o.time)
 			else -> return null
 		}
 		return PointDescription(PointDescription.POINT_TYPE_LOCATION, name)
@@ -201,5 +243,6 @@ class BacktrackLayer(context: Context) : OsmandMapLayer(context), IContextMenuPr
 
 	private companion object {
 		val BLUE = 0xFF007AFF.toInt()
+		const val LABEL_ZOOM = 12
 	}
 }

@@ -27,6 +27,8 @@ import net.osmand.data.QuadTree;
 import net.osmand.data.RotatedTileBox;
 import net.osmand.data.SpecialPointType;
 import net.osmand.plus.R;
+import net.osmand.plus.backtrack.BacktrackHelper;
+import net.osmand.plus.backtrack.ParkedCar;
 import net.osmand.plus.mapmarkers.MapMarker;
 import net.osmand.plus.mapmarkers.MapMarkersGroup;
 import net.osmand.plus.mapmarkers.MapMarkersHelper;
@@ -74,6 +76,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 	private boolean nightMode;
 	private boolean changeMarkerPositionMode;
 	private long favoritesChangedTime;
+	private ParkedCar car;
 
 	public CustomMapObjects<FavouritePoint> customObjectsDelegate;
 
@@ -139,6 +142,12 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 		long favoritesChangedTime = favouritesHelper.getLastModifiedTime();
 		boolean favoritesChanged = this.favoritesChangedTime != favoritesChangedTime;
 		this.favoritesChangedTime = favoritesChangedTime;
+
+		ParkedCar car = BacktrackHelper.get(getApplication()).getCar();
+		if (this.car != car) {
+			this.car = car;
+			invalidated = true;
+		}
 
 		cache.clear();
 		if (hasMapRenderer()) {
@@ -246,6 +255,10 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 	 * even if its folder is hidden. Other points follow the visibility of their folder.
 	 */
 	private boolean isPointVisibleOnMap(@NonNull FavouritePoint point) {
+		if (point.getSpecialPointType() == SpecialPointType.PARKING && customObjectsDelegate == null
+				&& BacktrackHelper.get(getApplication()).isCarAt(point.getLatitude(), point.getLongitude())) {
+			return false; // drawn by BacktrackLayer
+		}
 		return point.isVisible() || showHiddenParking && point.getSpecialPointType() == SpecialPointType.PARKING;
 	}
 

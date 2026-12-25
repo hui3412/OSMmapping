@@ -28,6 +28,8 @@ import net.osmand.plus.OsmAndTaskManager;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.backtrack.ParkedCar;
+import net.osmand.plus.backtrack.ParkedMenuController;
 import net.osmand.plus.avoidroads.AvoidRoadInfo;
 import net.osmand.plus.download.DownloadActivityType;
 import net.osmand.plus.download.DownloadIndexesThread;
@@ -230,6 +232,8 @@ public abstract class MenuController extends BaseMenuController implements Colla
 				if (pointDescription.isMyLocation()) {
 					menuController = new MyLocationMenuController(mapActivity, pointDescription);
 				}
+			} else if (object instanceof ParkedCar parkedCar) {
+				menuController = new ParkedMenuController(mapActivity, pointDescription, parkedCar);
 			} else if (object instanceof AvoidRoadInfo) {
 				menuController = new ImpassibleRoadsMenuController(mapActivity, pointDescription, (AvoidRoadInfo) object);
 			} else if (object instanceof RenderedObject) {

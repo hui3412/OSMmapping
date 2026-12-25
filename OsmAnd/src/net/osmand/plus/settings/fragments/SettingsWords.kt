@@ -86,6 +86,7 @@ object SettingsWords {
 		"mixed_*" to "park car bike transit bus",
 		"main_backtrack" to "history timeline parked car dots record where was",
 		"backtrack_car*" to "park parking",
+		"backtrack_bike*" to "park parking bicycle ebike",
 		"backtrack_parking" to "park car automatic",
 		"backtrack_on" to "history location track background",
 		"backtrack_show" to "history location track points",
