@@ -14,12 +14,12 @@ fun main() {
 	var files = emptyList<String>()
 	val deleted = ArrayList<String>()
 	for (week in 1..10) {
-		val (old, kept) = BackupRules.split(files + "week $week")
+		val (old, kept) = BackupRules.split(files + "week$week")
 		deleted += old
 		files = kept
 	}
-	check(files == listOf("week 7", "week 8", "week 9", "week 10")) { files }
-	check(deleted == (1..6).map { "week $it" }) { deleted }
+	check(files == listOf("week7", "week8", "week9", "week10")) { files }
+	check(deleted == (1..6).map { "week$it" }) { deleted }
 
 	val today = listOf("d4 content://a", "d4 content://b", "d4 content://c")
 	check(BackupRules.split(listOf("content://old", "d2 content://x", "d3 content://y") + today).first.isEmpty()) { "Three in a day" }

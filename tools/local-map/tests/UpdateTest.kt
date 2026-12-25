@@ -141,7 +141,8 @@ fun main(args: Array<String>) {
 		}
 
 		fails<IOException> { UpdateManifest.parse(text.replaceFirst("data/", "../")) }
-		fails<IOException> { UpdateManifest.parse(text.substring(0, text.length / 2)) }
+		// Cut inside a hash: after a comma the org.json used here, unlike the one in Android, never stops reading
+		fails<IOException> { UpdateManifest.parse(text.substring(0, text.indexOf(manifest.chunks[manifest.chunks.size / 2].sha) + 9)) }
 		fails<IOException> { UpdateManifest.parse("<html>Not found</html>") }
 		println("Fine")
 	} finally {
