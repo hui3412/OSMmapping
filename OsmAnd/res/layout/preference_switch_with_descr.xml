@@ -20,9 +20,9 @@
 			android:layout_height="@dimen/standard_icon_size"
 			android:layout_gravity="center"
 			android:layout_marginLeft="@dimen/content_padding"
-			android:layout_marginTop="@dimen/bottom_sheet_icon_margin"
+			android:layout_marginTop="12dp"
 			android:layout_marginRight="@dimen/content_padding"
-			android:layout_marginBottom="@dimen/bottom_sheet_icon_margin"
+			android:layout_marginBottom="12dp"
 			android:layout_marginEnd="@dimen/content_padding"
 			android:layout_marginStart="@dimen/content_padding" />
 
@@ -31,6 +31,7 @@
 			android:layout_height="wrap_content"
 			android:layout_gravity="center_vertical"
 			android:layout_weight="1"
+			android:layout_marginVertical="8dp"
 			android:orientation="vertical"
 			android:paddingLeft="@dimen/content_padding"
 			android:paddingRight="@dimen/content_padding"

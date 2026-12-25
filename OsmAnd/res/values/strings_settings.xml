@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="settings_voice_and_beeps">Voice on, beeps on</string>
+	<string name="settings_voice_only">Voice on, beeps off</string>
+	<string name="settings_voice_on">Voice on</string>
+	<string name="settings_voice_off">Voice and beeps off</string>
+	<string name="settings_weekly">Weekly</string>
+	<string name="settings_note_voice_off">Off for %1$s: no voice and no beeps. Turn it on above to change the grey rows.</string>
+	<string name="settings_note_off">Off for %1$s. Turn it on above to change the grey rows.</string>
+	<string name="settings_note_off_everywhere">Off. Turn it on above to change the grey rows.</string>
+	<string name="auto_driving_needs_mode">Turn on %1$s below first, or this can’t switch to it</string>
+</resources>

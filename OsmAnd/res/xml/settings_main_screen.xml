@@ -15,13 +15,13 @@
 
 	<Preference
 		android:key="main_mode_page"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/settings_modes" />
 
 	<Preference
 		android:key="main_routes"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/routing_settings_2" />
 
@@ -49,7 +49,7 @@
 
 	<Preference
 		android:key="main_display"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/general_settings_2" />
 
@@ -65,7 +65,7 @@
 
 	<Preference
 		android:key="main_backtrack"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/backtrack" />
 
@@ -94,7 +94,7 @@
 
 	<Preference
 		android:key="main_backup"
-		android:layout="@layout/preference_page_row"
+		android:layout="@layout/preference_value_row"
 		android:persistent="false"
 		android:title="@string/settings_backup" />
 

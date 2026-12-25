@@ -3,10 +3,12 @@ package net.osmand.plus.settings.fragments;
 import static net.osmand.aidlapi.OsmAndCustomizationConstants.DRAWER_SETTINGS_ID;
 import static net.osmand.aidlapi.OsmAndCustomizationConstants.SETTINGS_ID;
 
+import android.animation.ObjectAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
 import android.os.Bundle;
@@ -92,6 +94,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 	public static final String MAP_CONFIG = "openMapConfigMenu";
 	public static final String SCROLL_TO_KEY = "scroll_to_key";
 	public static final String SCREEN_CONFIG = "screenConfig";
+	private static final String OFF_NOTE = "off_note";
 
 	protected OsmandApplication app;
 	protected OsmandSettings settings;
@@ -110,6 +113,9 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 
 	private WindowInsetsCompat lastRootInsets = null;
 
+	/** The row a search led to, until it is on screen. */
+	private String foundKey;
+
 	@Override
 	public void onCreate(@Nullable Bundle savedInstanceState) {
 		app = (OsmandApplication) requireActivity().getApplication();
@@ -117,6 +123,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 		iconsCache = app.getUIUtilities();
 		appCustomization = app.getAppCustomization();
 		appMode = restoreAppMode(app, appMode, savedInstanceState, getArguments());
+		settingsDetails.restore(savedInstanceState);
 		super.onCreate(savedInstanceState);
 		currentScreenType = getCurrentScreenType();
 		if (savedInstanceState == null) {
@@ -141,7 +148,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 				if (prefManager.setPreferences(preferenceScreen)) {
 					setupPreferences();
 					registerPreferences(preferenceScreen);
-					settingsDetails.collapse(preferenceScreen);
+					arrangeRows(preferenceScreen);
 				}
 			} else {
 				updateAllSettings();
@@ -231,6 +238,10 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 				if (showAsCards()) {
 					SettingsCards.bind(this, holder, position, isNightMode());
 				}
+				if (preference != null && foundKey != null && foundKey.equals(preference.getKey())) {
+					foundKey = null;
+					markFound(holder.itemView);
+				}
 			}
 		};
 	}
@@ -238,6 +249,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 	@Override
 	public void onSaveInstanceState(@NonNull Bundle outState) {
 		saveAppModeToBundle(appMode, outState);
+		settingsDetails.save(outState);
 		super.onSaveInstanceState(outState);
 	}
 
@@ -477,6 +489,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 				UiUtilities.setupCompoundButton((CompoundButton) cb, isNightMode(), UiUtilities.CompoundButtonType.GLOBAL);
 			}
 		}
+		float alpha = enabled || preference instanceof PreferenceCategory ? 1f : 0.4f;
 		if ((preference.isPersistent() || preference instanceof TwoStatePreference) && !(preference instanceof PreferenceCategory)) {
 			if (titleView != null) {
 				titleView.setTextColor(enabled ? getActiveTextColor() : getDisabledTextColor());
@@ -490,6 +503,14 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 			ImageView imageView = (ImageView) holder.findViewById(android.R.id.icon);
 			if (imageView != null) {
 				imageView.setEnabled(enabled);
+			}
+			alpha = 1f;
+		}
+		// Rows without a stored value do not turn grey by themselves. Views are used again, so this is always set
+		for (int id : new int[] {android.R.id.title, android.R.id.summary, android.R.id.icon}) {
+			View part = holder.findViewById(id);
+			if (part != null) {
+				part.setAlpha(alpha);
 			}
 		}
 	}
@@ -575,7 +596,8 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 	}
 
 	private void updateProfileSubtitle(@NonNull View view, @NonNull ApplicationMode appMode) {
-		if (currentScreenType != null && currentScreenType.toolbarResId == R.layout.profile_preference_toolbar) {
+		// The settings page of a mode has the mode's name as its title
+		if (isProfileDependent() && currentScreenType != SettingsScreenType.CONFIGURE_PROFILE) {
 			TextView toolbarSubtitle = view.findViewById(R.id.toolbar_subtitle);
 			if (toolbarSubtitle != null) {
 				toolbarSubtitle.setText(appMode.toHumanString());
@@ -617,6 +639,13 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 		preferenceScreen.addPreference(preference);
 	}
 
+	private void arrangeRows(@NonNull PreferenceGroup screen) {
+		if (showAsCards()) {
+			SettingsCards.alignIcons(screen);
+		}
+		settingsDetails.collapse(screen);
+	}
+
 	private void updatePreferencesScreen() {
 		if (getSelectedAppMode() != null && currentScreenType != null) {
 			int resId = currentScreenType.preferencesResId;
@@ -625,7 +654,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 			}
 			setupPreferences();
 			registerPreferences(getPreferenceScreen());
-			settingsDetails.collapse(getPreferenceScreen());
+			arrangeRows(getPreferenceScreen());
 		}
 	}
 
@@ -711,6 +740,29 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 			for (int i = 0; i < screen.getPreferenceCount(); i++) {
 				screen.getPreference(i).setEnabled(enable);
 			}
+			showOffNote(screen, !enable);
+		}
+	}
+
+	/** Says at the top of the page why its rows are grey. */
+	private void showOffNote(@NonNull PreferenceScreen screen, boolean show) {
+		Preference note = findPreference(OFF_NOTE);
+		if (note == null && show) {
+			note = new Preference(requireContext());
+			note.setKey(OFF_NOTE);
+			note.setPersistent(false);
+			note.setSelectable(false);
+			note.setLayoutResource(R.layout.preference_off_note);
+			note.setOrder(-1);
+			int text = currentScreenType == SettingsScreenType.VOICE_ANNOUNCES
+					? R.string.settings_note_voice_off : R.string.settings_note_off;
+			note.setTitle(isProfileDependent() ? getString(text, getSelectedAppMode().toHumanString())
+					: getString(R.string.settings_note_off_everywhere));
+			screen.addPreference(note);
+		}
+		if (note != null) {
+			note.setEnabled(true);
+			note.setVisible(show);
 		}
 	}
 
@@ -763,8 +815,28 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 		Preference preference = findPreference(key);
 		if (preference != null) {
 			settingsDetails.reveal(preference);
-			scrollToPreference(key);
+			PreferenceGroup group = preference.getParent();
+			int index = group == null ? -1 : group.getPreferenceCount() - 1;
+			while (index >= 0 && group.getPreference(index) != preference) {
+				index--;
+			}
+			// A row can be hidden for now, such as a tolerance while its warning is off. Then show the one before it
+			while (index >= 0 && (!group.getPreference(index).isVisible() || !group.getPreference(index).hasKey())) {
+				index--;
+			}
+			if (index >= 0) {
+				foundKey = group.getPreference(index).getKey();
+				scrollToPreference(foundKey);
+			}
 		}
+	}
+
+	/** Colours the row for a moment. */
+	private void markFound(@NonNull View row) {
+		ColorDrawable mark = new ColorDrawable(ColorUtilities.getActiveColor(app, isNightMode()));
+		mark.setAlpha(0);
+		row.setForeground(mark);
+		ObjectAnimator.ofInt(mark, "alpha", 0, 70, 70, 0).setDuration(2000).start();
 	}
 
 	protected void registerPreference(@Nullable Preference preference) {

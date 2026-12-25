@@ -139,6 +139,7 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		Preference modes = findPreference("main_mode_page");
 		if (modes != null) {
 			modes.setSummary(settings.getApplicationMode().toHumanString());
+			showValues();
 		}
 		setupBackupAndRestorePref();
 		PreferenceCategory profiles = findPreference(APP_PROFILES);
@@ -150,6 +151,20 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 		icon(REORDER_PROFILES, R.drawable.ic_action_edit_dark, active);
 		icon(EXPORT_TO_FILE, R.drawable.ic_action_save_to_file, active);
 		icon(IMPORT_FROM_FILE, R.drawable.ic_action_read_from_file, active);
+	}
+
+	/** What is set now, next to the topics of the front page. */
+	private void showValues() {
+		ApplicationMode mode = SettingsMode.forRoutes(app);
+		String name = mode.toHumanString();
+		requirePreference("main_routes").setSummary(name);
+		int voice = settings.VOICE_MUTE.getModeValue(mode) ? R.string.settings_voice_off
+				: !mode.supportsDrivingAlerts() ? R.string.settings_voice_on
+				: settings.DRIVING_TONES.getModeValue(mode) ? R.string.settings_voice_and_beeps : R.string.settings_voice_only;
+		requirePreference("main_voice").setSummary(getString(voice) + " · " + name);
+		requirePreference("main_display").setSummary(settings.getApplicationMode().toHumanString());
+		requirePreference("main_backtrack").setSummary(settings.BACKTRACK_ON.get() ? R.string.shared_string_on : R.string.shared_string_off);
+		requirePreference("main_backup").setSummary(settings.WEEKLY_BACKUP.get() ? R.string.settings_weekly : R.string.shared_string_off);
 	}
 
 	private void tile(@NonNull String key, @DrawableRes int iconId, @ColorRes int colorId) {
@@ -269,7 +284,7 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 				} else if (item.getScreen() != null) {
 					Bundle args = new Bundle();
 					args.putString(SCROLL_TO_KEY, key);
-					BaseSettingsFragment.showInstance(activity, item.getScreen(), settings.getApplicationMode(), args, null);
+					BaseSettingsFragment.showInstance(activity, item.getScreen(), item.getMode(), args, null);
 				}
 			}
 		}
@@ -298,8 +313,8 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 			case "main_map" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.MAP_PAGE);
 			case "main_backup" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.BACKUP_PAGE);
 			case "main_osmand" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.OSMAND_SERVICES);
-			case "main_routes" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.NAVIGATION, mode);
-			case "main_voice" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.VOICE_ANNOUNCES, mode);
+			case "main_routes" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.NAVIGATION, SettingsMode.forRoutes(app));
+			case "main_voice" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.VOICE_ANNOUNCES, SettingsMode.forRoutes(app));
 			case "main_display" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.GENERAL_PROFILE, mode);
 			case "settings_search" -> SettingsSearchDialog.show(getChildFragmentManager());
 			case "main_travel" -> BaseSettingsFragment.showInstance(activity, SettingsScreenType.TRAVEL_SETTINGS);
@@ -361,6 +376,7 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 			availableAppModes.remove(item);
 		}
 		ApplicationMode.changeProfileAvailability(item, isChecked, app);
+		AutoDrivingSettings.setup(this);
 	}
 
 	private Drawable getAppProfilesIcon(ApplicationMode applicationMode, boolean appProfileEnabled) {

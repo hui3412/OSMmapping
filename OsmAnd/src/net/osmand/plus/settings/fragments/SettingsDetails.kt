@@ -1,5 +1,6 @@
 package net.osmand.plus.settings.fragments
 
+import android.os.Bundle
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceGroup
@@ -14,6 +15,13 @@ class SettingsDetails {
 
 	private val open = HashSet<String>()
 	private val hidden = HashMap<String, List<Preference>>()
+
+	/** Keeps opened details open when the phone is turned. */
+	fun save(state: Bundle) = state.putStringArrayList(OPEN, ArrayList(open))
+
+	fun restore(state: Bundle?) {
+		state?.getStringArrayList(OPEN)?.let { open.addAll(it) }
+	}
 
 	/** Call after the screen is filled. Rows a screen has hidden itself stay hidden. */
 	fun collapse(screen: PreferenceGroup) {
@@ -56,7 +64,11 @@ class SettingsDetails {
 
 	fun isOpen(row: Preference) = row.key in open
 
-	fun isDetails(row: Preference) = row.key?.startsWith("details_") == true
+	private companion object {
+		const val OPEN = "open_details"
+	}
+
+	fun isDetails(row: Preference) = SettingsCards.isDetails(row)
 
 	private fun rows(screen: PreferenceGroup, index: Int) = (index + 1 until screen.preferenceCount)
 		.map { screen.getPreference(it) }

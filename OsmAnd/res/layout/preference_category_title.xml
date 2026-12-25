@@ -3,10 +3,10 @@
 	xmlns:app="http://schemas.android.com/apk/res-auto"
 	xmlns:tools="http://schemas.android.com/tools"
 	android:layout_width="match_parent"
-	android:layout_height="@dimen/card_row_min_height"
+	android:layout_height="wrap_content"
 	android:background="?attr/list_background_color"
 	android:gravity="center_vertical"
-	android:minHeight="@dimen/bottom_sheet_cancel_button_height"
+	android:minHeight="36dp"
 	android:orientation="horizontal">
 
 	<androidx.appcompat.widget.AppCompatImageView

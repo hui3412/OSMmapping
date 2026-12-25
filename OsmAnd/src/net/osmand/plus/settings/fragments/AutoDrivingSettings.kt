@@ -2,6 +2,7 @@ package net.osmand.plus.settings.fragments
 
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
+import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.settings.backend.preferences.CommonPreference
 import net.osmand.plus.settings.fragments.voice.SliderDialog
 
@@ -23,6 +24,11 @@ object AutoDrivingSettings {
 
 	@JvmStatic
 	fun setup(fragment: BaseSettingsFragment) {
+		val app = fragment.requireContext().applicationContext as OsmandApplication
+		// It only switches to a mode that is turned on
+		fragment.findPreference<androidx.preference.Preference>(app.settings.AUTO_DRIVING.id)?.summary =
+			if (ApplicationMode.CAR in ApplicationMode.values(app)) fragment.getString(R.string.auto_driving_descr)
+			else fragment.getString(R.string.auto_driving_needs_mode, ApplicationMode.CAR.toHumanString())
 		for (row in rows(fragment)) {
 			fragment.findPreference<androidx.preference.Preference>(row.pref.id)?.summary = row.format(row.pref.get())
 		}

@@ -42,6 +42,7 @@ import net.osmand.plus.settings.enums.DayNightMode
 import net.osmand.plus.settings.enums.ThemeUsageContext
 import net.osmand.plus.settings.fragments.BaseSettingsFragment
 import net.osmand.plus.settings.fragments.SettingsCards
+import net.osmand.plus.settings.fragments.SettingsMode
 import net.osmand.plus.settings.fragments.SettingsScreenType
 import net.osmand.plus.stm.StmPlanner
 import net.osmand.plus.utils.AndroidUtils
@@ -277,29 +278,36 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 
 	/** Voice and dark map, beside Search. */
 	private fun addQuickSettings(activity: MapActivity, scroll: NestedScrollView, row: LinearLayout) {
-		val voice = !settings.VOICE_MUTE.get()
-		row.addView(toggle(R.string.map_menu_voice,
+		// Browse map does not speak, so there this is the voice of the mode it goes to
+		val voiceMode = SettingsMode.forRoutes(app)
+		val voice = !settings.VOICE_MUTE.getModeValue(voiceMode)
+		val voiceName = getString(R.string.map_menu_voice)
+		row.addView(toggle(if (voiceMode == settings.applicationMode) voiceName else voiceName + " · " + voiceMode.toHumanString(),
 			if (voice) R.drawable.ic_action_volume_up else R.drawable.ic_action_volume_mute, voice) {
-			settings.VOICE_MUTE.set(voice)
+			settings.VOICE_MUTE.setModeValue(voiceMode, voice)
 			render(scroll)
 		}, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(6) })
 		val darkMap = app.daynightHelper.isNightMode(ThemeUsageContext.MAP)
-		row.addView(toggle(R.string.map_menu_dark_map, R.drawable.ic_action_map_night, darkMap) {
-			settings.DAYNIGHT_MODE.set(if (darkMap) DayNightMode.DAY else DayNightMode.NIGHT)
+		row.addView(toggle(getString(R.string.map_menu_dark_map), R.drawable.ic_action_map_night, darkMap) {
+			// Back to following the sun where that is normal for this mode, unless it would not change anything now
+			settings.DAYNIGHT_MODE.resetModeToDefault(settings.applicationMode)
+			if (app.daynightHelper.isNightMode(ThemeUsageContext.MAP) == darkMap) {
+				settings.DAYNIGHT_MODE.set(if (darkMap) DayNightMode.DAY else DayNightMode.NIGHT)
+			}
 			activity.refreshMapComplete()
 			render(scroll)
 		}, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(4) })
 	}
 
 	/** A round switch of 44 dp: filled when it is on. A long press shows its name. */
-	private fun toggle(title: Int, icon: Int, on: Boolean, click: () -> Unit) = ImageView(requireContext()).apply {
+	private fun toggle(title: String, icon: Int, on: Boolean, click: () -> Unit) = ImageView(requireContext()).apply {
 		val active = ColorUtilities.getActiveColor(context, night)
 		background = InsetDrawable(pressable(rounded(if (on) active else ColorUtilities.getListBgColor(context, night), 22)), dp(2))
 		scaleType = ImageView.ScaleType.CENTER_INSIDE
 		setPadding(dp(12), dp(12), dp(12), dp(12))
 		setImageDrawable(app.uiUtilities.getPaintedIcon(icon, if (on) Color.WHITE else active))
-		contentDescription = getString(title)
-		TooltipCompat.setTooltipText(this, getString(title))
+		contentDescription = title
+		TooltipCompat.setTooltipText(this, title)
 		// Read aloud as a switch that is on or off
 		ViewCompat.setAccessibilityDelegate(this, object : AccessibilityDelegateCompat() {
 			override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {

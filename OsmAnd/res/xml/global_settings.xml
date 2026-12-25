@@ -152,6 +152,6 @@
 		android:layout="@layout/preference_with_descr"
 		android:persistent="false"
 		tools:icon="@drawable/ic_speed_camera_disabled"
-		tools:title="@string/uninstall_speed_cameras" />
+		android:title="@string/uninstall_speed_cameras" />
 
 </PreferenceScreen>
