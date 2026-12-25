@@ -2,6 +2,8 @@
 # then one short line for each change. Lines that start with # are not shown.
 5668
 One-tap Water, Toilets, Food and more in Search, plus All places
+Next departures on the page of a bus stop or station
+A warning when your trip uses the last ride of the night
 Travel time under each mode, and on a place's Directions button
 The voice says names it doesn't know instead of skipping them
 Backtrack can go on after a phone restart
