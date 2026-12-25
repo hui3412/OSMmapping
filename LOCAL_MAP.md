@@ -116,6 +116,9 @@ installed versions still read the old format.
 The owner wants speed. Read the code carefully, compile (about 2 minutes), and use the emulator only for larger changes,
 opening just the screens that changed. The owner does the final test on a phone. Say plainly what was not tested.
 
+`tools/local-map/run_tests.sh` runs every check in `tools/local-map/tests` against the compiled app in about a minute; give
+names to run only some. Run it before each release.
+
 ## Checking on an emulator without KVM (cloud machines)
 
 It works but is slow: Android 11 `google_apis` x86_64 image (it runs ARM apps), started with
@@ -123,6 +126,9 @@ It works but is slow: Android 11 `google_apis` x86_64 image (it runs ARM apps), 
 watchdog restarts the system. Install a copy without `assets/kokoro-multi-lang-v1_1` and the sherpa/onnx libraries, signed
 with the debug key. Run `am set-debug-app --persistent com.localmap.navigation` so slow screens are not killed. The
 map engine needs about 5 minutes to start.
+- Start-up takes minutes there; lists such as the Search buttons stay empty until the "Initializing app" thread is gone.
+- Turn the screen with `settings put system accelerometer_rotation 0` and `user_rotation 1`, and check that `dumpsys window
+  displays` really shows the new size.
 
 ## Signing key: never commit it
 
