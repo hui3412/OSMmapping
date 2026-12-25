@@ -9,7 +9,11 @@ Avoid a line, or leave out the bus, métro, REM or train
 A warning when a transfer is tight and the next one is far off
 Late trips go past midnight, or show the next morning when nothing is left
 Public holidays use holiday times after a timetable has ended
+Up to two more routes to choose from, with the time difference
+Road closed: one tap and the route goes around it
 Park near your destination, by car or bike, and walk the rest
+The route screen says when the place closes before or soon after you arrive
+Parked bike: found again like the car, with a parking meter reminder
 Favourites: a Nearest switch
 Gas, Coffee and Bike shop show whether they are open
 Search buttons appear right away, nearest first
@@ -19,7 +23,7 @@ Backups bring back everything, also transit settings and Backtrack
 Turning the phone no longer closes the route screen
 French street names and road numbers are said better, and late prompts are left out
 The get-off reminder goes on after Android closes the app
-Less memory, and quicker when you switch mode or turn the phone
+Less memory, and the map no longer freezes for a moment when it starts or you switch mode
 5669
 An update keeps downloading when the daily check runs at the same time
 Backing up several times in a day keeps your older backups

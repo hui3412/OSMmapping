@@ -33,6 +33,11 @@ own history. `git show 290e94d` is every change made before the redesign (63 fil
 | Travel times under each mode, on the Directions button and in the menu | `times/`: `TravelTimes.kt` (one queue beside the real route, which always goes first), `TimeQueue.kt` (no Android, checks in `tools/local-map/tests/`), `ModeTimes.kt`, `DirectionsTime.kt` |
 | Gas, Coffee and Bike shop along the route | `routepreparationmenu/AlongRouteShortcuts.kt` |
 | Parking near the destination, then a walk | `parkwalk/` (`ParkRules.kt` has no Android); the opening state of places along the route is in `routepreparationmenu/OpenNow.kt` |
+| Other routes to choose from on the route screen | `routing/OtherRoutes.kt`, `views/layers/OtherRoutesLayer.kt`; no Android in `routing/OtherRoutesRules.kt`; checks in `tools/local-map/tests/OtherRoutesTest.kt` |
+| "Road closed" button while navigating | `avoidroads/RoadClosed.kt`, `quickaction/actions/RoadClosedAction.kt`; closed stretches are forgotten when the trip ends; checks in `tools/local-map/tests/RoadClosedTest.java` |
+| Closing time on arrival, share of bike paths, Share arrival | `routepreparationmenu/`: `ArrivalCheck.kt`, `DestinationHours.kt`, `BikeShare.kt`, `TripInfo.kt` |
+| Parked bike, parking meter, visits on a place's page | `backtrack/`: `ParkingLink.kt`, `ParkedMenuController.kt`, `MeterAlarms.kt`, `MeterRules.kt`, `Visits.kt`, `PlaceSearch.kt`; checks in `tools/local-map/tests/ParkedBikeTest.kt` |
+| The map's picture cache opens in the background | `core/android/MapRendererContext.java`: opening it reads the whole style and all icons, which froze the app at start and on every mode change |
 | E-bike profile and routing | `stm/TravelSettings.kt`, `settings/backend/ApplicationMode.java`, `routing/routing.xml` in the resources patch |
 | Driving tones, stop signs, speed alerts | `routing/DrivingTones.kt`, `routing/DrivingStopSigns.kt`, `activities/AdditionalFeatures.kt` |
 | Automatic driving mode from Browse map | `routing/AutoDrivingMode.kt`, `settings/fragments/AutoDrivingSettings.kt`; checks in `tools/local-map/tests/AutoDrivingTest.java` |

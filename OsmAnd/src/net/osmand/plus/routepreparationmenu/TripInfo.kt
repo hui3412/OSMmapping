@@ -6,6 +6,7 @@ import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.mapcontextmenu.other.MapLinks
 import net.osmand.plus.mapcontextmenu.other.ShareMenu
+import net.osmand.plus.parkwalk.ParkWalk
 import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.stm.ScheduledLeg
 import net.osmand.plus.stm.ScheduledResult
@@ -65,8 +66,9 @@ object TripInfo {
 	private fun routeText(app: OsmandApplication): String {
 		val routing = app.routingHelper
 		val moving = routing.isFollowingMode || routing.isPauseNavigation
-		val left = routing.leftTime
-		val arrival = OsmAndFormatter.getFormattedTimeShort(left.toLong() + StopStays.total(app), true)
+		// With a parking near the destination, the route ends there and the walk comes after it
+		val left = routing.leftTime.toLong() + (ParkWalk.atEnd(app)?.seconds ?: 0)
+		val arrival = OsmAndFormatter.getFormattedTimeShort(left + StopStays.total(app), true)
 		val started = routing.tripStartTime
 		return join(
 			going(app, moving),
@@ -77,7 +79,7 @@ object TripInfo {
 				else -> app.getString(R.string.trip_arriving, arrival)
 			},
 			app.getString(if (moving) R.string.trip_to_go else R.string.trip_length,
-				OsmAndFormatter.getFormattedDuration(left.toLong(), app),
+				OsmAndFormatter.getFormattedDuration(left, app),
 				OsmAndFormatter.getFormattedDistance(routing.leftDistance.toFloat(), app)),
 			links(app))
 	}
@@ -127,6 +129,7 @@ object TripInfo {
 
 	/** Null while the address is still being looked up, or when the place has no name. */
 	private fun destination(app: OsmandApplication): String? {
+		ParkWalk.atEnd(app)?.let { return ParkWalk.name(app, it) }
 		val target = app.targetPointsHelper.pointToNavigate ?: return null
 		return if (target.isSearchingAddress(app)) null else target.onlyName.trim().ifEmpty { null }
 	}
