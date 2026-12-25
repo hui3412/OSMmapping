@@ -57,9 +57,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Context container and utility class for MapRendererView and derivatives.
@@ -102,14 +99,7 @@ public class MapRendererContext {
 	private IMapTiledDataProvider map3DObjectsProvider;
 
 	private IMapTiledSymbolsProvider obfMapSymbolsProvider;
-	/** Opens the raster cache, one provider after the other. */
-	private static final ExecutorService RASTER_CACHE_EXECUTOR = Executors.newSingleThreadExecutor(work -> {
-		Thread thread = new Thread(work, "Raster cache");
-		thread.setDaemon(true);
-		return thread;
-	});
-
-	private volatile IRasterMapLayerProvider obfMapRasterLayerProvider;
+	private IRasterMapLayerProvider obfMapRasterLayerProvider;
 	@Nullable
 	private GeoTiffCollection geoTiffCollection;
 	private volatile MapRendererView mapRendererView;
@@ -463,15 +453,11 @@ public class MapRendererContext {
 
 	/**
 	 * Empties the OBF raster cache through its open provider, so the file is not deleted under SQLite.
-	 * Returns false when no provider holds the cache. Waits until the cache is open, so not for the main thread.
+	 * Returns false when no provider holds the cache.
 	 */
 	public boolean clearObfRasterCache() {
 		if (obfMapRasterLayerProvider instanceof MapRasterLayerProvider_Software provider) {
-			try {
-				return RASTER_CACHE_EXECUTOR.submit(provider::clearLocalCache).get();
-			} catch (InterruptedException | ExecutionException e) {
-				Log.e(TAG, "Could not clear the raster cache", e);
-			}
+			return provider.clearLocalCache();
 		}
 		return false;
 	}
@@ -535,17 +521,11 @@ public class MapRendererContext {
 		} else {
 			MapRasterLayerProvider_Software rasterLayerProvider = new MapRasterLayerProvider_Software(
 					mapPrimitivesProvider, providerType.fillBackground, false, true);
-			obfMapRasterLayerProvider = rasterLayerProvider;
 			if (providerType == ProviderType.MAIN) {
 				File cacheFile = new File(app.getCacheDir(), OBF_RASTER_CACHE_FILE);
-				// This reads the whole style and every icon in it. On the main thread the app stood still meanwhile.
-				// Without the cache the tiles are drawn as usual, and the core accepts it at any time.
-				RASTER_CACHE_EXECUTOR.execute(() -> {
-					if (obfMapRasterLayerProvider == rasterLayerProvider) {
-						rasterLayerProvider.setLocalCache(cacheFile.getAbsolutePath());
-					}
-				});
+				rasterLayerProvider.setLocalCache(cacheFile.getAbsolutePath());
 			}
+			obfMapRasterLayerProvider = rasterLayerProvider;
 		}
 		// In case there's bound view and configured layer, perform setup
 		MapRendererView mapRendererView = this.mapRendererView;

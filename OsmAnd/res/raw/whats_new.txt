@@ -24,7 +24,7 @@ Backups bring back everything, also transit settings and Backtrack
 Turning the phone no longer closes the route screen
 French street names and road numbers are said better, and late prompts are left out
 The get-off reminder goes on after Android closes the app
-Less memory, and the map no longer freezes for a moment when it starts or you switch mode
+Less memory, and quicker when you switch mode or turn the phone
 5669
 An update keeps downloading when the daily check runs at the same time
 Backing up several times in a day keeps your older backups
