@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:background="?attr/activity_background_color"
+	android:orientation="vertical">
+
+	<LinearLayout
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:gravity="center_vertical"
+		android:minHeight="48dp"
+		android:orientation="horizontal">
+
+		<net.osmand.plus.widgets.TextViewEx
+			android:id="@+id/places_header_title"
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_weight="1"
+			android:text="@string/places_find_nearby"
+			android:textColor="?android:textColorPrimary"
+			android:textSize="20sp"
+			app:typefaceWeight="medium" />
+
+		<TextView
+			android:id="@+id/places_edit"
+			android:layout_width="wrap_content"
+			android:layout_height="48dp"
+			android:background="?attr/selectableItemBackground"
+			android:gravity="center"
+			android:minWidth="48dp"
+			android:paddingStart="12dp"
+			android:paddingEnd="4dp"
+			android:text="@string/shared_string_edit"
+			android:textColor="?attr/active_color_basic"
+			android:textSize="@dimen/default_list_text_size" />
+
+	</LinearLayout>
+
+	<net.osmand.plus.search.places.PlaceTilesView
+		android:id="@+id/places_tiles"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content" />
+
+	<FrameLayout
+		android:id="@+id/places_all_container"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_marginTop="8dp" />
+
+</LinearLayout>

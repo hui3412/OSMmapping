@@ -19,6 +19,7 @@ import net.osmand.plus.search.NearbyPlacesAdapter.NearbyItemClickListener;
 import net.osmand.plus.search.dialogs.QuickSearchDialogFragment.SearchVisibilityListener;
 import net.osmand.plus.search.listitems.NearbyPlacesCard;
 import net.osmand.plus.search.listitems.QuickSearchListItem;
+import net.osmand.plus.search.places.PlacesHeader;
 import net.osmand.plus.settings.fragments.HistoryItemsFragment;
 import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.utils.UiUtilities.CardItemPosition;
@@ -35,6 +36,7 @@ public class QuickSearchHistoryListFragment extends QuickSearchListFragment impl
 	public static final int TITLE = R.string.shared_string_explore;
 
 	private boolean selectionMode;
+	private PlacesHeader placesHeader;
 	private NearbyPlacesCard nearbyPlacesCard;
 	private boolean historyCollapsed;
 	private View historyTitleContainer;
@@ -147,6 +149,8 @@ public class QuickSearchHistoryListFragment extends QuickSearchListFragment impl
 	public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
 		super.onViewCreated(view, savedInstanceState);
 		QuickSearchDialogFragment dialogFragment = (QuickSearchDialogFragment) getParentFragment();
+		placesHeader = new PlacesHeader(dialogFragment, getThemedInflater(), getListView(), nightMode);
+		getListView().addHeaderView(placesHeader.getView(), null, false);
 		nearbyPlacesCard = new NearbyPlacesCard(requireMapActivity(), this, nightMode, !dialogFragment.isSearchHidden());
 		getListView().addHeaderView(nearbyPlacesCard, null, false);
 		View historyHeader = inflate(R.layout.recently_visited_header, getListView(), false);
@@ -180,6 +184,7 @@ public class QuickSearchHistoryListFragment extends QuickSearchListFragment impl
 	@Override
 	public void onVisibilityChanged(boolean visible) {
 		if (visible) {
+			placesHeader.reload();
 			nearbyPlacesCard.onResume();
 		} else {
 			nearbyPlacesCard.onPause();

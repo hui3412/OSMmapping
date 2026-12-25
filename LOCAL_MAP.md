@@ -32,6 +32,7 @@ own history. `git show 290e94d` is every change made before the redesign (63 fil
 | Backtrack: exact line you start by hand, and background dots | `backtrack/` (own service and database); the exact line uses OsmAnd trip recording |
 | Loading the map while zooming | `OsmandMapTileView.applyDrawingSpeed()`, setting `SMOOTH_ZOOM` |
 | Reordering of route icons | `profiles/RouteIconOrder.kt` |
+| One-tap place buttons and "All places" at the top of Search | `search/places/`: `PlaceGroups.kt` (everyday groups, default buttons, no Android), `PlaceCatalog.kt`, `PlaceTiles.kt`, `PlacePages.kt`; check in `tools/local-map/tests/PlaceGroupsTest.kt` |
 | Clean map screen, menu and settings | See the next section |
 
 ## Design

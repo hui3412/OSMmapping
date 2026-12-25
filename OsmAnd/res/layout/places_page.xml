@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:background="?attr/activity_background_color"
+	android:clickable="true"
+	android:focusable="true"
+	android:focusableInTouchMode="true"
+	android:orientation="vertical">
+
+	<androidx.appcompat.widget.Toolbar
+		android:id="@+id/toolbar"
+		android:layout_width="match_parent"
+		android:layout_height="@dimen/dashboard_map_toolbar"
+		android:background="?attr/activity_background_color"
+		android:theme="?attr/toolbar_theme">
+
+		<net.osmand.plus.widgets.TextViewEx
+			android:id="@+id/title"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:ellipsize="end"
+			android:maxLines="1"
+			android:textColor="?attr/app_bar_primary_item_color"
+			android:textSize="@dimen/dialog_header_text_size"
+			app:typefaceWeight="medium" />
+
+	</androidx.appcompat.widget.Toolbar>
+
+	<FrameLayout
+		android:id="@+id/places_filter"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:visibility="gone">
+
+		<LinearLayout
+			android:id="@+id/places_filter_field"
+			android:layout_width="match_parent"
+			android:layout_height="48dp"
+			android:layout_marginHorizontal="@dimen/content_padding"
+			android:layout_marginBottom="8dp"
+			android:gravity="center_vertical"
+			android:orientation="horizontal">
+
+			<ImageView
+				android:id="@+id/places_filter_icon"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_marginStart="12dp"
+				android:layout_marginEnd="8dp"
+				android:importantForAccessibility="no" />
+
+			<EditText
+				android:id="@+id/places_filter_text"
+				android:layout_width="0dp"
+				android:layout_height="match_parent"
+				android:layout_weight="1"
+				android:background="@android:color/transparent"
+				android:hint="@string/search_poi_types"
+				android:imeOptions="actionSearch|flagNoExtractUi"
+				android:inputType="text"
+				android:maxLines="1"
+				android:textColor="?android:textColorPrimary"
+				android:textColorHint="?android:textColorSecondary"
+				android:textSize="@dimen/default_list_text_size" />
+
+			<ImageView
+				android:id="@+id/places_filter_clear"
+				android:layout_width="48dp"
+				android:layout_height="48dp"
+				android:background="?attr/selectableItemBackgroundBorderless"
+				android:contentDescription="@string/shared_string_clear"
+				android:scaleType="center"
+				android:visibility="gone" />
+
+		</LinearLayout>
+
+	</FrameLayout>
+
+	<androidx.recyclerview.widget.RecyclerView
+		android:id="@+id/places_list"
+		android:layout_width="match_parent"
+		android:layout_height="0dp"
+		android:layout_weight="1"
+		android:clipToPadding="false"
+		android:paddingBottom="24dp" />
+
+</LinearLayout>
