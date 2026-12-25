@@ -25,7 +25,11 @@ class JumpFilter {
 		if (fix.accuracy > PRECISE) return if (doubtful == null) listOf(fix) else emptyList()
 		if (doubtful != null) {
 			held = null
-			val back = from.distanceTo(fix) * 3 < doubtful.distanceTo(fix)
+			val direct = from.distanceTo(fix)
+			val onward = doubtful.distanceTo(fix)
+			// Back at the start, or further along the way after a detour that nobody could make in that time
+			val back = direct * 3 < onward ||
+				(direct * 3 < from.distanceTo(doubtful) + onward && speed(doubtful, fix) > maxOf(WALK, 2 * pace, 2.0 * fix.speed))
 			if (!back || fix.time - from.time > MAX_TIME) return accept(doubtful, speed(from, doubtful)) + next(fix)
 		}
 		val speed = speed(from, fix)
