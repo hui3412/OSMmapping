@@ -451,16 +451,16 @@ public class RouteProvider {
 			configuration.routeCalculationTime = System.currentTimeMillis();
 		}
 		configuration.showMinorTurns = settings.SHOW_MINOR_TURNS.getModeValue(params.mode);
-		if (params.closedRoads != null) {
+		if (params.leftOutRoads != null) {
 			Set<Long> closed = new HashSet<>(builder.getImpassableRoadLocations());
-			closed.addAll(params.closedRoads);
+			closed.addAll(params.leftOutRoads);
 			configuration.router.setImpassableRoads(closed);
 		}
 
 		return configuration;
 	}
 
-	/** The number by which {@link RouteCalculationParams#closedRoads} knows a road. */
+	/** The number by which {@link RouteCalculationParams#leftOutRoads} knows a road. */
 	static long roadId(@NonNull RouteDataObject road) {
 		return road.getId() >> GeneralRouter.IMPASSABLE_ROAD_SHIFT;
 	}

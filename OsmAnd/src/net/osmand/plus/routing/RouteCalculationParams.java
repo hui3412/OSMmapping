@@ -37,7 +37,7 @@ public class RouteCalculationParams {
 	public boolean silent; // never show messages, used by calculations the user did not ask for
 	/** Roads that only this calculation leaves out, see {@link RouteProvider#roadId}. */
 	@Nullable
-	public Set<Long> closedRoads;
+	public Set<Long> leftOutRoads;
 	public GpxFile gpxFile;
 
 	public ClosedRoads closedRoads; // stretches closed with "Road closed" on this trip

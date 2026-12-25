@@ -93,6 +93,8 @@ class OtherRoutes private constructor(private val app: OsmandApplication) {
 		val mode = routing.appMode
 		if (!route.isCalculated || route.isInitialCalculation || route.hasMissingMaps() || route.appMode != mode) return false
 		if (!isPlanning() || !isOn() || !isPossible(app, mode)) return false
+		// This search knows nothing of a stretch that was closed on this trip
+		if (routing.roadClosed.closedRoads != null) return false
 		if (routing.currentGPXRoute != null || !routing.intermediatePoints.isNullOrEmpty() || OnBoard.startPoint() != null) return false
 		val points = route.immutableAllLocations
 		val distance = MapUtils.getDistance(points.first().latitude, points.first().longitude, points.last().latitude, points.last().longitude)
@@ -235,7 +237,7 @@ class OtherRoutes private constructor(private val app: OsmandApplication) {
 			roads.filterIndexedTo(open) { index, _ -> index !in middle }
 			val more = middle.mapNotNull { roads.getOrNull(it) }.filter { it !in open }
 			if (!closed.addAll(more)) break
-			params.closedRoads = closed
+			params.leftOutRoads = closed
 			val next = routing.provider.calculateRouteImpl(params)
 			if (params.calculationProgress.isCancelled || !next.isCalculated || !hasSameEnds(next, route)) break
 			last = next to line(next, location, firstLine)
