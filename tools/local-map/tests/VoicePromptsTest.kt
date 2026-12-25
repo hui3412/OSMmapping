@@ -1,6 +1,7 @@
 @file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
 
 import net.osmand.plus.voice.MontrealSpeech
+import net.osmand.plus.voice.WordSounds
 import org.mozilla.javascript.Context
 import org.mozilla.javascript.Function
 import org.mozilla.javascript.NativeObject
@@ -10,13 +11,14 @@ import kotlin.system.exitProcess
 
 /**
  * The spoken prompts, from the voice script to the text the engine reads, and whether the engine knows every word.
- * Compile together with MontrealSpeech.kt, with rhino on the class path, then run
+ * Compile together with MontrealSpeech.kt and WordSounds.kt, with rhino on the class path, then run
  * VoicePromptsTestKt ../resources/voice/en/en_tts.js OsmAnd/assets path/to/kokoro-multi-lang-v1_1/lexicon-us-en.txt
- * The last one is optional. It exits with 1 when a check fails.
+ * and any files with a name on each line: every word in them must be sounded. It exits with 1 when a check fails.
  */
 private lateinit var context: Context
 private lateinit var scope: ScriptableObject
 private lateinit var known: Set<String>
+private lateinit var sounds: WordSounds
 private var failed = 0
 
 private fun js(name: String, vararg args: Any?): String =
@@ -29,11 +31,19 @@ private fun street(ref: String = "", name: String = "", dest: String = "", from:
 		ScriptableObject.putProperty(this, key, value)
 }
 
+/** The words the engine would skip, cut up the way it does that. */
+private fun skipped(spoken: String) = Regex("[\\u4e00-\\u9fff]|[^\\s.,!?;:\\u4e00-\\u9fff]+").findAll(spoken).map { it.value }.filter { it !in known }.toList()
+
+/** The phonemes of respelled words, to read. */
+private fun readable(spoken: String) = spoken.map {
+	if (it in '\u4e00'..'\u9fff') WordSounds.SOUNDS[it - WordSounds.FIRST_SOUND] else it
+}.joinToString("").replace("mtl", "")
+
 /** Joined like JsTtsCommandPlayer.playCommands does. */
 private fun check(expected: String, vararg pieces: String) {
-	val spoken = MontrealSpeech.normalize(pieces.joinToString(" ").trim())
-	val plain = spoken.replace("mtl", "")
-	val missing = if (known.isEmpty()) emptyList() else Regex("[a-z]+").findAll(spoken).map { it.value }.filter { it !in known }.toList()
+	val spoken = MontrealSpeech.normalize(pieces.joinToString(" ").trim(), sounds)
+	val plain = readable(spoken)
+	val missing = skipped(spoken)
 	val ok = plain == expected && missing.isEmpty()
 	if (!ok) failed++
 	println((if (ok) "ok    " else "FAIL  ") + plain + (if (plain == expected) "" else "\n      expected: $expected") +
@@ -49,8 +59,10 @@ fun main(args: Array<String>) {
 	context.optimizationLevel = -1
 	scope = context.initSafeStandardObjects()
 	context.evaluateString(scope, File(args[0]).readText() + File(args[1], "en_prompts.js").readText(), "JS", 1, null)
-	known = if (args.size < 3) emptySet() else listOf(File(args[2]), File(args[1], "montreal-lexicon.txt"))
-		.flatMap { it.readLines() }.map { it.substringBefore(' ') }.toSet() + setOf("kilometers", "kilometres") // added by build.gradle
+	val lexicons = listOf(File(args[2]), File(args[1], "montreal-lexicon.txt"))
+	val added = listOf("kilometers", "kilometres") // by build.gradle
+	known = lexicons.flatMap { it.readLines() }.map { it.substringBefore(' ') }.toSet() + added
+	sounds = WordSounds(lexicons.map { it.inputStream() } + added.joinToString("") { "$it z\n" }.byteInputStream())
 	js("setMode", true)
 
 	units("km-m")
@@ -151,7 +163,55 @@ fun main(args: Array<String>) {
 	check("gps signal is back", js("location_recovered"))
 	check("you are over the speed limit. the limit is fifty kilometers per hour.",
 		"You are over the speed limit. The limit is 50 kilometers per hour.")
+
+	println("-- Names in neither lexicon")
+	val rows = File(args[1], "montreal-lexicon.txt").readLines().filter { it[0] in '\u4e00'..'\u9fff' }
+	if (rows.map { it[0] to it.substring(2) } != WordSounds.SOUNDS.mapIndexed { i, c -> WordSounds.FIRST_SOUND + i to c.toString() }) {
+		failed++
+		println("FAIL  montreal-lexicon.txt and WordSounds.SOUNDS differ")
+	}
+	NAMES.forEach { (name, expected) -> check(expected, name) }
+	for (file in args.drop(3)) {
+		val names = File(file).readLines()
+		val bad = names.filter { skipped(MontrealSpeech.normalize(it, sounds)).isNotEmpty() }
+		println("${if (bad.isEmpty()) "ok    " else "FAIL  "}$file: ${names.size} names, ${bad.size} with a skipped word ${bad.take(5)}")
+		if (bad.isNotEmpty()) failed++
+	}
 	Context.exit()
 	println(if (failed == 0) "All passed" else "$failed failed")
 	if (failed > 0) exitProcess(1)
 }
+
+private val NAMES = listOf(
+	"Pharmaprix" to "faʁmapʁˈiks",
+	"Bibliothèque" to "biblijɔtˈɛk",
+	"Yamachiche" to "jamaʃˈiʃ",
+	"Chicoutimi" to "ʃikutimˈi",
+	"Trois-Rivières" to "tʁwˈa rivieres",
+	"Drummondville" to "drummondvɪl",
+	"Saint-Hilaire" to "saint ilˈɛʁ",
+	"Énergir" to "enɛʁʒˈiʁ",
+	"Stationnement" to "stasjɔnəmˈɑ\u0303",
+	"Shawinigan" to "ʃæwˈɪnɪɡən",
+	"Moncton" to "mˈɑnktən",
+	"Huntingdon" to "hˈʌntɪŋdən",
+	"HomeStore" to "home store",
+	"Tim Horton's" to "tim hˈɔɹtənz",
+	"Schwartz's" to "schwartzᵻz",
+	"YUL" to "y u l",
+	"CLSC" to "c l s c",
+	"P.A.T." to "p a t.",
+	"A-40" to "autoroute forty",
+	"B2B Shop" to "b two b shop",
+	"Jean-XXIII / No 1212" to "jean twenty three, number one thousand two hundred twelve",
+	"Peel & Sainte-Catherine" to "peel and sainte catherine",
+	"Louis-A.-Amos" to "louis a amos",
+	"Hôpital (stationnement)" to "hopital, stasjɔnəmˈɑ\u0303",
+	"123A Main St" to "one hundred twenty three a main street",
+	"Boul. St-Bruno" to "boulevard saint bʁynˈo",
+	"Mt. Royal" to "mount royal",
+	"Abercrombie + Costco" to "abɛʁkʁɔ\u0303bˈi and costco",
+	"7-Eleven" to "seven eleven",
+	"AFURI™" to "afyʁˈi",
+	"Москва Café" to "cafe",
+)

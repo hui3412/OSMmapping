@@ -1,6 +1,6 @@
 // Local Map's wording of the English prompts. JsTtsCommandPlayer reads this file right after OsmAnd's own
 // voice/en/en_tts.js, so anything set here replaces what is there. Only for speech, not for recorded voices.
-// A word that is in neither lexicon is skipped silently: add new words to montreal-lexicon.txt.
+// WordSounds.kt guesses words that are in neither lexicon: for an exact sound add them to montreal-lexicon.txt.
 // Checked by tools/local-map/tests/VoicePromptsTest.kt.
 
 var osmandSetMode = setMode;

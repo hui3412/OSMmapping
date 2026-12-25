@@ -35,13 +35,17 @@ internal class KokoroSpeech(private val assets: AssetManager) {
 		override fun sizeOf(key: Pair<String, Float>, value: Clip) = value.samples.size * 4
 	}
 
+	// Read on the synthesis worker, before the first prompt
+	private val sounds by lazy(LazyThreadSafetyMode.NONE) { WordSounds(LEXICONS.map(assets::open)) }
+
 	private fun render(text: String, speed: Float, request: Int): Clip? {
 		if (generation.get() != request) return null
-		val key = MontrealSpeech.normalize(text) to speed
+		val key = MontrealSpeech.normalize(text, sounds) to speed
 		cache.get(key)?.let { return it }
 		val tts = engine ?: createEngine().also { engine = it }
 		if (generation.get() != request) return null
-		val audio = tts.generateWithConfig(key.first, GenerationConfig(silenceScale = 0.10f, speed = speed, sid = 0))
+		val audio = tts.generateWithConfig(key.first, GenerationConfig(silenceScale = 0.10f, speed = speed, sid = 0,
+			extra = mapOf("max_words_in_sentence" to "100"))) // a respelled word counts as many
 		if (audio.samples.isEmpty() || generation.get() != request) return null
 		return Clip(audio.samples, audio.sampleRate).also { cache.put(key, it) }
 	}
@@ -109,15 +113,16 @@ internal class KokoroSpeech(private val assets: AssetManager) {
 
 	private companion object {
 		const val KNEE = 0.7f
+		const val MODEL = "kokoro-multi-lang-v1_1"
+		val LEXICONS = listOf("$MODEL/lexicon-us-en.txt", "montreal-lexicon.txt")
 	}
 
 	private fun createEngine(): OfflineTts {
-		val directory = "kokoro-multi-lang-v1_1"
 		val kokoro = OfflineTtsKokoroModelConfig(
-			model = "$directory/model.onnx",
-			voices = "$directory/voices.bin",
-			tokens = "$directory/tokens.txt",
-			lexicon = "$directory/lexicon-us-en.txt,montreal-lexicon.txt",
+			model = "$MODEL/model.onnx",
+			voices = "$MODEL/voices.bin",
+			tokens = "$MODEL/tokens.txt",
+			lexicon = LEXICONS.joinToString(","),
 			lang = "en-us",
 		)
 		return OfflineTts(assets, OfflineTtsConfig(model = OfflineTtsModelConfig(kokoro = kokoro, numThreads = 2)))

@@ -36,7 +36,12 @@ manual = {
     'hospitals':'hˈɑspˌɪɾᵊlz', 'markets':'mˈɑɹkəts', 'offices':'ˈɔfəsᵻz', 'pharmacies':'fˈɑɹməsiz',
     'platforms':'plˈætfˌɔɹmz', 'residences':'ɹˈɛzədᵊnsᵻz', 'restaurants':'ɹˈɛstəɹənts', 'students':'stˈudᵊnts',
     'terminals':'tˈɜɹmənəlz',
+    'ikea':'Ikˈiə', 'costco':'kˈɔstkO', 'uqam':'ykˈam', 'kahnawake':'ɡˌɑnəwˈɑɡi',
+    'rimouski':'ʁimuskˈi', 'kelowna':'kəlˈOnə',
 }
+# One character for each phoneme, for WordSounds.kt, which spells unknown words with them. Same order as its SOUNDS.
+manual.update({chr(0x4e00 + i): sound for i, sound in enumerate(
+    'ˈˌaeiouyɑæɔɛəɪʊʌɜøœAIOWYᵊᵻ\u0303bdfhjklmnpstvwzɡŋɹɾʁʃʒʤʧðθ')})
 def roads():
     url = 'https://donnees.montreal.ca/api/3/action/datastore_search?resource_id=cdf491fa-bf3d-4eb1-8692-c9aa1df462cd&fields=ODONYME&limit=10000&offset='
     offset = 0

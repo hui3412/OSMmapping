@@ -35,7 +35,6 @@ internal object MontrealSpeech {
 
 	private val marks = Regex("""\p{M}+""")
 	private val ordinal = Regex("""\b(\d{1,3})(?:eme|ere|er|re|e|st|nd|rd|th)\b""")
-	private val digitSuffix = Regex("""(\d)([a-z])\b""")
 	private val word = Regex("""[a-z]+""")
 	private val names = setOf("jean", "saint", "dame", "est", "jacques", "laurent",
 		"montreal", "quebec", "talon", "notre", "neiges", "champlain")
@@ -64,22 +63,48 @@ internal object MontrealSpeech {
 		repeatedComma.replace(spaceBeforeMark.replace(semicolon.replace(text, ","), "")) { if (it.value.count { c -> c == ',' } > 1) "," else "" }
 			.trim().trimStart(',', '.').trimEnd(',').trim()
 
-	fun normalize(raw: String): String {
-		var text = marks.replace(Normalizer.normalize(raw.lowercase(Locale.ROOT), Normalizer.Form.NFD), "")
-			.replace("œ", "oe").replace("æ", "ae").replace('’', '\'')
+	private fun plain(text: String): String = marks.replace(Normalizer.normalize(text, Normalizer.Form.NFD), "")
+		.replace("œ", "oe").replace("æ", "ae").replace("ß", "ss").replace('ø', 'o').replace('ł', 'l').replace('đ', 'd')
+
+	// The engine takes everything between spaces and .,!?;: as one word, so "(metro)" or "peel/sherbrooke" is unknown to it
+	private val pauseMark = Regex("""\s*[/|()\[\]{}·•–—]+\s*""")
+	private val otherMark = Regex("""[^a-z0-9\s.,;:!?'-]+""")
+	private val street = Regex("""(?<=[a-z] )st\b\.?(?=\s*(?:$|,|(?:[nsew]|north|south|east|west)\b))""") // "Main St", not "St-Denis"
+	private val initial = Regex("""\b([a-z])\.(?=[\s-]*[a-z])""")
+	private val possessive = Regex("""(?<=[a-z]{2})'s\b""")
+	private val gluedDigit = Regex("""(?<=\d)(?=[a-z])|(?<=[a-z])(?=\d)""")
+	private val written = Regex("""[\p{L}\p{M}]+""")
+	private val capitals = Regex("""(?<![\p{L}\p{M}])\p{Lu}{2,5}(?![\p{L}\p{M}])""")
+	private val french = Regex("""[éèêëàâçîïôûœ]|\b(?:rue|de|du|des|le|la|les|et|aux?|ste?|saint|sainte|chemin|boul|boulevard|place|pont|parc|gare|chez|montée|rang)\b|\b[dl]['’]""")
+
+	/** Words that [sounds] does not know are written the way they sound. Without it they stay as they are. */
+	fun normalize(raw: String, sounds: WordSounds? = null): String {
+		val composed = Normalizer.normalize(raw, Normalizer.Form.NFC)
+		val lower = composed.lowercase(Locale.ROOT)
+		var text = plain(lower).replace('’', '\'')
+			.replace(Regex("""\s*[&+]\s*"""), " and ").replace(pauseMark, ", ").replace(otherMark, " ")
+			.replace(Regex("""\b(?:no|n)\b\.?\s*(?=\d)"""), "number ")
+			.replace(street, "street").replace(possessive, "s").replace(initial, "$1 ")
 		text = text.replace(Regex("""\bpie[\s-]+ix\b"""), "mtlpie mtlneuf")
 			.replace(Regex("""\b(a|qc)[ -]+(?=\d)""")) { if (it.groupValues[1] == "a") "autoroute " else "route " }
-			.replace(Regex("""\b(st|ste|boul|blvd|av|ave|ch|aut|rte)\.(?=\s|$)"""), "$1")
+			.replace(Regex("""\b(st|ste|boul|blvd|av|ave|ch|aut|rte|carr|mt|rd|pl)\.(?=\s|$)"""), "$1")
 			.replace(Regex("""\b([dl])'(?=[a-z])""")) { if (it.groupValues[1] == "d") "de " else "le " }
 			.replace(Regex("""\b(\d+),(\d{1,2})\b"""), "$1.$2")
 			.replace('\'', ' ')
 		text = ordinal.replace(text) { ordinalName(it.groupValues[1].toLong()) }
-		text = digitSuffix.replace(text, "$1 $2")
-		text = text.replace(Regex("""(\d)(?=km\b)"""), "$1 ").replace('-', ' ')
+		text = gluedDigit.replace(text, " ").replace('-', ' ')
 		text = word.replace(numbers(text)) {
 			val token = replacements[it.value] ?: it.value
 			if (token in names) "mtl$token" else token
 		}.replace(Regex("""\s+"""), " ")
-		return weakThe.replace(article.replace(tidyMarks(text), "mtla"), "mtlthe")
+		text = weakThe.replace(article.replace(tidyMarks(text), "mtla"), "mtlthe")
+		if (sounds == null) return text
+		val accents = written.findAll(lower).associate { plain(it.value) to it.value }
+		val codes = capitals.findAll(composed).map { plain(it.value.lowercase(Locale.ROOT)) }.toSet()
+		val frenchName = french.containsMatchIn(lower)
+		return word.replace(text) {
+			if (sounds.knows(it.value)) it.value
+			else sounds.respell(it.value, accents[it.value] ?: it.value, it.value in codes, frenchName)
+		}
 	}
 }

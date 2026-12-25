@@ -791,6 +791,7 @@ corne k ˈ ɔ ʁ n
 corneille k ɔ ʁ n ˈ ɛ j
 corot k o ʁ ˈ o
 cossette k ɔ s ˈ ɛ t
+costco k ˈ ɔ s t k O
 coubertin k u b ɛ ʁ t ˈ ɛ ̃
 coughtry k ˈ ɔ ː t ɹ i
 coulanges k u l ˈ ɑ ̃ ʒ
@@ -1592,6 +1593,7 @@ hymus i m ˈ y s
 iberville i b ɛ ʁ v ˈ i l
 ignatius i n j a t j ˈ y s
 ii j ˈ i
+ikea I k ˈ i ə
 ilan i l ˈ ɑ ̃
 ile ˈ i l
 industrie ɛ ̃ d y s t ʁ ˈ i
@@ -1673,6 +1675,7 @@ juliette ʒ y l j ˈ ɛ t
 jumonville ʒ y m ɔ ̃ v ˈ i l
 jurdant ʒ y ʁ d ˈ ɑ ̃
 jurie ʒ y ʁ ˈ i
+kahnawake ɡ ˌ ɑ n ə w ˈ ɑ ɡ i
 kamouraska k a m u ʁ a s k ˈ a
 kanata k a n a t ˈ a
 karin k a ʁ ˈ ɛ ̃
@@ -1684,6 +1687,7 @@ keefer k ˈ i ː f ə
 keiller k ɛ j ˈ e
 keller k ɛ l ˈ e
 kellert k ɛ l ˈ ɛ ʁ
+kelowna k ə l ˈ O n ə
 kenaston k ə n a s t ˈ ɔ ̃
 kenilworth k ˈ ɛ n ɪ l w ˌ ɜ ː θ
 kenmore k ɑ ̃ m ˈ ɔ ʁ
@@ -2655,6 +2659,7 @@ ridgewood ɹ ˈ ɪ ʤ w ʊ d
 rielle ʁ i ˈ ɛ l
 rigaud ʁ i ɡ ˈ o
 rimbaud ʁ ɛ ̃ b ˈ o
+rimouski ʁ i m u s k ˈ i
 rina ʁ i n ˈ a
 rinfret ʁ ɛ ̃ f ʁ ˈ ɛ
 ringuet ʁ ɛ ̃ ɡ ˈ ɛ
@@ -3036,6 +3041,7 @@ ubald y b ˈ a l d
 ulric y l ʁ ˈ i k
 underhill ˌ ʌ n d ə h ˈ ɪ l
 upton ˈ ʌ p t ə n
+uqam y k ˈ a m
 urbain y ʁ b ˈ ɛ ̃
 urfe y ʁ f ˈ e
 urgel y ʁ ʒ ˈ ɛ l
@@ -3215,3 +3221,56 @@ yves ˈ i v
 yvette i v ˈ ɛ t
 zenon z e n ˈ ɔ ̃
 zotique z o t ˈ i k
+一 ˈ
+丁 ˌ
+丂 a
+七 e
+丄 i
+丅 o
+丆 u
+万 y
+丈 ɑ
+三 æ
+上 ɔ
+下 ɛ
+丌 ə
+不 ɪ
+与 ʊ
+丏 ʌ
+丐 ɜ
+丑 ø
+丒 œ
+专 A
+且 I
+丕 O
+世 W
+丗 Y
+丘 ᵊ
+丙 ᵻ
+业 ̃
+丛 b
+东 d
+丝 f
+丞 h
+丟 j
+丠 k
+両 l
+丢 m
+丣 n
+两 p
+严 s
+並 t
+丧 v
+丨 w
+丩 z
+个 ɡ
+丫 ŋ
+丬 ɹ
+中 ɾ
+丮 ʁ
+丯 ʃ
+丰 ʒ
+丱 ʤ
+串 ʧ
+丳 ð
+临 θ
