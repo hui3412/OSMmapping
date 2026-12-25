@@ -162,7 +162,7 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 			setPadding(dp(16), dp(8), dp(16), dp(8))
 			ViewCompat.setAccessibilityHeading(this, true)
 		})
-		content.addView(tabs(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)).apply { setMargins(dp(16), 0, dp(16), 0) })
+		content.addView(tabs(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(dp(16), 0, dp(16), 0) })
 
 		val tab = times.tab
 		val day = times.days[tab]

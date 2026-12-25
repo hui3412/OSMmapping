@@ -298,7 +298,7 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 				setPadding(dp(14), 0, dp(14), 0)
 				background = rounded(ColorUtilities.getListBgColor(context, night), 12)
 			}
-			content.addView(field, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44))
+			content.addView(field, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48))
 				.apply { setMargins(dp(16), dp(12), dp(16), 0) })
 			val rows = ArrayList<Pair<String, View>>()
 			val groups = ArrayList<Triple<View, View, List<View>>>()
@@ -359,7 +359,7 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 			for ((title, last) in listOf(R.string.on_board_stop_next to false, R.string.on_board_stop_seen to true)) {
 				addView(text(getString(title), 15f, if (last == seen) Color.WHITE else primary()).apply {
 					gravity = Gravity.CENTER
-					minHeight = dp(44)
+					minHeight = dp(48)
 					isSelected = last == seen
 					if (last == seen) background = rounded(ColorUtilities.getActiveColor(context, night), 12)
 					setOnClickListener { if (last != seen) chooseStop(pattern, next, last, before) }
@@ -421,11 +421,11 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 				scaleType = ImageView.ScaleType.CENTER
 				contentDescription = getString(R.string.shared_string_back)
 				setOnClickListener { before() }
-			}, LinearLayout.LayoutParams(dp(48), dp(44)))
+			}, LinearLayout.LayoutParams(dp(48), dp(48)))
 			addView(text(getString(title), 24f, primary()).apply {
 				typeface = medium()
 				gravity = Gravity.CENTER_VERTICAL
-				minHeight = dp(44)
+				minHeight = dp(48)
 				ViewCompat.setAccessibilityHeading(this, true)
 			})
 		})
