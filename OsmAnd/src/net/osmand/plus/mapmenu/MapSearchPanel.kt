@@ -2,6 +2,7 @@ package net.osmand.plus.mapmenu
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
@@ -94,6 +95,15 @@ class MapSearchPanel @JvmOverloads constructor(context: Context, attrs: Attribut
 		} }
 		menu.setOnClickListener { openMenu() }
 		card.setOnClickListener { openMenu() }
+	}
+
+	/** Tablets use one layout in both directions. Lying down, the card is as wide as the pages at the side of the map. */
+	override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+		val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+		val most = resources.getDimensionPixelSize(R.dimen.dashboard_land_width)
+		val width = if (landscape && MeasureSpec.getSize(widthMeasureSpec) > most)
+			MeasureSpec.makeMeasureSpec(most, MeasureSpec.EXACTLY) else widthMeasureSpec
+		super.onMeasure(width, heightMeasureSpec)
 	}
 
 	fun setMapActivity(activity: MapActivity?) {

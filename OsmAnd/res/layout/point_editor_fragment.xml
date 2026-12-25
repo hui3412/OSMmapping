@@ -329,7 +329,7 @@
 								android:letterSpacing="@dimen/text_button_letter_spacing"
 								android:maxLines="1"
 								android:text="@string/shared_string_list"
-								android:textColor="@color/preference_category_title"
+								android:textColor="?android:textColorSecondary"
 								android:textSize="@dimen/text_button_text_size"
 								app:typefaceWeight="medium"
 								tools:ignore="UnusedAttribute" />

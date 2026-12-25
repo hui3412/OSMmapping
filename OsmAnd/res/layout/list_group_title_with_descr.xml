@@ -34,7 +34,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingTop="@dimen/content_padding_small"
-            android:textColor="@color/preference_category_title"
+            android:textColor="?android:textColorSecondary"
             android:textSize="@dimen/default_desc_text_size"
             app:typefaceWeight="medium"
             tools:text="Download map"/>

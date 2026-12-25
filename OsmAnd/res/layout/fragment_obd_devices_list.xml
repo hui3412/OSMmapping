@@ -223,7 +223,7 @@
 							android:layout_marginTop="@dimen/content_padding_medium"
 							android:lineSpacingExtra="3sp"
 							android:text="@string/external_device_connected"
-							android:textColor="@color/preference_category_title"
+							android:textColor="?android:textColorSecondary"
 							android:textSize="@dimen/default_desc_text_size"
 							app:typefaceWeight="medium" />
 
@@ -245,7 +245,7 @@
 							android:layout_marginTop="@dimen/content_padding_medium"
 							android:lineSpacingExtra="3sp"
 							android:text="@string/external_device_disconnected"
-							android:textColor="@color/preference_category_title"
+							android:textColor="?android:textColorSecondary"
 							android:textSize="@dimen/default_desc_text_size"
 							app:typefaceWeight="medium" />
 

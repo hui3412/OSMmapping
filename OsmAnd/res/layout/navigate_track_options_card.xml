@@ -27,7 +27,7 @@
 			android:paddingBottom="@dimen/context_menu_padding_margin_tiny"
 			android:singleLine="true"
 			android:text="@string/navigate_to_track_descr"
-			android:textColor="@color/preference_category_title"
+			android:textColor="?android:textColorSecondary"
 			android:textSize="@dimen/default_desc_text_size"
 			app:typefaceWeight="medium" />
 

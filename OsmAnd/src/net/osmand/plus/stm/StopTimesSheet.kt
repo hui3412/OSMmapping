@@ -1,7 +1,6 @@
 package net.osmand.plus.stm
 
 import android.app.Dialog
-import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -17,15 +16,14 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
+import net.osmand.plus.mapmenu.MapSheetDialog
 import net.osmand.plus.settings.enums.ThemeUsageContext
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.ColorUtilities
@@ -76,9 +74,7 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 
 	override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
 		night = app.daynightHelper.isNightMode(ThemeUsageContext.OVER_MAP)
-		val dialog = BottomSheetDialog(requireContext(), theme)
-		dialog.behavior.peekHeight = (resources.displayMetrics.heightPixels * 0.62f).toInt()
-		dialog.behavior.maxWidth = dp(560)
+		val dialog = MapSheetDialog(requireContext(), night)
 		content = LinearLayout(requireContext()).apply {
 			orientation = LinearLayout.VERTICAL
 			setPadding(0, 0, 0, dp(24))
@@ -87,18 +83,8 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 			addView(content)
 			isFillViewport = true
 			minimumHeight = dialog.behavior.peekHeight
-			background = GradientDrawable().apply {
-				setColor(ColorUtilities.getActivityBgColor(requireContext(), night))
-				val r = dp(20).toFloat()
-				cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-			}
 		}
-		ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
-			view.setPadding(0, 0, 0, insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom)
-			insets
-		}
-		dialog.setContentView(scroll)
-		dialog.setOnShowListener { (scroll.parent as? View)?.setBackgroundColor(Color.TRANSPARENT) }
+		dialog.setSheet(scroll)
 		return dialog
 	}
 
@@ -185,7 +171,9 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 				isSelected = tab == times.tab
 				if (isSelected) {
 					typeface = medium()
-					background = rounded(ColorUtilities.getListBgColor(context, night), 8)
+					// Lighter than the field in both themes
+					background = rounded(if (night) ColorUtilities.getColor(context, R.color.route_screen_separator_dark)
+						else ColorUtilities.getListBgColor(context, night), 8)
 				}
 				setOnClickListener { if (tab != times.tab) show(tab) }
 			}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
@@ -201,13 +189,16 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 		}
 		val chevron = ImageView(requireContext()).apply { setImageResource(R.drawable.ic_settings_chevron) }
 		var table: TextView? = null
+		var header: View? = null
 		fun update() {
 			val shown = key in open
+			header?.let { ViewCompat.setStateDescription(it, getString(if (shown) R.string.access_expanded_list else R.string.access_collapsed_list)) }
 			chevron.rotation = if (shown) -90f else 90f
 			if (shown && table == null) table = hours(list).also { card.addView(it) }
 			table?.visibility = if (shown) View.VISIBLE else View.GONE
 		}
 		card.addView(LinearLayout(requireContext()).apply {
+			header = this
 			gravity = Gravity.CENTER_VERTICAL
 			minimumHeight = dp(52)
 			setPadding(dp(16), dp(4), dp(14), dp(4))
@@ -232,6 +223,8 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 	/** Like the sign at a stop: the hour, then its minutes. */
 	private fun hours(list: List<StmBoard.Departure>): TextView {
 		val result = SpannableStringBuilder()
+		// Wide enough for the hour with large text too
+		val column = maxOf(dp(HOUR), AndroidUtils.spToPx(requireContext(), HOUR.toFloat()))
 		for ((hour, times) in list.groupBy { it.time / 3600 }) {
 			if (result.isNotEmpty()) result.append("\n")
 			val start = result.length
@@ -239,8 +232,8 @@ class StopTimesSheet : BottomSheetDialogFragment() {
 			result.setSpan(ForegroundColorSpan(secondary()), start, result.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
 			result.append("\t").append(times.joinToString("   ") { "%02d".format(java.util.Locale.US, it.time / 60 % 60) })
 		}
-		result.setSpan(TabStopSpan.Standard(dp(HOUR)), 0, result.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
-		result.setSpan(LeadingMarginSpan.Standard(0, dp(HOUR)), 0, result.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+		result.setSpan(TabStopSpan.Standard(column), 0, result.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+		result.setSpan(LeadingMarginSpan.Standard(0, column), 0, result.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
 		return text("", 16f, primary()).apply {
 			text = result
 			fontFeatureSettings = "tnum"

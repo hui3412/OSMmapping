@@ -203,7 +203,7 @@
 				android:layout_marginStart="@dimen/content_padding_extra_large"
 				android:layout_marginTop="@dimen/content_padding_medium"
 				android:lineSpacingExtra="3sp"
-				android:textColor="@color/preference_category_title"
+				android:textColor="?android:textColorSecondary"
 				android:textSize="@dimen/default_desc_text_size"
 				app:typefaceWeight="medium" />
 
