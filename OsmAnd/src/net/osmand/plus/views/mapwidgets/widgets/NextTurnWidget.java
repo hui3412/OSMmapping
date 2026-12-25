@@ -1,7 +1,9 @@
 package net.osmand.plus.views.mapwidgets.widgets;
 
 import static net.osmand.plus.views.mapwidgets.WidgetType.NEXT_TURN;
+import static net.osmand.plus.views.mapwidgets.WidgetType.SECOND_NEXT_TURN;
 import static net.osmand.plus.views.mapwidgets.WidgetType.SMALL_NEXT_TURN;
+import static net.osmand.plus.views.mapwidgets.WidgetsPanel.LEFT;
 
 import android.view.View;
 import android.view.View.OnClickListener;
@@ -13,14 +15,22 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.auto.TripUtils;
 import net.osmand.plus.routing.CurrentStreetName;
 import net.osmand.plus.routing.NextDirectionInfo;
+import net.osmand.plus.settings.backend.ApplicationMode;
+import net.osmand.plus.settings.enums.ScreenLayoutMode;
 import net.osmand.plus.views.layers.base.OsmandMapLayer.DrawSettings;
+import net.osmand.plus.views.mapwidgets.MapWidgetInfo;
+import net.osmand.plus.views.mapwidgets.MapWidgetRegistry;
 import net.osmand.plus.views.mapwidgets.WidgetsPanel;
 import net.osmand.router.TurnType;
 import net.osmand.util.Algorithms;
 
+import java.util.List;
+
 public class NextTurnWidget extends NextTurnBaseWidget {
 
 	private final NextDirectionInfo nextDirectionInfo = new NextDirectionInfo();
+	private final NextDirectionInfo thenDirectionInfo = new NextDirectionInfo();
+	private boolean thenTurnInCard;
 
 	public NextTurnWidget(@NonNull MapActivity mapActivity, @Nullable String customId,
 			@Nullable WidgetsPanel panel, boolean horizontalMini) {
@@ -69,6 +79,7 @@ public class NextTurnWidget extends NextTurnBaseWidget {
 		boolean deviatedFromRoute = false;
 		int turnImminent = 0;
 		int nextTurnDistance = 0;
+		NextDirectionInfo then = null;
 		if (routingHelper.isRouteCalculated() && followingMode) {
 			deviatedFromRoute = routingHelper.isDeviatedFromRoute();
 
@@ -85,6 +96,9 @@ public class NextTurnWidget extends NextTurnBaseWidget {
 					turnType = info.directionInfo.getTurnType();
 					nextTurnDistance = info.distanceTo;
 					turnImminent = info.imminent;
+					// Stays as it was when there is no turn after this one
+					thenDirectionInfo.directionInfo = null;
+					then = routingHelper.getNextRouteDirectionInfoAfter(info, thenDirectionInfo, true);
 				}
 			}
 		}
@@ -92,5 +106,37 @@ public class NextTurnWidget extends NextTurnBaseWidget {
 		setTurnType(turnType);
 		setTurnImminent(turnImminent, deviatedFromRoute);
 		setTurnDistance(nextTurnDistance);
+
+		thenTurnInCard = hasRoomForThenTurn() && replacesThenBoxes();
+		if (thenTurnInCard && then != null && then.distanceTo > 0 && then.directionInfo != null) {
+			setThenTurn(then.directionInfo.getTurnType(), then.distanceTo, then.imminent);
+		} else {
+			setThenTurn(null, 0, 0);
+		}
+	}
+
+	/** True while the turn after the next one has its place in this card, so its own box at the side is not needed. */
+	boolean isShowingThenTurn() {
+		return thenTurnInCard && isAttached() && getView().isShown();
+	}
+
+	/** Boxes that the owner moved away from their first place stay there, and then the card does not repeat them. */
+	private boolean replacesThenBoxes() {
+		int atSide = 0;
+		int elsewhere = 0;
+		ApplicationMode mode = settings.getApplicationMode();
+		List<String> visibility = MapWidgetInfo.getWidgetsVisibility(app, mode, ScreenLayoutMode.getDefault(mapActivity));
+		MapWidgetRegistry registry = app.getOsmandMap().getMapLayers().getMapWidgetRegistry();
+		for (MapWidgetInfo info : registry.getWidgetInfoForType(SECOND_NEXT_TURN)) {
+			if (info.isEnabledForAppMode(mode, visibility)) {
+				if (info.getWidgetPanel() == LEFT && info.widget instanceof SecondNextTurnWidget box) {
+					box.setTurnCard(this);
+					atSide++;
+				} else {
+					elsewhere++;
+				}
+			}
+		}
+		return ThenTurn.replacesBoxes(atSide, elsewhere);
 	}
 }

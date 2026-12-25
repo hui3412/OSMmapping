@@ -5,6 +5,7 @@ import static net.osmand.plus.views.mapwidgets.widgets.StreetNameWidget.MAX_SHIE
 import static net.osmand.plus.views.mapwidgets.widgets.StreetNameWidget.setShieldImage;
 import static java.lang.Math.min;
 
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.text.TextPaint;
 import android.view.Gravity;
@@ -29,6 +30,7 @@ import net.osmand.plus.routing.RouteCalculationResult;
 import net.osmand.plus.settings.backend.preferences.OsmandPreference;
 import net.osmand.plus.settings.enums.ScreenLayoutMode;
 import net.osmand.plus.settings.enums.WidgetSize;
+import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.utils.OsmAndFormatterParams;
 import net.osmand.plus.utils.UiUtilities;
@@ -74,6 +76,17 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 	private ImageView arrowView;
 	private LinearLayout shieldImagesContainer;
 	private LinearLayout bg;
+
+	// The turn after the next one, at the right end of the full width card
+	@Nullable
+	private View thenView;
+	private View thenDivider;
+	private OutlinedTextContainer thenLabel;
+	private OutlinedTextContainer thenDistance;
+	private ImageView thenArrow;
+	private TurnDrawable thenDrawable;
+	@Nullable
+	private String thenDescription;
 
 	private List<RoadShield> cachedRoadShields;
 	private final ResizableWidgetState widgetState;
@@ -177,6 +190,19 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 			exitView = view.findViewById(R.id.map_exit_ref);
 			arrowView = view.findViewById(R.id.arrow_icon);
 			shieldImagesContainer = view.findViewById(R.id.map_shields_container);
+			thenView = view.findViewById(R.id.then_turn);
+			thenDescription = null;
+			if (thenView != null) {
+				thenDivider = view.findViewById(R.id.then_divider);
+				thenLabel = view.findViewById(R.id.then_label);
+				thenDistance = view.findViewById(R.id.then_distance);
+				thenArrow = view.findViewById(R.id.then_arrow);
+				int size = AndroidUtils.dpToPx(app, 24);
+				thenDrawable = new TurnDrawable(mapActivity, true);
+				// Without a size it does not take a turn
+				thenDrawable.setBounds(0, 0, size, size);
+				thenArrow.setImageDrawable(thenDrawable);
+			}
 		} else {
 			topImageView = view.findViewById(R.id.widget_top_icon);
 			topTextView = view.findViewById(R.id.widget_top_icon_text);
@@ -366,8 +392,7 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 	}
 
 	private void updateDistance() {
-		int deviatePath = turnDrawable.isDeviatedFromRoute() ? deviatedPath : nextTurnDistance;
-		String distance = OsmAndFormatter.getFormattedDistance(deviatePath, app, OsmAndFormatterParams.USE_LOWER_BOUNDS);
+		String distance = getDistanceText();
 
 		String text;
 		String subText = null;
@@ -389,12 +414,67 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 		} else {
 			setTextNoUpdateVisibility(text, subText);
 		}
-		View view = getView();
+		updateContentDescription();
+	}
+
+	@NonNull
+	private String getDistanceText() {
+		int distance = turnDrawable.isDeviatedFromRoute() ? deviatedPath : nextTurnDistance;
+		return OsmAndFormatter.getFormattedDistance(distance, app, OsmAndFormatterParams.USE_LOWER_BOUNDS);
+	}
+
+	private void updateContentDescription() {
+		String description = getDistanceText();
 		TurnType turnType = getTurnType();
 		if (turnType != null) {
-			view.setContentDescription(distance + " " + RouteCalculationResult.toString(turnType, app, true));
-		} else {
-			view.setContentDescription(distance);
+			description += " " + RouteCalculationResult.toString(turnType, app, true);
+		}
+		if (thenDescription != null) {
+			description += ", " + thenDescription;
+		}
+		getView().setContentDescription(description);
+	}
+
+	/** True when the turn after the next one can stand in this card without cutting the distance or the exit number. */
+	protected boolean hasRoomForThenTurn() {
+		if (!verticalWidget || thenView == null) {
+			return false;
+		}
+		int width = getView().getWidth();
+		if (width <= 0) {
+			width = AndroidUtils.getScreenWidth(mapActivity);
+		}
+		float exitWidth = 0;
+		if (exitView.getVisibility() == View.VISIBLE) {
+			exitWidth = exitView.getPaint().measureText(exitView.getText().toString()) + AndroidUtils.dpToPx(app, 24);
+		}
+		return ThenTurn.hasRoom(AndroidUiHelper.isOrientationPortrait(mapActivity), width, AndroidUtils.dpToPx(app, ThenTurn.FIXED_WIDTH_DP),
+				distanceView.getPaint().measureText(ThenTurn.LONG_DISTANCE), exitWidth,
+				thenDistance.getPaint().measureText(ThenTurn.LONG_DISTANCE));
+	}
+
+	protected void setThenTurn(@Nullable TurnType turnType, int distance, int imminent) {
+		if (thenView == null) {
+			return;
+		}
+		String description = null;
+		if (turnType != null) {
+			String text = OsmAndFormatter.getFormattedDistance(distance, app, OsmAndFormatterParams.USE_LOWER_BOUNDS);
+			if (!text.contentEquals(thenDistance.getText())) {
+				thenDistance.setText(text);
+			}
+			thenDrawable.setTurnType(turnType);
+			thenDrawable.updateColors(isNightMode());
+			if (thenDrawable.getTurnImminent() != imminent) {
+				thenDrawable.setTurnImminent(imminent, false);
+			}
+			thenArrow.invalidate();
+			description = getString(R.string.turn_then) + " " + text + " " + RouteCalculationResult.toString(turnType, app, true);
+		}
+		AndroidUiHelper.updateVisibility(thenView, turnType != null);
+		if (!Algorithms.stringsEqual(thenDescription, description)) {
+			thenDescription = description;
+			updateContentDescription();
 		}
 	}
 
@@ -428,6 +508,15 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 		PanelAppearanceApplier.applySecondaryText(distanceSubView, appearance);
 		// The street is what the driver looks for, so it is as dark as the distance
 		PanelAppearanceApplier.applyPrimaryText(streetView, appearance);
+
+		if (thenView != null) {
+			distanceView.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+			PanelAppearanceApplier.applySecondaryText(thenLabel, appearance);
+			PanelAppearanceApplier.applyPrimaryText(thenDistance, appearance);
+			PanelAppearanceApplier.applyDivider(thenDivider, appearance);
+			thenDrawable.updateColors(isNightMode());
+			thenArrow.invalidate();
+		}
 
 		turnDrawable.updateColors(isNightMode());
 		View view = getView();

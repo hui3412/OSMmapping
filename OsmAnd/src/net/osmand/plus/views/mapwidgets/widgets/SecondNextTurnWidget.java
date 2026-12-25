@@ -20,6 +20,8 @@ import net.osmand.util.Algorithms;
 public class SecondNextTurnWidget extends NextTurnBaseWidget {
 
 	private final NextDirectionInfo nextDirectionInfo = new NextDirectionInfo();
+	@Nullable
+	private NextTurnWidget turnCard;
 
 	public SecondNextTurnWidget(@NonNull MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel panel) {
 		super(mapActivity, customId, SECOND_NEXT_TURN, panel, true);
@@ -54,8 +56,17 @@ public class SecondNextTurnWidget extends NextTurnBaseWidget {
 		};
 	}
 
+	/** The full width turn card, which can show this turn itself. */
+	void setTurnCard(@NonNull NextTurnWidget turnCard) {
+		this.turnCard = turnCard;
+	}
+
 	@Override
 	public void updateNavigationInfo(@Nullable DrawSettings drawSettings) {
+		if (!verticalWidget && turnCard != null && turnCard.isShowingThenTurn()) {
+			setTurnType(null);
+			return;
+		}
 		boolean followingMode = routingHelper.isFollowingMode() || locationProvider.getLocationSimulation().isRouteAnimating();
 		StreetNameWidget.StreetNameWidgetParams params = new StreetNameWidget.StreetNameWidgetParams(mapActivity, true);
 		CurrentStreetName streetName = params.streetName;

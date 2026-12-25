@@ -275,7 +275,7 @@ public class RouteInfoWidget extends MapWidget implements ISupportVerticalPanel,
 
 		List<PaintedText> primaryLineText = new ArrayList<>();
 		List<PaintedText> secondaryLineText = new ArrayList<>();
-		primaryLineText.add(new PaintedText(value1, primaryColor));
+		primaryLineText.add(new PaintedText(value1, primaryColor, true));
 		if (!hasEnoughWidth) {
 			if (size == WidgetSize.SMALL) {
 				primaryLineText.add(new PaintedText(value2, primaryColor));
@@ -343,7 +343,8 @@ public class RouteInfoWidget extends MapWidget implements ISupportVerticalPanel,
 		int minTextSizePx = spToPx(textSize.getMinTextSizeSp());
 
 		// The text is in sp and grows with the system font size, while the widget height is fixed in dp
-		Typeface typeface = tvPrimaryLine1.getTypeface();
+		// The first value is bold, so there is room for the whole line in bold
+		Typeface typeface = Typeface.create(tvPrimaryLine1.getTypeface(), Typeface.BOLD);
 		int maxTextSizeForHeightPx = getMaxTextSizeForHeight(typeface, view.findViewById(R.id.primary_block).getHeight());
 
 		if (widgetSize == WidgetSize.SMALL) {

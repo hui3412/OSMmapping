@@ -2,8 +2,12 @@ package net.osmand.plus.widgets;
 
 import android.content.Context;
 import android.content.res.TypedArray;
+import android.graphics.Typeface;
+import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.StyleSpan;
 import android.util.AttributeSet;
 
 import androidx.annotation.ColorInt;
@@ -128,12 +132,22 @@ public class MultiTextViewEx extends TextViewEx {
 
 	@NonNull
 	private CharSequence createOutlineSpannable(@NonNull PaintedText paintedText, int outlineColor) {
-		return createColorSpannable(paintedText.getText().toString(), outlineColor);
+		return createSpannable(paintedText, outlineColor);
 	}
 
 	@NonNull
 	private CharSequence createColorSpannable(@NonNull PaintedText paintedText) {
-		return createColorSpannable(paintedText.getText().toString(), paintedText.getColor());
+		return createSpannable(paintedText, paintedText.getColor());
+	}
+
+	@NonNull
+	private CharSequence createSpannable(@NonNull PaintedText paintedText, @ColorInt int color) {
+		String text = paintedText.getText().toString();
+		SpannableString spannable = UiUtilities.createColorSpannable(text, color, text);
+		if (paintedText.getBold()) {
+			spannable.setSpan(new StyleSpan(Typeface.BOLD), 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+		}
+		return spannable;
 	}
 
 	@NonNull

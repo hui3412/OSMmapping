@@ -14,6 +14,7 @@ import android.graphics.drawable.Drawable;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -251,9 +252,23 @@ public class StreetNameWidget extends MapWidget {
 				RoadShield shield = shields.get(i);
 				isShieldSet |= setShieldImage(shield, addedShields, mapActivity, shieldImagesContainer, isNightMode());
 			}
+			fitShields();
 			return isShieldSet;
 		}
 		return false;
+	}
+
+	/** The shields are made for the turn card, this line is lower. */
+	private void fitShields() {
+		int height = getDimensionPixelSize(R.dimen.street_line_shield);
+		for (int i = 0; i < shieldImagesContainer.getChildCount(); i++) {
+			View shield = shieldImagesContainer.getChildAt(i);
+			ViewGroup.LayoutParams params = shield.getLayoutParams();
+			params.width = params.width * height / params.height;
+			params.height = height;
+			shield.setPadding(0, 0, 0, 0);
+			shield.setLayoutParams(params);
+		}
 	}
 
 	public static boolean setShieldImage(@NonNull RoadShield shield,
