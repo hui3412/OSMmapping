@@ -44,13 +44,14 @@ public class NearbyDeparturesTest {
 		}
 		for (StmBoard.Row row : StmBoard.Companion.rows(places, now, 3)) {
 			System.out.println("  MAP  " + row.getLine().getRef() + " > " + row.getLine().getHead() + ", " + row.getPlace().getName()
-					+ "   " + StmBoard.Companion.label(row.getDeparture(), now, "Now"));
+					+ "   " + StmBoard.Companion.due(row.getDeparture(), now, "Now"));
 		}
 		for (StmBoard.Place place : places) {
 			System.out.println(place.getName() + ", " + place.getDistance() + " m");
 			for (StmBoard.Line line : place.getLines()) {
 				StringBuilder text = new StringBuilder("    " + line.getRef() + " > " + line.getHead() + ":");
-				for (StmBoard.Departure d : line.getDepartures()) text.append("  ").append(StmBoard.Companion.label(d, now, "Now"));
+				text.append("  ").append(StmBoard.Companion.due(line.getDepartures().get(0), now, "Now")).append("  ")
+							.append(StmBoard.Companion.times(line.getDepartures(), now));
 				System.out.println(text);
 			}
 		}

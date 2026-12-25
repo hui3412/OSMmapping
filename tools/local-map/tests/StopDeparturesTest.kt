@@ -35,7 +35,7 @@ private fun show(place: StmBoard.Place?, now: Int) {
 	if (place == null) return println("   nothing")
 	println("   ${place.name}, ${place.distance} m")
 	for (line in place.lines) println("     ${line.ref} > ${line.head}: " +
-		line.departures.take(3).joinToString("  ") { StmBoard.label(it, now, "Now") } + "   (${line.departures.size})")
+		StmBoard.due(line.departures[0], now, "Now") + "  " + StmBoard.times(line.departures.take(3), now) + "   (${line.departures.size})")
 }
 
 private fun stop(lat: Double, lon: Double, vararg names: String, codes: Set<String> = emptySet(), refs: Set<String> = emptySet()) =

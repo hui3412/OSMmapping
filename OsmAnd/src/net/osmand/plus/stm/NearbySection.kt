@@ -241,13 +241,13 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 
 	private fun rowView(row: StmBoard.Row, now: Int): View = rowView(
 		StmStyle.label(context, night, row.line.agency, row.line.type, row.line.ref), row.line.head, row.place.name,
-		StmBoard.label(row.departure, now, context.getString(R.string.nearby_now)))
+		StmBoard.due(row.departure, now, context.getString(R.string.nearby_now)), StmBoard.times(listOf(row.departure), now))
 
 	/** Same height as the others, so the card does not move. */
-	private fun emptyRow(): View = rowView(StmStyle.label(context, night, "STM", "bus", "0"), "A", "A", "0")
+	private fun emptyRow(): View = rowView(StmStyle.label(context, night, "STM", "bus", "0"), "A", "A", "0", "0")
 		.apply { visibility = INVISIBLE }
 
-	private fun rowView(badge: View, head: String, stop: String, time: String): View {
+	private fun rowView(badge: View, head: String, stop: String, due: String, time: String): View {
 		fun line(value: String, size: Float, color: Int) = TextView(context).apply {
 			text = value
 			textSize = size
@@ -270,7 +270,12 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 				addView(line(head, 15f, primary))
 				addView(line(stop, 13f, ColorUtilities.getSecondaryTextColor(context, night)))
 			}, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-			addView(line(time, 15f, primary))
+			addView(LinearLayout(context).apply {
+				orientation = VERTICAL
+				gravity = Gravity.END
+				addView(StmStyle.due(context, night, due))
+				addView(line(time, 13f, ColorUtilities.getSecondaryTextColor(context, night)))
+			})
 		}
 	}
 
