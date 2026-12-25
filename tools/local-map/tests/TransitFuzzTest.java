@@ -234,8 +234,11 @@ public class TransitFuzzTest {
 						option.getLeave() + seconds(from, router.getStops()[ride.getStart()].getPoint()) <= ride.getBoard(), text(router, ride));
 				check("arrives when it says", arrival + seconds(router.getStops()[end.getEnd()].getPoint(), to) == ride.getFinish(), text(router, ride));
 			}
-			int found = options.isEmpty() ? NEVER : options.get(0).getRide().getFinish();
-			String got = (options.isEmpty() ? "nothing" : text(router, options.get(0).getRide())) + "\n      instead of " + (simple.way == null ? "-" : text(router, simple.way));
+			// The first one may arrive some minutes later than another when it has fewer changes
+			Option fastest = options.stream().min(Comparator.comparingInt((Option o) -> o.getRide().getFinish()).thenComparingInt(o -> -o.getLeave())).orElse(null);
+			int found = fastest == null ? NEVER : fastest.getRide().getFinish();
+			if (fastest != null) check("the first one is hardly slower", options.get(0).getRide().getFinish() <= found + 180 * 6, text(router, options.get(0).getRide()));
+			String got = (fastest == null ? "nothing" : text(router, fastest.getRide())) + "\n      instead of " + (simple.way == null ? "-" : text(router, simple.way));
 			// The planner only leaves on this day
 			if (simple.way != null && simple.way.getBoard() < DAY) {
 				check("no better direct ride", found <= simple.direct, clock(simple.direct) + " direct\n      " + got);
@@ -252,7 +255,7 @@ public class TransitFuzzTest {
 			}
 			if (!options.isEmpty() && found < DAY) {
 				List<Option> same = late.plan(from, to, found, false, false, false);
-				check("arriving when the other one does leaves no earlier", !same.isEmpty() && same.get(0).getLeave() >= options.get(0).getLeave(), got);
+				check("arriving when the other one does leaves no earlier", same.stream().anyMatch(o -> o.getLeave() >= fastest.getLeave()), got);
 			}
 		}
 	}
