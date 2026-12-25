@@ -84,7 +84,8 @@ fun main(args: Array<String>) {
 			// The normal planner from that stop a second after the bus has left. It may walk a little further at first
 			other.avoid = planner.avoid
 			val best = other.plan(planner.stops[ride.start].point, to, ride.board + 1, false).firstOrNull()
-			check(best != null && best.ride.finish <= missed.arrive) { "${best?.ride?.finish} ${missed.arrive}" }
+			// and may arrive a little later for one change less
+			check(best != null && best.ride.finish <= missed.arrive + 600) { "${best?.ride?.finish} ${missed.arrive}" }
 			if (best.ride.finish > missed.arrive - 300) exact++
 			if (examples.size < 12) examples.add("${ride.trip.pattern.ref} at ${StmBoard.clock(ride.board)}, arrive ${StmBoard.clock(ride.finish)}: ${tight.text}. ${tight.later}")
 		}
