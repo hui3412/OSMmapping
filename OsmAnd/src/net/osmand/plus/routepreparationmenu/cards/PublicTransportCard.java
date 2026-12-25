@@ -243,7 +243,7 @@ public class PublicTransportCard extends MapBaseCard {
 			}
 			String leaveIn = result.getHome() >= 60 ? "Leave in " + StmPlanner.duration(result.getHome()) : "";
 			CharSequence note = net.osmand.plus.stm.StmStyle.warn(app, result.note(), segments);
-			boolean warned = segments.stream().anyMatch(leg -> ((ScheduledLeg) leg).getWarning() != null);
+			boolean warned = segments.stream().anyMatch(leg -> !((ScheduledLeg) leg).getWarnings().isEmpty());
 			fromLine.setText(joined(leaveIn, way, warned ? "" : note));
 			TextView noteLine = view.findViewById(R.id.note_line);
 			noteLine.setText(note);

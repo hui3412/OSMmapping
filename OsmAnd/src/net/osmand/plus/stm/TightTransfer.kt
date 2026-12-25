@@ -6,10 +6,10 @@ import kotlin.math.max
  * A change that is easily missed and costs a lot then. No Android here, see tools/local-map/tests/TightTransferTest.kt.
  *
  * Three things have to come together, so that it stays rare:
- * - less than [SPARE] is left after the walk. A bus is often 3 or 4 minutes late, more is unusual. The planner keeps the
- *   user's extra transfer time (2 min) free anyway, so whoever sets 4 min or more is never warned.
+ * - less than [SPARE] is left after the walk. A bus is easily that late. The planner keeps the user's extra
+ *   transfer time (2 min) free anyway, so whoever sets 3 min or more is never warned.
  * - the same connection leaves again only [GAP] later or not at all. Most lines come more often during the day.
- * - the trip really ends [LATE] later. Often another line goes there too, then missing this one does not matter.
+ * - the trip really ends [LATE] later. Fewer minutes are a nuisance, but not worth a red line on many trips. Often another line goes there too, then missing this one does not matter.
  */
 internal class TightTransfer private constructor(val spare: Int, val missed: Missed?, val arrive: Int?) {
 
@@ -135,9 +135,9 @@ internal class TightTransfer private constructor(val spare: Int, val missed: Mis
 	}
 
 	companion object {
-		private const val SPARE = 4 * 60
+		private const val SPARE = 3 * 60
 		private const val GAP = 20 * 60
-		private const val LATE = 15 * 60
+		private const val LATE = 30 * 60
 		private const val BETTER = 5 * 60
 		private const val NOT_YET = -1
 
