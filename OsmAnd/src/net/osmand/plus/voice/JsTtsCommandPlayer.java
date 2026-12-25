@@ -4,6 +4,8 @@ import static net.osmand.IndexConstants.TTSVOICE_INDEX_EXT_JS;
 import static net.osmand.IndexConstants.VOICE_PROVIDER_SUFFIX;
 
 import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
@@ -36,7 +38,11 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 
 	private static final Log log = PlatformUtil.getLog(JsTtsCommandPlayer.class);
 
+	private static final long UNLOAD_AFTER_MS = 5 * 60 * 1000;
+
 	private final KokoroSpeech speech;
+	private final Handler handler = new Handler(Looper.getMainLooper());
+	private final Runnable unloadLater = this::unloadWhenUnused;
 	private int queued;
 	private int generation;
 	private boolean closed;
@@ -100,6 +106,7 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 				float speed = app.accessibilityEnabled() ? settings.SPEECH_RATE.get() : 1f;
 				int request = generation;
 				queued++;
+				scheduleUnload();
 				speech.enqueue(text, speed, usage, delay, volume, () -> onSpeechDone(request));
 			} else if (first) {
 				abandonAudioFocus();
@@ -110,7 +117,32 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 	public synchronized void prepare(@NonNull CommandBuilder builder) {
 		if (closed || voiceRouter.isMute()) return;
 		String text = TextUtils.join(" ", builder.execute()).trim();
-		if (!text.isEmpty()) speech.prepare(text, app.accessibilityEnabled() ? settings.SPEECH_RATE.get() : 1f);
+		if (!text.isEmpty()) {
+			scheduleUnload();
+			speech.prepare(text, app.accessibilityEnabled() ? settings.SPEECH_RATE.get() : 1f);
+		}
+	}
+
+	private void scheduleUnload() {
+		handler.removeCallbacks(unloadLater);
+		handler.postDelayed(unloadLater, UNLOAD_AFTER_MS);
+	}
+
+	private synchronized void unloadWhenUnused() {
+		if (!closed && !unload()) {
+			scheduleUnload();
+		}
+	}
+
+	/** Frees the memory of the voice, unless a prompt can come at any moment and must not wait for it to load. */
+	public synchronized boolean unload() {
+		boolean driving = settings.MAP_ACTIVITY_ENABLED && settings.getApplicationMode().supportsDrivingAlerts();
+		if (closed || queued > 0 || driving || app.getRoutingHelper().isFollowingMode()) {
+			return false;
+		}
+		handler.removeCallbacks(unloadLater);
+		speech.unload();
+		return true;
 	}
 
 	private synchronized void onSpeechDone(int request) {
@@ -167,6 +199,7 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 		if (!closed) {
 			stop();
 			closed = true;
+			handler.removeCallbacks(unloadLater);
 			speech.close();
 		}
 	}
