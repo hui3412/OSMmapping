@@ -10,6 +10,17 @@ object BackupRules {
 	/** A week after the [last] one, but at most once a day when it doesn't work. 0 means never. */
 	fun isDue(last: Long, tried: Long, now: Long) = now - last !in 0 until WEEK && now - tried !in 0 until DAY
 
-	/** The files to delete and the ones to keep, from a list with the newest at the end. */
-	fun split(files: List<String>): Pair<List<String>, List<String>> = files.dropLast(KEEP) to files.takeLast(KEEP)
+	/** A file in the list: the day it was made and its address. Lists from before 5669 have only addresses. */
+	fun entry(day: String, address: String) = "$day $address"
+
+	fun address(entry: String) = entry.substringAfter(' ')
+
+	/**
+	 * The files to delete and the ones to keep, from a list with the newest at the end. Keeps the files of the last [KEEP]
+	 * days with a backup, so that several on one day don't push out the older weeks.
+	 */
+	fun split(files: List<String>): Pair<List<String>, List<String>> {
+		val days = files.map { it.substringBefore(' ') }.distinct().takeLast(KEEP).toSet()
+		return files.partition { it.substringBefore(' ') !in days }
+	}
 }

@@ -1,5 +1,9 @@
 # What is shown under Settings > About > What's new. Newest version first: the version number on its own line,
 # then one short line for each change. Lines that start with # are not shown.
+5669
+An update keeps downloading when the daily check runs at the same time
+Backing up several times in a day keeps your older backups
+Travel times no longer close the app when memory runs out
 5668
 One-tap Water, Toilets, Food and more in Search, plus All places
 Next departures on the page of a bus stop or station

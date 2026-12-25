@@ -110,7 +110,14 @@ class AppUpdate private constructor(private val app: OsmandApplication) {
 		if (now - prefs.getLong(CHECKED, 0) in 0 until DAY || now - prefs.getLong(TRIED, 0) in 0 until HOUR) return
 		if (!app.settings.isInternetConnectionAvailable) return
 		prefs.edit().putLong(TRIED, now).apply()
-		worker.execute { guarded { if (!state.busy) show(evaluate(fetchManifest())) } }
+		worker.execute {
+			guarded {
+				if (state.busy) return@guarded
+				val found = evaluate(fetchManifest())
+				// The user may have started the update meanwhile
+				if (!state.busy) show(found)
+			}
+		}
 	}
 
 	fun checkNow() {

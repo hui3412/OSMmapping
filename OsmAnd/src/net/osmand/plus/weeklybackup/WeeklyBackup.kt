@@ -187,10 +187,11 @@ class WeeklyBackup private constructor(private val app: OsmandApplication) {
 			prefs.edit().remove(UNFINISHED).commit()
 			throw e
 		}
-		val files = prefs.getString(list, "")!!.split('\n').filter { it.isNotEmpty() } + target.toString()
+		val files = prefs.getString(list, "")!!.split('\n').filter { it.isNotEmpty() } +
+			BackupRules.entry(LocalDate.now().toString(), target.toString())
 		val (old, kept) = BackupRules.split(files)
 		prefs.edit().putString(list, kept.joinToString("\n")).remove(UNFINISHED).commit()
-		old.forEach { delete(it) }
+		old.forEach { delete(BackupRules.address(it)) }
 	}
 
 	private fun delete(document: String) {

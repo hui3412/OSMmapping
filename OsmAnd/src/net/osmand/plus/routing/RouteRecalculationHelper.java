@@ -244,7 +244,7 @@ class RouteRecalculationHelper {
 				RouteCalculationResult result;
 				try {
 					result = routingHelper.getProvider().calculateRouteImpl(params);
-				} catch (RuntimeException e) {
+				} catch (RuntimeException | OutOfMemoryError e) {
 					LOG.error("Side calculation failed", e);
 					result = new RouteCalculationResult(e.getMessage());
 				}

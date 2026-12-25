@@ -20,5 +20,11 @@ fun main() {
 	}
 	check(files == listOf("week 7", "week 8", "week 9", "week 10")) { files }
 	check(deleted == (1..6).map { "week $it" }) { deleted }
+
+	val today = listOf("d4 content://a", "d4 content://b", "d4 content://c")
+	check(BackupRules.split(listOf("content://old", "d2 content://x", "d3 content://y") + today).first.isEmpty()) { "Three in a day" }
+	check(BackupRules.split(listOf("content://old", "d2 content://x", "d3 content://y") + today + "d5 content://z").first == listOf("content://old"))
+	check(BackupRules.address("content://old") == "content://old")
+	check(BackupRules.address(BackupRules.entry("2026-12-25", "content://a")) == "content://a")
 	println("Fine")
 }
