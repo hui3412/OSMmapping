@@ -2,6 +2,7 @@
 # Runs the checks in tools/local-map/tests against the app as it was last compiled, three at a time.
 # Usage: tools/local-map/run_tests.sh [name...]   for example: run_tests.sh StopOrder GetOffRules
 # UpdateTest needs OLD_APK, NEW_APK and SITE (the folder make_update.py wrote for NEW_APK); without them it is skipped.
+# The Fuzz tests use random input, SEED=2 in front gives other input.
 # VoicePromptsTest needs LEXICON (lexicon-us-en.txt of kokoro-multi-lang-v1_1); it is looked for in the app's assets.
 cd "$(dirname "$0")/../.." || exit 1
 VARIANT=${VARIANT:-nightlyFreeOpenglArm64Debug}
@@ -26,7 +27,8 @@ LEXICON=${LEXICON:-$(find OsmAnd/assets OsmAnd/build -name lexicon-us-en.txt 2>/
 run() {
 	local args=() t=$1 start=$SECONDS code
 	case $t in
-		AvoidedRides|LastRide|MultiStop|NearbyDepartures|OnBoard|StopDepartures|TightTransfer) args=(OsmAnd/assets);;
+		AvoidedRides|LastRide|MultiStop|NearbyDepartures|OnBoard|RideFuzz|StopDepartures|TightTransfer|TransitFuzz) args=(OsmAnd/assets);;
+		RulesFuzz) args=(OsmAnd/assets "$LEXICON");;
 		PlaceGroups) args=(OsmAnd-java/src/main/resources/net/osmand/osm/poi_types.xml);;
 		VoicePrompts) [ -f "$LEXICON" ] || { echo "SKIP $t (no LEXICON)"; return 0; }
 			args=(../resources/voice/en/en_tts.js OsmAnd/assets "$LEXICON");;

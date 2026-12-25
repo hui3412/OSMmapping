@@ -102,8 +102,9 @@ internal class AutoDrivingDecision {
 			if (now - lastGood > 5000 || waitForStop) fastSince = 0L
 			return null
 		}
+		// Nor does a time without any position count, for example in a tunnel
+		if (fastSince == 0L || now - lastGood > 10_000) fastSince = now
 		lastGood = now
-		if (fastSince == 0L) fastSince = now
 		if (now - fastSince < needed) return null
 		fastSince = 0L
 		return Change.DRIVE
