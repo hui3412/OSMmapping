@@ -39,6 +39,7 @@ import net.osmand.search.core.SearchResult;
 import net.osmand.search.core.SearchSettings;
 import net.osmand.search.core.SearchSettings.SortType;
 import net.osmand.search.core.SearchWord;
+import net.osmand.search.core.ClosestHouse;
 import net.osmand.search.core.spatial.SpatialTextSearchAPI;
 import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
@@ -232,6 +233,9 @@ public class SearchUICore {
 						}
 					}
 				}
+			}
+			if (!skipSorting) {
+				ClosestHouse.filter(this.searchResults, phrase);
 			}
 			calculateAddressString();
 			if (SearchUICore.isDebugMode()) {

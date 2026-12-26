@@ -1,11 +1,14 @@
 package net.osmand.search.core;
 
+import java.util.Iterator;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import net.osmand.data.Building;
 import net.osmand.data.LatLon;
 import net.osmand.data.Street;
+import net.osmand.util.MapUtils;
 
 /** The house of a street with the number closest to one that the map does not have. */
 public record ClosestHouse(Building building, String name, LatLon location, int cost) {
@@ -13,6 +16,8 @@ public record ClosestHouse(Building building, String name, LatLon location, int 
 	// The other side of the street counts as this many numbers further away
 	private static final int OTHER_SIDE = 6;
 	private static final int FARTHEST = 300;
+	private static final int LIMIT = 3;
+	private static final int OTHER_TOWN = 10_000;
 	// "30-34" is several houses, "5180-101" is a flat
 	private static final int LONGEST_RANGE = 100;
 	private static final Pattern NUMBER = Pattern.compile("\\d{1,8}");
@@ -48,6 +53,32 @@ public record ClosestHouse(Building building, String name, LatLon location, int 
 		result.localeRelatedObjectName = street.getName(phrase.getSettings().getLang(), phrase.getSettings().isTransliterate());
 		result.preferredZoom = SearchCoreFactory.PREFERRED_BUILDING_ZOOM;
 		return result;
+	}
+
+	/** search-v1: the closest houses are only of use where the house itself was not found, or only in another town. */
+	public static void filter(List<SearchResult> results, SearchPhrase phrase) {
+		LatLon here = phrase.getSettings().getOriginalLocation();
+		double exact = Double.MAX_VALUE;
+		int words = 0;
+		for (SearchResult r : results) {
+			if (r.objectType == ObjectType.HOUSE && r.closestTo == null) {
+				exact = Math.min(exact, distance(here, r.location));
+				words = Math.max(words, r.getFoundWordCount());
+			}
+		}
+		int count = 0;
+		for (Iterator<SearchResult> it = results.iterator(); it.hasNext(); ) {
+			SearchResult r = it.next();
+			if (r.closestTo != null && (distance(here, r.location) >= exact - OTHER_TOWN
+					// All words but the number; with fewer it is another street
+					|| r.getFoundWordCount() < words - 1 || ++count > LIMIT)) {
+				it.remove();
+			}
+		}
+	}
+
+	private static double distance(LatLon a, LatLon b) {
+		return a == null || b == null ? 0 : MapUtils.getDistance(a, b);
 	}
 
 	private static ClosestHouse closer(ClosestHouse best, Building b, String name, LatLon location, int number) {
