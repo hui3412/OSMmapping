@@ -15,6 +15,7 @@ public class OsmAndDiagnosticThread extends Thread {
 	private static final Log LOG = PlatformUtil.getLog(OsmAndDiagnosticThread.class);
 
 	private static final long POLL_INTERVAL_MS = 500L;
+	private static final long BACKGROUND_POLL_INTERVAL_MS = 5000L;
 	private final OsmandApplication app;
 	private long lastDiagnosticThreadFailedTime = 0;
 	private long lastCallChainBuiltTime = 0;
@@ -110,6 +111,6 @@ public class OsmAndDiagnosticThread extends Thread {
 
 	private void awaitNextCheck() throws InterruptedException {
 		app.getMemoryLog().sample(app);
-		Thread.sleep(POLL_INTERVAL_MS);
+		Thread.sleep(app.getSettings().MAP_ACTIVITY_ENABLED ? POLL_INTERVAL_MS : BACKGROUND_POLL_INTERVAL_MS);
 	}
 }
