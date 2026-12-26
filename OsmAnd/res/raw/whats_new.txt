@@ -9,6 +9,7 @@ Street search understands av, boul, blvd, ch and other short forms
 A house number that does not exist shows the closest one
 The arrival time while navigating includes your time at stops
 Fewer wrong or repeated stop sign beeps
+Public transport: fewer pointless early starts and changes, and quicker results
 Departures after midnight include the morning buses
 Exo train times until June 2027
 5674
