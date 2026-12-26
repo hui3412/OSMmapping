@@ -51,7 +51,7 @@ internal class TightTransfer private constructor(val spare: Int, val missed: Mis
 			return TightTransfer(spare, missed, arrive).apply {
 				val mine = ride.trip.pattern
 				val other = missed?.ride?.pattern
-				if (other != null && !same(mine, other)) line = if (other.agency == "REM") "REM" else AvoidedRides.name(other.ref)
+				if (other != null && !other.sameLine(mine)) line = if (other.agency == "REM") "REM" else AvoidedRides.name(other.ref)
 			}
 		}
 
@@ -108,7 +108,7 @@ internal class TightTransfer private constructor(val spare: Int, val missed: Mis
 					val stop = pattern.stop(i)
 					if (ready[stop] > time) continue
 					if (first[stop] != NOT_YET) aboard[id] = first[stop]
-					else if (!sameLine || same(pattern, ride.trip.pattern)) aboard[id] = k
+					else if (!sameLine || pattern.sameLine(ride.trip.pattern)) aboard[id] = k
 					else continue
 				}
 				if (!pattern.drop(i + 1)) continue
@@ -130,8 +130,6 @@ internal class TightTransfer private constructor(val spare: Int, val missed: Mis
 			val event = events[begin]
 			return Missed((event shr 40).toInt(), best, router.trips[((event ushr 16) and 0xffffffL).toInt()])
 		}
-
-		private fun same(a: StmRouter.Pattern, b: StmRouter.Pattern) = a.agency == b.agency && (a.agency == "REM" || a.line == b.line)
 	}
 
 	companion object {

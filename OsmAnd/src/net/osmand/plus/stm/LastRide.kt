@@ -53,9 +53,7 @@ internal class LastRide private constructor(val text: String, val last: Boolean)
 				val pattern = trip.pattern
 				if (pattern !== seen) {
 					seen = pattern
-					// All REM trains share the track
-					val same = pattern.agency == mine.agency && (pattern.agency == "REM" || pattern.line == mine.line)
-					calls = if (!same) emptyList() else (0 until pattern.path.lastIndex).mapNotNull { i ->
+					calls = if (!pattern.sameLine(mine)) emptyList() else (0 until pattern.path.lastIndex).mapNotNull { i ->
 						if (pattern.path[i] < 0 || pattern.stop(i) != ride.start) return@mapNotNull null
 						val reaches = (i + 1..pattern.path.lastIndex).any { pattern.drop(it) && pattern.stop(it) == ride.end }
 						val direction = pattern.head == mine.head || pattern.stop(i + 1) == ahead ||

@@ -28,14 +28,24 @@ internal class TripCost(private val eachRide: Int, private val walkPercent: Int)
 		private const val LATER = 1.4
 		/** Seconds on foot that are worth another ride to some. */
 		private const val WALK_SAVED = 5 * 60
+		/** Seconds on foot that nobody notices. */
+		private const val SAME_WALK = 60
+		/** Of the seconds that a trip leaves later, one in this many counts: time at home is better than a wait on the way. */
+		private const val AT_HOME = 20
+
+		/** The cost, and a little less for a trip that leaves later. */
+		fun compared(option: StmRouter.Option) = option.cost - option.leave / AT_HOME
+
+		/** The least that a trip arriving after [time] can have there. */
+		fun leastAfter(time: Int) = time - time / AT_HOME
 
 		/**
 		 * Trips worth showing. A trip is beaten by one that leaves at the same time or later and costs less. It stays as
 		 * another choice when the difference is small, but not when it only is another way to a vehicle that the better one
 		 * takes too, without fewer rides or much less walking. [walked] gives the seconds on foot, and
-		 * [onFoot] is the time to walk all the way.
+		 * [onFoot] is the time to walk all the way. Trips from [latest] on are only there to beat those before.
 		 */
-		fun sensible(options: Collection<StmRouter.Option>, onFoot: Int?, arrive: (StmRouter.Option) -> Int, walked: (StmRouter.Option) -> Int): List<StmRouter.Option> {
+		fun sensible(options: Collection<StmRouter.Option>, latest: Int, onFoot: Int?, arrive: (StmRouter.Option) -> Int, walked: (StmRouter.Option) -> Int): List<StmRouter.Option> {
 			val result = ArrayList<StmRouter.Option>()
 			val known = HashMap<StmRouter.Trip, ArrayList<StmRouter.Option>>()
 			var best = Int.MAX_VALUE
@@ -53,19 +63,20 @@ internal class TripCost(private val eachRide: Int, private val walkPercent: Int)
 				val walking = walked(option)
 				// A better one also takes one of these vehicles: this is only another way to it
 				val same = generateSequence(option.ride) { it.next }.any { ride ->
-					known[ride.trip].orEmpty().any { it.cost <= option.cost && rides(it) <= rides && walked(it) < walking + WALK_SAVED }
+					known[ride.trip].orEmpty().any { compared(it) <= compared(option) && rides(it) <= rides && walked(it) < walking + WALK_SAVED }
 				}
 				// Also when it is not shown itself
 				for (ride in generateSequence(option.ride) { it.next }) known.getOrPut(ride.trip) { ArrayList() }.add(option)
-				if (same || option in slow || option.cost.toLong() - CHOICE > best) continue
+				if (same || option in slow || compared(option).toLong() - CHOICE > best) continue
 				val arrive = arrive(option)
-				if (result.any { it.cost + SIMILAR < option.cost && arrive(it) <= arrive && rides(it) <= rides && walked(it) <= walking }) continue
+				if (result.any { it.cost + SIMILAR < option.cost && arrive(it) <= arrive && rides(it) <= rides && walked(it) <= walking + SAME_WALK }) continue
 				result.add(option)
-				best = minOf(best, option.cost)
+				best = minOf(best, compared(option))
 			}
-			if (onFoot == null) return result
+			val inTime = result.filter { it.leave < latest }.ifEmpty { listOfNotNull(options.filter { it.leave < latest }.minByOrNull { it.cost }) }
+			if (onFoot == null) return inTime
 			// When walking is better than everything there is still something to show
-			return result.filter { arrive(it) - it.leave < onFoot }.ifEmpty { listOfNotNull(result.minByOrNull { it.cost - it.leave }) }
+			return inTime.filter { arrive(it) - it.leave < onFoot }.ifEmpty { listOfNotNull(inTime.minByOrNull { it.cost - it.leave }) }
 		}
 
 		private fun rides(option: StmRouter.Option) = generateSequence(option.ride) { it.next }.count()
