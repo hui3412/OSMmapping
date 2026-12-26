@@ -208,6 +208,8 @@ public class DestinationReachedFragment extends BaseOsmAndFragment implements Ro
 				ctxMenu.close();
 			}
 		}
+		// The end of the trip changes the mode here, not the user: driving on may turn on driving mode again
+		settings.AUTO_DRIVING_ACTIVE.set(false);
 		settings.setApplicationMode(settings.DEFAULT_APPLICATION_MODE.get());
 		mapActivity.getMapActions().stopNavigationWithoutConfirm();
 		dismiss();
