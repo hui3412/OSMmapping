@@ -114,8 +114,10 @@ class AlongRouteSheet : BottomSheetDialogFragment() {
 			}
 		}
 		chosen = savedInstanceState?.getString(KIND)
+		val searched = savedInstanceState?.getBoolean(SEARCHED) == true
 		kinds = KINDS.mapNotNull { PlaceCatalog.button(app, it) }
-		if (chosen != null) find(chosen) else onTyped()
+		// Also a name of one or two letters, which is only searched when asked for
+		if (chosen != null || searched) find(chosen) else onTyped()
 		PlaceCatalog.load(app) {
 			catalog = it
 			if (isAdded && chosen == null && typed().isNotEmpty() && search == null) onTyped()
@@ -127,6 +129,7 @@ class AlongRouteSheet : BottomSheetDialogFragment() {
 		super.onSaveInstanceState(outState)
 		outState.putString(TYPED, field.text.toString())
 		outState.putString(KIND, chosen)
+		outState.putBoolean(SEARCHED, search != null)
 	}
 
 	override fun onDestroyView() {
@@ -271,8 +274,8 @@ class AlongRouteSheet : BottomSheetDialogFragment() {
 	private fun add(place: AlongSearch.Found) {
 		val app = app
 		dismissAllowingStateLoss()
-		// A stop may have been passed or removed in the meantime
-		val index = place.index.coerceAtMost(app.targetPointsHelper.intermediatePoints.size)
+		// A stop may have been passed in the meantime
+		val index = (app.targetPointsHelper.intermediatePoints.size - place.stopsAfter).coerceAtLeast(0)
 		app.targetPointsHelper.navigateToPoint(place.point, true, index, PointDescription(PointDescription.POINT_TYPE_POI, place.name))
 		app.showShortToastMessage(app.getString(R.string.alongroute_added, place.name))
 	}
@@ -330,6 +333,7 @@ class AlongRouteSheet : BottomSheetDialogFragment() {
 		private const val TAG = "AlongRouteSheet"
 		private const val TYPED = "typed"
 		private const val KIND = "kind"
+		private const val SEARCHED = "searched"
 		private const val TYPING_PAUSE = 700L
 		private val KINDS = listOf("std_fuel", "std_fast_food", "std_cafe", "std_restaurant", "std_toilets", "std_shop_food",
 			"std_charging_station", "std_parking", "std_drinking_water", "std_pharmacy", "std_atm", "std_hotel")
