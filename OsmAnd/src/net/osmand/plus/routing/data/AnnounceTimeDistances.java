@@ -114,8 +114,7 @@ public class AnnounceTimeDistances {
 			PREPARE_DISTANCE_END = PREPARE_DISTANCE * 2;
 		}
 		// The stop sign prompt scales with the current speed: 6 s ahead
-		int stopSeconds = getCustomSeconds(WarningTime.STOP_SIGN);
-		STOP_SIGN_SECONDS = stopSeconds > 0 ? stopSeconds : 6 * arrivalDistanceFactor;
+		STOP_SIGN_SECONDS = stopSignSeconds(settings, appMode, arrivalDistanceFactor);
 
 		// TURN_NOW lead time heuristically: Math.min(Math.sqrt(DEFAULT_SPEED * 3.6), 8)
 		// car: 6.7 s * 45 km/h = 83 m, bicycle 3.2s * 10 km/h = 8 m -> 12 m,
@@ -139,6 +138,12 @@ public class AnnounceTimeDistances {
 		LONG_PNT_ANNOUNCE_RADIUS = (int) (60 * DEFAULT_SPEED * arrivalDistanceFactor); // 600 m
 		SHORT_PNT_ANNOUNCE_RADIUS = getLeadDistance(WarningTime.POINT_NOW, SHORT_PNT_ANNOUNCE_RADIUS);
 		LONG_PNT_ANNOUNCE_RADIUS = getLeadDistance(WarningTime.POINT_AHEAD, LONG_PNT_ANNOUNCE_RADIUS);
+	}
+
+	public static float stopSignSeconds(@NonNull OsmandSettings settings, @NonNull ApplicationMode mode,
+	                                    float arrivalDistanceFactor) {
+		int seconds = WarningTime.STOP_SIGN.custom(settings, mode);
+		return seconds > 0 ? seconds : 6 * Math.max(arrivalDistanceFactor, 0.1f);
 	}
 
 	private int getCustomSeconds(@NonNull WarningTime warning) {
