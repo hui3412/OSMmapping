@@ -47,7 +47,8 @@ internal class LineSearch private constructor(private val type: String?, private
 			val closest = patterns.keys.minOf { pattern -> boards(pattern).minOfOrNull { away(pattern.stop(it)) } ?: Double.MAX_VALUE }
 			val near = closest <= NEAR
 			val calls = patterns.flatMap { (pattern, trips) ->
-				val at = boards(pattern).filter { if (near) away(pattern.stop(it)) <= closest + BOTH_SIDES else pattern === usual && it == 0 }
+				// From far away it is about the start of the line, where its variants begin too
+				val at = boards(pattern).filter { if (near) away(pattern.stop(it)) <= closest + BOTH_SIDES else it == 0 && pattern.stop(0) == start }
 				at.minByOrNull { away(pattern.stop(it)) }?.let { i ->
 					trips.map { StmBoard.Departure(it.times[2 * i + 1], it.estimated, pattern.stop(i)) to pattern }
 				}.orEmpty()
