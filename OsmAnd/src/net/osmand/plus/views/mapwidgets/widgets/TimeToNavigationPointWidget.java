@@ -13,6 +13,7 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.preferences.OsmandPreference;
+import net.osmand.plus.stops.StopStays;
 import net.osmand.plus.views.layers.base.OsmandMapLayer.DrawSettings;
 import net.osmand.plus.views.mapwidgets.WidgetType;
 import net.osmand.plus.views.mapwidgets.WidgetsPanel;
@@ -99,6 +100,9 @@ public class TimeToNavigationPointWidget extends SimpleWidget {
 		if (routingHelper.isRouteCalculated()) {
 			leftSeconds = widgetState.isIntermediate() ? routingHelper.getLeftTimeNextIntermediate() : routingHelper.getLeftTime();
 			if (leftSeconds != 0) {
+				if (cachedArrivalTimeOtherwiseTimeToGo && !widgetState.isIntermediate()) {
+					leftSeconds += StopStays.total(app);
+				}
 				long currentMetric = cachedArrivalTimeOtherwiseTimeToGo ? leftSeconds + (System.currentTimeMillis() / 1000L) : leftSeconds;
 				if (timeModeUpdated || Math.abs(currentMetric - cachedMetric) >= UPDATE_INTERVAL_SECONDS) {
 					cachedMetric = currentMetric;

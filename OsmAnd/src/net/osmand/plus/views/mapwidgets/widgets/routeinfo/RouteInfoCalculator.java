@@ -12,6 +12,7 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.helpers.TargetPointsHelper;
 import net.osmand.plus.helpers.TargetPoint;
 import net.osmand.plus.routing.RoutingHelper;
+import net.osmand.plus.stops.StopStays;
 import net.osmand.plus.views.OsmandMapTileView;
 
 import java.util.ArrayList;
@@ -97,7 +98,7 @@ public class RouteInfoCalculator {
 			int estimatedTime = getEstimatedTimeToIntermediate(index);
 
 			if (isPointNotPassed(distance, estimatedTime)) {
-				result.add(createDestinationInfo(distance, estimatedTime));
+				result.add(createDestinationInfo(distance, estimatedTime, StopStays.before(mapActivity.getApp(), index)));
 				if (result.size() >= pointsLimit) {
 					break;
 				}
@@ -119,7 +120,7 @@ public class RouteInfoCalculator {
 			int distance = getDistanceToDestination(destination.getLatLon());
 			int leftTime = getEstimatedTimeToDestination();
 			if (isPointNotPassed(distance, leftTime)) {
-				return createDestinationInfo(distance, leftTime);
+				return createDestinationInfo(distance, leftTime, StopStays.total(mapActivity.getApp()));
 			}
 		}
 		return null;
@@ -164,9 +165,9 @@ public class RouteInfoCalculator {
 	}
 
 	@NonNull
-	private DestinationInfo createDestinationInfo(int distance, int leftSeconds) {
+	private DestinationInfo createDestinationInfo(int distance, int leftSeconds, int staySeconds) {
 		long timeToGo = leftSeconds * 1000L;
-		long arrivalTime = System.currentTimeMillis() + timeToGo;
+		long arrivalTime = System.currentTimeMillis() + timeToGo + staySeconds * 1000L;
 		return new DestinationInfo(distance, arrivalTime, timeToGo);
 	}
 

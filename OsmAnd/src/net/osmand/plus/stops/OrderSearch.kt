@@ -155,8 +155,8 @@ internal class OrderSearch(private val app: OsmandApplication, private val mode:
 			val version = RoadTimes.version
 			roadProgress = progress
 			if (app.routingHelper.startSideCalculation(params) { answer.set(it) }) {
-				// The real navigation goes first and stops this one, then there is no answer
-				while (answer.get() == null && !progress.isCancelled) Thread.sleep(20)
+				// The real navigation goes first and stops this one, then there is no answer. One that ran out of memory still answers
+				while (answer.get() == null && (!progress.isCancelled || progress.memoryLimitExceeded)) Thread.sleep(20)
 				// It may have ended just before it was stopped
 				if (progress.isCancelled) Thread.sleep(50)
 			}

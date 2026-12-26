@@ -36,6 +36,7 @@ import net.osmand.plus.routing.RouteCalculationResult;
 import net.osmand.plus.routing.NextDirectionInfo;
 import net.osmand.plus.routing.RouteDirectionInfo;
 import net.osmand.plus.routing.RoutingHelper;
+import net.osmand.plus.stops.StopStays;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.utils.OsmAndFormatterParams;
@@ -140,7 +141,7 @@ public class NavigationNotification extends OsmandNotification {
 					OsmAndFormatterParams.USE_LOWER_BOUNDS);
 			String timeStr = OsmAndFormatter.getFormattedDuration(routingHelper.getLeftTime(), app);
 			String etaStr = SimpleDateFormat.getTimeInstance(DateFormat.SHORT)
-					.format(new Date(System.currentTimeMillis() + routingHelper.getLeftTime() * 1000L));
+					.format(new Date(System.currentTimeMillis() + (routingHelper.getLeftTime() + StopStays.total(app)) * 1000L));
 			String speedStr = null;
 			Location location = getLastKnownLocation();
 			if (location != null && location.hasSpeed()) {
