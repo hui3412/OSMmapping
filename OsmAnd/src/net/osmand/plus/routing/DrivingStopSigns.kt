@@ -8,9 +8,23 @@ import net.osmand.util.MapUtils
 
 internal class DrivingStopSigns {
 	private val announcedAt = mutableMapOf<Pair<Int, Int>, Long>()
+	/** Signs of a route that was beeped: which route, and when. */
+	private val onRoute = mutableMapOf<Pair<Double, Double>, Pair<Int, Long>>()
+
+	/** True when this sign was beeped a moment ago on the route before this one, so a new route does not beep it again. */
+	@Synchronized
+	@JvmOverloads
+	fun beepedBeforeNewRoute(latitude: Double, longitude: Double, route: Any,
+		now: Long = SystemClock.elapsedRealtime()): Boolean {
+		onRoute.entries.removeAll { now - it.value.second >= NEW_ROUTE_QUIET }
+		val before = onRoute.put(latitude to longitude, System.identityHashCode(route) to now)
+		return before != null && before.first != System.identityHashCode(route)
+	}
 
 	@Synchronized
-	fun nextAlarm(road: RouteDataObject, location: Location, seconds: Float): AlarmInfo? {
+	@JvmOverloads
+	fun nextAlarm(road: RouteDataObject, location: Location, seconds: Float,
+		now: Long = SystemClock.elapsedRealtime()): AlarmInfo? {
 		if (!location.hasSpeed() || location.speed < 2f || !location.hasBearing() || road.pointsLength < 2) {
 			return null
 		}
@@ -35,12 +49,14 @@ internal class DrivingStopSigns {
 		}
 		if (nearest > 25) return null
 
-		val forward = kotlin.math.abs(MapUtils.alignAngleDifference(
+		val turned = kotlin.math.abs(MapUtils.alignAngleDifference(
 			road.directionRoute(segment, true) - Math.toRadians(location.bearing.toDouble()),
-		)) < Math.PI / 2
+		))
+		// Going across it: still the road from before the corner, or a crossing one. Its signs are not ours.
+		if (turned > Math.PI / 3 && turned < 2 * Math.PI / 3) return null
+		val forward = turned < Math.PI / 2
 		val indices = if (forward) (segment + 1)..points.lastIndex else segment downTo 0
 		val lookAheadMeters = lookAhead(location.speed, seconds)
-		val now = SystemClock.elapsedRealtime()
 		announcedAt.entries.removeAll { now - it.value >= 120_000 }
 		var traveled = 0.0
 		var previous = projected
@@ -65,6 +81,8 @@ internal class DrivingStopSigns {
 	}
 
 	companion object {
+		private const val NEW_ROUTE_QUIET = 60_000L
+
 		/** Meters before a stop sign to warn, also during navigation. */
 		@JvmStatic
 		fun lookAhead(speed: Float, seconds: Float) = (speed * seconds).coerceIn(25f, maxOf(90f, 15 * seconds))
