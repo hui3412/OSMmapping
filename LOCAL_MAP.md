@@ -31,6 +31,8 @@ own history. `git show 290e94d` is every change made before the redesign (63 fil
 | Get-off reminder, also with the screen off | `stm/GetOffRules.kt` (when, no Android), `stm/GetOffReminder.kt`, `stm/GetOffService.kt`; checks in `tools/local-map/tests/` |
 | Stops in every mode, time at a stop, best order | `stops/` (rows, stays, search; `StopOrder.kt` has no Android), `stm/StmTrips.kt` (timetable trips leg by leg, no Android), `stm/StopTrips.kt`; checks in `tools/local-map/tests/` |
 | Search along the route: the search button while driving, or Add stop | `alongroute/` (`AlongRouteSheet.kt` the screen, `AlongSearch.kt` places close to the rest of the route with their real detour through `SideRoads.kt`, `AlongRank.kt` order and name matching, no Android); check in `tools/local-map/tests/AlongRankTest.kt` |
+| Street search: short words, closest house number | `rules_fr_CA.xml` in the resources patch ("av", "boul"…); `search/core/ClosestHouse.java`, new search `search/core/spatial/ClosestHouses.java`, old search `ClosestHouse.filter()` and `Abbreviations.replaceFrench()`; check in `tools/local-map/tests/ClosestHouseTest.java`, and OsmAnd's own search tests run with every build |
+| Battery saver | `batterysaver/` (`BatterySaverRules.kt` has no Android); check in `tools/local-map/tests/BatterySaverRulesTest.kt` |
 | Names on the map that are in each other's way | `render/LabelShape.java` (no Android), used by `render/TextRenderer.java`; check in `tools/local-map/tests/LabelShapeTest.java` |
 | "I'm on board": start a trip inside a bus, train or métro | `stm/OnBoard.kt` (state, planning), `stm/OnBoardSheet.kt`; no Android in `stm/RideFinder.kt` (guesses), `stm/OnBoardRide.kt`, `stm/OnBoardTrips.kt`; checks in `tools/local-map/tests/OnBoardTest.kt` |
 | Travel times under each mode, on the Directions button and in the menu | `times/`: `TravelTimes.kt` (one queue beside the real route, which always goes first), `TimeQueue.kt` (no Android, checks in `tools/local-map/tests/`), `ModeTimes.kt`, `DirectionsTime.kt` |
@@ -63,6 +65,7 @@ How the map itself is drawn has been left alone so far.
   navigation and route planning, when OsmAnd's separate buttons return. Layers, location and compass are top right.
   `map_hud_layout.xml` exists three times (`layout`, `layout-land`, `layout-sw600dp`): a view the code looks up must be
   in all of them, or the app crashes when the phone is turned.
+- **One search bar:** `mapmenu/CardRise.kt` moves the card's search bar into Search and the menu, and back. Swiping the card up opens Search.
 - **Menu:** `mapmenu/MapMenuSheet.kt` replaces the side drawer. `MapActivity.openDrawer()` opens it (also by swiping in
   from the screen edge). Rows come from `MapActivityActions.createNormalOptionsMenu()`, so hidden and reordered items
   still work. *Library* groups favorites, markers, tracks, notes and edits. *Extras* holds everything added by plugins.

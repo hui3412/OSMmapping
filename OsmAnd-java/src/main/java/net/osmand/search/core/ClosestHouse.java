@@ -63,6 +63,9 @@ public record ClosestHouse(Building building, String name, LatLon location, int 
 		for (SearchResult r : results) {
 			if (r.objectType == ObjectType.HOUSE && r.closestTo == null) {
 				exact = Math.min(exact, distance(here, r.location));
+				// All words but the number
+				words = Math.max(words, r.getFoundWordCount() - 1);
+			} else if (r.objectType == ObjectType.STREET) {
 				words = Math.max(words, r.getFoundWordCount());
 			}
 		}
@@ -70,8 +73,8 @@ public record ClosestHouse(Building building, String name, LatLon location, int 
 		for (Iterator<SearchResult> it = results.iterator(); it.hasNext(); ) {
 			SearchResult r = it.next();
 			if (r.closestTo != null && (distance(here, r.location) >= exact - OTHER_TOWN
-					// All words but the number; with fewer it is another street
-					|| r.getFoundWordCount() < words - 1 || ++count > LIMIT)) {
+					// With fewer words it is another street, as for "31st Street"
+					|| r.getFoundWordCount() < words || ++count > LIMIT)) {
 				it.remove();
 			}
 		}
