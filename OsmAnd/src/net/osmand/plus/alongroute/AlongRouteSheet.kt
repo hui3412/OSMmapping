@@ -45,6 +45,7 @@ class AlongRouteSheet : BottomSheetDialogFragment() {
 	/** What is searched: a kind, or null for the typed name. */
 	private var chosen: String? = null
 	private var search: AlongSearch? = null
+	private var results: List<Result> = emptyList()
 	private val searchTyped = Runnable { find(null) }
 
 	override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -128,6 +129,7 @@ class AlongRouteSheet : BottomSheetDialogFragment() {
 		search?.cancel()
 		search = null
 		chosen = null
+		results = emptyList()
 		body.removeAllViews()
 		if (!AlongSearch.isPossible(app)) {
 			message(R.string.alongroute_no_route)
@@ -208,30 +210,48 @@ class AlongRouteSheet : BottomSheetDialogFragment() {
 
 	/** [found] is null while nothing is known yet. */
 	private fun show(found: List<AlongSearch.Found>?, done: Boolean, failed: Boolean = false) {
+		// Building them again would take away the row under the finger
+		if (!done && results.isNotEmpty() && results.map { it.place.point } == found?.map { it.point }) {
+			return results.forEachIndexed { i, row -> row.show(found[i]) }
+		}
 		body.removeAllViews()
 		if (chosen == null) matching()
-		for (place in found.orEmpty()) body.addView(result(place))
+		results = found.orEmpty().map { Result(it) }
+		for (result in results) body.addView(result.view)
 		when {
 			failed -> message(R.string.alongroute_failed)
-			!done -> message(R.string.alongroute_searching)
+			!done && found.isNullOrEmpty() -> message(R.string.alongroute_searching)
 			found.isNullOrEmpty() -> message(R.string.alongroute_nothing)
 		}
 		everywhere()
 	}
 
-	private fun result(place: AlongSearch.Found): View {
-		val open = when (place.open) {
-			OpenNow.OPEN -> getString(R.string.along_open)
-			OpenNow.CLOSES_SOON -> getString(R.string.along_closes_soon)
-			OpenNow.CLOSED -> getString(R.string.along_closed)
-			OpenNow.UNKNOWN -> null
-		}
-		val time = getString(R.string.alongroute_in, OsmAndFormatter.getFormattedDuration(place.ahead.coerceAtLeast(60).toLong(), app))
-		return row(place.name, listOfNotNull(time, open, place.street).joinToString(" · ")).apply {
-			val minutes = (place.detour / 60f).roundToInt()
-			addView(text(getString(R.string.alongroute_more, minutes), 20f, primary(), true).apply { setPaddingRelative(dp(12), 0, 0, 0) })
-			if (place.open == OpenNow.CLOSED) alpha = 0.6f
+	/** One place. Its times are grey while they are only estimated. */
+	private inner class Result(var place: AlongSearch.Found) {
+		private val below = text("", 15f, secondary())
+		private val more = text("", 20f, secondary(), true).apply { setPaddingRelative(dp(12), 0, 0, 0) }
+		val view = row(place.name, below).apply {
+			addView(more)
 			setOnClickListener { add(place) }
+		}
+
+		init {
+			show(place)
+		}
+
+		fun show(place: AlongSearch.Found) {
+			this.place = place
+			val open = when (place.open) {
+				OpenNow.OPEN -> getString(R.string.along_open)
+				OpenNow.CLOSES_SOON -> getString(R.string.along_closes_soon)
+				OpenNow.CLOSED -> getString(R.string.along_closed)
+				OpenNow.UNKNOWN -> null
+			}
+			val time = getString(R.string.alongroute_in, OsmAndFormatter.getFormattedDuration(place.ahead.coerceAtLeast(60).toLong(), app))
+			below.text = listOfNotNull(time, open, place.street).joinToString(" · ")
+			more.text = getString(R.string.alongroute_more, (place.detour / 60f).roundToInt())
+			more.setTextColor(if (place.exact) primary() else secondary())
+			view.alpha = if (place.open == OpenNow.CLOSED) 0.6f else 1f
 		}
 	}
 
@@ -260,7 +280,7 @@ class AlongRouteSheet : BottomSheetDialogFragment() {
 
 	private fun message(id: Int) = body.addView(text(getString(id), 17f, secondary()).apply { setPadding(dp(16), dp(12), dp(16), dp(12)) })
 
-	private fun row(title: String, below: String?) = LinearLayout(requireContext()).apply {
+	private fun row(title: String, below: TextView?) = LinearLayout(requireContext()).apply {
 		gravity = Gravity.CENTER_VERTICAL
 		minimumHeight = dp(52)
 		setPaddingRelative(dp(16), dp(8), dp(16), dp(8))
@@ -271,7 +291,7 @@ class AlongRouteSheet : BottomSheetDialogFragment() {
 				maxLines = 1
 				ellipsize = TextUtils.TruncateAt.END
 			})
-			if (below != null) addView(text(below, 15f, secondary()).apply {
+			if (below != null) addView(below.apply {
 				maxLines = 1
 				ellipsize = TextUtils.TruncateAt.END
 			})

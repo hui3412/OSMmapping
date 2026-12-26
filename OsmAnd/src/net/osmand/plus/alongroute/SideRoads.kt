@@ -34,6 +34,7 @@ internal class SideRoads(private val app: OsmandApplication, private val mode: A
 			params.start = Location("", from.latitude, from.longitude)
 			params.end = to
 			params.silent = true
+			params.shortWay = MapUtils.getDistance(from, to) < SHORT
 			params.calculationProgress = progress
 			RoutingHelper.applyApplicationSettings(params, app.settings, mode)
 			val answer = AtomicReference<RouteCalculationResult?>()
@@ -51,5 +52,6 @@ internal class SideRoads(private val app: OsmandApplication, private val mode: A
 
 	private companion object {
 		const val TRIES = 100
+		const val SHORT = 15_000
 	}
 }

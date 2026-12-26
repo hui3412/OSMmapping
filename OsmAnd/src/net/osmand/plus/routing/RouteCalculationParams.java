@@ -35,6 +35,8 @@ public class RouteCalculationParams {
 	public boolean extraIntermediates;
 	public boolean initialCalculation;
 	public boolean silent; // never show messages, used by calculations the user did not ask for
+	/** A few kilometres only: the simple search is several times quicker there than to read the network for long routes. */
+	public boolean shortWay;
 	/** Roads that only this calculation leaves out, see {@link RouteProvider#roadId}. */
 	@Nullable
 	public Set<Long> leftOutRoads;

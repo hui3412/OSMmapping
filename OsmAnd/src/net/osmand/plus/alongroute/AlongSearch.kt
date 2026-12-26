@@ -25,12 +25,13 @@ import kotlin.math.roundToInt
  * calculated on the roads, from a little before the place to a little after it. Use on the main thread.
  */
 internal class AlongSearch(private val app: OsmandApplication, private val placeId: String?, private val text: String,
-	/** First the best ones, and then all. Null means it failed. */
+	/** First with estimated times, which become exact one after the other. Null means it failed. */
 	private val onFound: (List<Found>?, done: Boolean) -> Unit) {
 
 	class Found(val name: String, val point: LatLon, val street: String?, /** Seconds from now until there. */ val ahead: Int,
 		/** Seconds that this stop adds, without the time there. */ val detour: Int, /** When arriving there. */ val open: OpenNow,
-		/** Its number among the stops that are left. */ val index: Int)
+		/** Its number among the stops that are left. */ val index: Int,
+		/** False while the times are only estimated from the distance to the route. */ val exact: Boolean)
 
 	private class Spot(val amenity: Amenity, val at: Int, val away: Double)
 
@@ -81,7 +82,6 @@ internal class AlongSearch(private val app: OsmandApplication, private val place
 		val points = route.immutableAllLocations.drop(first)
 		if (points.size < 2) return report(emptyList(), true)
 		val times = times(first, points)
-		// Never past the next stop, or the detour would leave it out
 		val stops = route.intermediatePointInfos.map { it.routePointOffset - first }.filter { it > 0 }
 		val speed = mode.defaultSpeed.toDouble().coerceAtLeast(1.0)
 
@@ -95,33 +95,54 @@ internal class AlongSearch(private val app: OsmandApplication, private val place
 			val aside = (spot.away * ROUNDABOUT / speed).toInt()
 			AlongRank.Candidate(i, times[spot.at] + aside, 2 * aside, openAt(spot, times[spot.at] + aside) == OpenNow.CLOSED)
 		}
-		val chosen = AlongRank.pick(guesses, MOST)
-		val shown = ArrayList<AlongRank.Candidate>()
+		val shown = AlongRank.pick(guesses, MOST).toMutableList()
 		val all = HashMap<Int, Found>()
-		for (batch in listOf(chosen.take(FIRST), chosen.drop(FIRST))) {
-			if (batch.isEmpty()) continue
-			val exact = batch.mapNotNull { guess ->
-				if (cancelled) return
-				val spot = spots[guess.id]
-				val index = stops.count { it <= spot.at }
-				val margin = MARGIN_SECONDS * speed + 2 * spot.away
-				val from = before(points, spot.at, margin, if (index == 0) 0 else stops[index - 1])
-				val to = after(points, spot.at, margin, stops.getOrNull(index) ?: points.lastIndex)
-				val place = spot.amenity.location
-				val there = roads.seconds(if (from == 0) location?.let { LatLon(it.latitude, it.longitude) } ?: at(points[0]) else at(points[from]), place)
-					?: return@mapNotNull null
-				val back = roads.seconds(place, at(points[to])) ?: return@mapNotNull null
-				val ahead = times[from] + there
-				val open = openAt(spot, ahead)
-				all[guess.id] = Found(name(spot.amenity), place, spot.amenity.streetName?.ifBlank { null }, ahead,
-					(there + back - (times[to] - times[from])).coerceAtLeast(0), open, index)
-				AlongRank.Candidate(guess.id, ahead, all.getValue(guess.id).detour, open == OpenNow.CLOSED)
-			}
-			// Those that are on the screen stay where they are
-			shown.addAll(AlongRank.pick(exact, exact.size, shown))
-			report(shown.map { all.getValue(it.id) }, false)
+		fun show(id: Int, ahead: Int, detour: Int, open: OpenNow, exact: Boolean) {
+			val spot = spots[id]
+			all[id] = Found(name(spot.amenity), spot.amenity.location, spot.amenity.streetName?.ifBlank { null }, ahead, detour, open,
+				stops.count { it <= spot.at }, exact)
 		}
-		report(shown.map { all.getValue(it.id) }, true)
+		for (guess in shown) show(guess.id, guess.ahead, guess.detour, openAt(spots[guess.id], guess.ahead), false)
+		fun report(done: Boolean) = report(shown.map { all.getValue(it.id) }, done)
+		report(false)
+		var from = 0
+		while (from < shown.size) {
+			val to = minOf(shown.size, if (from == 0) FIRST else MOST)
+			val exact = ArrayList<AlongRank.Candidate>()
+			for (guess in shown.subList(from, to).toList()) {
+				if (cancelled) return
+				val (ahead, detour) = detour(points, times, stops, spots[guess.id], speed) ?: continue
+				val open = openAt(spots[guess.id], ahead)
+				show(guess.id, ahead, detour, open, true)
+				exact.add(AlongRank.Candidate(guess.id, ahead, detour, open == OpenNow.CLOSED))
+				report(false)
+			}
+			// Now in the right order, without those that have no way there. The ones above stay where they are
+			val rest = shown.drop(to)
+			val above = shown.take(from)
+			shown.clear()
+			shown.addAll(above)
+			shown.addAll(AlongRank.pick(exact, exact.size, above))
+			from = shown.size
+			shown.addAll(rest)
+			report(rest.isEmpty())
+			if (rest.isEmpty()) return
+		}
+		report(true)
+	}
+
+	/** Seconds until the place, and how many it adds to the trip, both by road. */
+	private fun detour(points: List<Location>, times: IntArray, stops: List<Int>, spot: Spot, speed: Double): Pair<Int, Int>? {
+		// Never past the next stop, or the detour would leave it out
+		val index = stops.count { it <= spot.at }
+		val margin = MARGIN_SECONDS * speed + 2 * spot.away
+		val from = before(points, spot.at, margin, if (index == 0) 0 else stops[index - 1])
+		val to = after(points, spot.at, margin, stops.getOrNull(index) ?: points.lastIndex)
+		val place = spot.amenity.location
+		val start = if (from == 0) location?.let { LatLon(it.latitude, it.longitude) } ?: at(points[0]) else at(points[from])
+		val there = roads.seconds(start, place) ?: return null
+		val back = roads.seconds(place, at(points[to])) ?: return null
+		return Pair(times[from] + there, (there + back - (times[to] - times[from])).coerceAtLeast(0))
 	}
 
 	private fun at(point: Location) = LatLon(point.latitude, point.longitude)
