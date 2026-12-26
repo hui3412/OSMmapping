@@ -1,5 +1,7 @@
 # What is shown under Settings > About > What's new. Newest version first: the version number on its own line,
 # then one short line for each change. Lines that start with # are not shown.
+5673
+Travel times and detours are counted the same way as your arrival time
 5672
 Search along the route: tap the search button while driving, and pick gas, coffee or a name like McDonald’s
 Each place shows when you get there and how many minutes it adds; tap to add the stop

@@ -29,7 +29,6 @@ import net.osmand.util.MapUtils
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.util.concurrent.Future
-import kotlin.math.roundToInt
 
 /**
  * Travel times for any mode, calculated beside the navigation: road routes go through
@@ -206,7 +205,7 @@ internal class TravelTimes private constructor(private val app: OsmandApplicatio
 		params.calculationProgress = next
 		RoutingHelper.applyApplicationSettings(params, settings, trip.mode)
 		val started = app.routingHelper.startSideCalculation(params) { route ->
-			val seconds = if (route.isCalculated) route.routingTime.roundToInt() else null
+			val seconds = if (route.isCalculated) route.travelTime else null
 			handler.post { queue.finished(ticket, job.key, seconds) }
 		}
 		if (started) progress = next

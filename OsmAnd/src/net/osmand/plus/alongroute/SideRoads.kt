@@ -10,7 +10,6 @@ import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.router.RouteCalculationProgress
 import net.osmand.util.MapUtils
 import java.util.concurrent.atomic.AtomicReference
-import kotlin.math.roundToInt
 
 /** Travel times between two places by road, one after the other, without touching the route of the navigation. */
 internal class SideRoads(private val app: OsmandApplication, private val mode: ApplicationMode) {
@@ -44,7 +43,7 @@ internal class SideRoads(private val app: OsmandApplication, private val mode: A
 				while (answer.get() == null && !progress.isCancelled) Thread.sleep(20)
 				if (progress.isCancelled) Thread.sleep(50)
 			}
-			answer.get()?.let { return if (it.isCalculated) it.routingTime.roundToInt() else null }
+			answer.get()?.let { return if (it.isCalculated) it.travelTime else null }
 			Thread.sleep(300)
 		}
 		error("The routing is busy")

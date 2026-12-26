@@ -1127,6 +1127,15 @@ public class RouteCalculationResult {
 		return 0;
 	}
 
+	/**
+	 * Seconds for the whole way, counted as the arrival time of the navigation is. The routing time has more in it: what
+	 * turns and crossings cost the search to choose a way.
+	 */
+	public int getTravelTime() {
+		int time = getLeftTime(null);
+		return time > 0 ? time : Math.round(routingTime);
+	}
+
 	public float getRoutingTime() {
 		return routingTime;
 	}

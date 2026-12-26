@@ -20,7 +20,6 @@ import net.osmand.plus.stm.StopTrips
 import net.osmand.router.RouteCalculationProgress
 import net.osmand.util.MapUtils
 import java.util.concurrent.atomic.AtomicReference
-import kotlin.math.roundToInt
 
 /**
  * Looks for the best order of the stops in the background. Road routes go through [RoutingHelper.startSideCalculation]
@@ -163,7 +162,7 @@ internal class OrderSearch(private val app: OsmandApplication, private val mode:
 			}
 			val route = answer.get()
 			if (route != null) {
-				val seconds = if (route.isCalculated) route.routingTime.roundToInt() else StopOrder.NEVER
+				val seconds = if (route.isCalculated) route.travelTime else StopOrder.NEVER
 				if (version == RoadTimes.version && seconds != StopOrder.NEVER) RoadTimes.put(mode, from, to, seconds)
 				return seconds
 			}
