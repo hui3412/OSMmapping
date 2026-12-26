@@ -55,6 +55,8 @@ class BackupPageFragment : MainSettingsFragment() {
 			last != null -> getString(R.string.weekly_backup_last, last)
 			else -> getString(R.string.weekly_backup_descr)
 		}
+		// A backup that is running would count for the new folder
+		row("weekly_backup_folder").isEnabled = !backup.running
 		row("weekly_backup_folder").summary = when {
 			backup.folder == null -> getString(R.string.weekly_backup_choose)
 			backup.problem == WeeklyBackup.Problem.FOLDER -> getString(R.string.weekly_backup_no_folder)
