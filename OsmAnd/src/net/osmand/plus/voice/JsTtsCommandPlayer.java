@@ -15,6 +15,7 @@ import net.osmand.PlatformUtil;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.api.AudioFocusHelperImpl;
+import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.routing.VoiceRouter;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.preferences.OsmandPreference;
@@ -84,7 +85,11 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 			return commands;
 		}
 		sendAlertToPebble(text);
-		say(text, settings.VOICE_VOLUME.getModeValue(app.getRoutingHelper().getAppMode()));
+		RoutingHelper routing = app.getRoutingHelper();
+		// Without a route the profile on the screen counts, as it does for the beeps
+		ApplicationMode mode = routing.isFollowingMode() || routing.isRoutePlanningMode()
+				? routing.getAppMode() : settings.getApplicationMode();
+		say(text, settings.VOICE_VOLUME.getModeValue(mode));
 		if (settings.DISPLAY_TTS_UTTERANCE.get()) {
 			app.showToastMessage(text);
 		}
@@ -98,7 +103,8 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 	}
 
 	private void say(@NonNull String text, int volume) {
-		if (!closed && !voiceRouter.isMute()) {
+		// At 0% nothing would be heard, and the music would still be turned down
+		if (!closed && volume > 0 && !voiceRouter.isMute()) {
 			float speed = app.accessibilityEnabled() ? settings.SPEECH_RATE.get() : 1f;
 			int request = generation;
 			TurnPrompts turn = turnPrompts;

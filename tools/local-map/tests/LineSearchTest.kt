@@ -39,6 +39,13 @@ fun main(args: Array<String>) {
 	// Every line that runs can be found and opened
 	val all = router.trips.map { it.pattern }.filter { it.type == "bus" }.map { it.line }.distinct()
 	for (line in all) check(find(line).first().line.line == line) { line }
+	// From far away: the next one from the start of the line, also when a variant runs it
+	for (line in all) for (time in listOf(5, 8, 12, 17).map { it * 3600 }) {
+		val one = find(line, null, time).first().departure
+		val next = router.trips.filter { it.pattern.line == line && it.pattern.stop(0) == one.stop && it.pattern.path[0] >= 0 && it.times[1] >= time }
+			.minOfOrNull { it.times[1] }
+		check(next == null || one.time == next) { "$line at ${StmBoard.clock(time)} shows ${StmBoard.clock(one.time)}, not ${StmBoard.clock(next!!)}" }
+	}
 	val start = System.nanoTime()
 	repeat(20) { find("24") }
 	println("${all.size} bus lines, ${(System.nanoTime() - start) / 20_000_000} ms for one search")

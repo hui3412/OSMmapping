@@ -132,7 +132,10 @@ object GetOffReminder {
 		val current = rules ?: return
 		try {
 			val fresh = File(app.noBackupFilesDir, "get_off_trip.new")
-			ObjectOutputStream(fresh.outputStream().buffered()).use { it.writeObject(current) }
+			ObjectOutputStream(fresh.outputStream().buffered()).use {
+				it.writeObject(current)
+				it.writeBoolean(withNavigation)
+			}
 			fresh.renameTo(file(app))
 		} catch (e: Exception) {
 			log.error("Get-off reminder cannot be saved", e)
@@ -144,7 +147,12 @@ object GetOffReminder {
 		rules?.let { return it }
 		if (!file(app).exists()) return null
 		try {
-			rules = ObjectInputStream(file(app).inputStream().buffered()).use { it.readObject() } as GetOffRules
+			ObjectInputStream(file(app).inputStream().buffered()).use {
+				val saved = it.readObject() as GetOffRules
+				// So that ending navigation still ends it. A file from before has no more in it.
+				withNavigation = runCatching { it.readBoolean() }.getOrDefault(false)
+				rules = saved
+			}
 			changed(app)
 		} catch (e: Exception) {
 			// From another version of the app

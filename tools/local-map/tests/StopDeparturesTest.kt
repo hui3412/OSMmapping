@@ -159,8 +159,8 @@ fun main(args: Array<String>) {
 	val after = whole.atStop(berri, 1800)!!.lines.associate { l -> l.ref + l.head to l.departures.filter { it.time < 4 * 3600 }.map { it.time } }
 	check(tonight.filterValues { it.isNotEmpty() } == after.filterValues { it.isNotEmpty() }) { "the night differs" }
 
-	// The day changes at 04:00, not at midnight
-	check(StmBoard.covers(day, LocalDateTime.of(2027, 1, 14, 3, 59)) && !StmBoard.covers(day, LocalDateTime.of(2027, 1, 14, 4, 0)))
+	// After midnight today's is read: yesterday's ends at six, so it misses the lines that start later
+	check(StmBoard.covers(day, LocalDateTime.of(2027, 1, 13, 23, 59)) && !StmBoard.covers(day, LocalDateTime.of(2027, 1, 14, 0, 0)))
 
 	// After the calendars end
 	val estimated = load(LocalDate.of(2027, 8, 11), berri.point).look("Berri-UQAM in August", berri, now)

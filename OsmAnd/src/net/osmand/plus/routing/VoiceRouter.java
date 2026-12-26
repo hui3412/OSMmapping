@@ -271,7 +271,12 @@ public class VoiceRouter {
 	}
 
 	public float getStopSignSeconds() {
-		return atd.getStopSignSeconds();
+		if (router.isFollowingMode()) {
+			return atd.getStopSignSeconds();
+		}
+		// Without navigation the profile on the screen counts: the routing one stays what it was at the last route
+		ApplicationMode mode = settings.getApplicationMode();
+		return AnnounceTimeDistances.stopSignSeconds(settings, mode, settings.ARRIVAL_DISTANCE_FACTOR.getModeValue(mode));
 	}
 
 	public float getArrivalDistance() {
