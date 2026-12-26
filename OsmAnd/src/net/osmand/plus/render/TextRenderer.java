@@ -197,12 +197,8 @@ public class TextRenderer {
 			float coef = rc.getDensityValue(rc.screenDensityRatio * rc.textScale);
 			Drawable ico = RenderingIcons.getDrawableIcon(context, sr, true);
 			if (ico != null) {
-				int iconHeight = ico.getIntrinsicHeight();
-				int iconWidth = ico.getIntrinsicWidth();
-				float xyRatio = (float) iconWidth / iconHeight;
-
 				int viewHeightPx = AndroidUtils.dpToPx(rc.ctx, SHIELD_HEIGHT_DP);
-				int viewWidthPx = (int) (viewHeightPx * xyRatio);
+				int viewWidthPx = getShieldWidth(ico, viewHeightPx);
 
 				float left = text.centerX - viewWidthPx / 2f * coef - 0.5f;
 				float top = text.centerY - viewHeightPx / 2f * coef - paintText.descent() * 1.5f;
@@ -217,6 +213,10 @@ public class TextRenderer {
 				cv.restore();
 			}
 		}
+	}
+
+	private static int getShieldWidth(@NonNull Drawable shield, int height) {
+		return (int) (height * ((float) shield.getIntrinsicWidth() / shield.getIntrinsicHeight()));
 	}
 
 	public void drawAutoDownScaleText(Canvas cv, TextDrawInfo text) {
@@ -330,6 +330,15 @@ public class TextRenderer {
 			height += (lines.size() - 1) * (paintText.getTextSize() + 2);
 		}
 		float top = text.centerY - paintText.ascent() + measured.top;
+		Drawable shield = text.shieldRes != null ? RenderingIcons.getDrawableIcon(context, text.shieldRes, true) : null;
+		if (shield != null) {
+			// The sign around a road number takes more room than the number
+			float scale = rc.screenDensityRatio == 1f ? 1 : rc.getDensityValue(rc.screenDensityRatio * rc.textScale);
+			int shieldHeight = AndroidUtils.dpToPx(rc.ctx, SHIELD_HEIGHT_DP);
+			width = Math.max(width, getShieldWidth(shield, shieldHeight) * scale);
+			top -= Math.max(0, shieldHeight * scale - height) / 2;
+			height = Math.max(height, shieldHeight * scale);
+		}
 		return LabelShape.box(text.centerX - width / 2, top, text.centerX + width / 2, top + height, text.pathRotate);
 	}
 
