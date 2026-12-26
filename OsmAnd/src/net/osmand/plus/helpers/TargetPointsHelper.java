@@ -542,6 +542,8 @@ public class TargetPointsHelper {
 	public void navigateToPoint(LatLon point, boolean updateRoute, int intermediate, PointDescription historyName) {
 		ctx.logRoutingEvent("navigateToPoint point " + point + " updateRoute " + updateRoute + " intermediate " + intermediate + " historyName " + historyName);
 		if (point != null) {
+			// A place that is added again starts without a stay, also when it is the destination and becomes a stop later
+			StopStays.set(settings, point, 0);
 			PointDescription pointDescription;
 			if (historyName == null) {
 				pointDescription = new PointDescription(PointDescription.POINT_TYPE_LOCATION, "");
@@ -562,8 +564,6 @@ public class TargetPointsHelper {
 				}
 				settings.setPointToNavigate(point.getLatitude(), point.getLongitude(), pointDescription);
 			} else {
-				// A stop that is added again starts without a stay
-				StopStays.set(settings, point, 0);
 				settings.insertIntermediatePoint(point.getLatitude(), point.getLongitude(), pointDescription,
 						intermediate);
 			}

@@ -28,6 +28,7 @@ import net.osmand.osm.PoiAdditionalLabels;
 import net.osmand.osm.PoiCategory;
 import net.osmand.osm.PoiFilter;
 import net.osmand.osm.PoiType;
+import net.osmand.plus.mapcontextmenu.PlaceHours;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.poi.PoiFilterUtils.AmenityNameFilter;
@@ -43,7 +44,6 @@ import net.osmand.search.core.SearchPhrase.NameStringMatcher;
 import net.osmand.search.core.TopIndexFilter;
 import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
-import net.osmand.util.OpeningHoursParser;
 import net.osmand.util.OpeningHoursParser.OpeningHours;
 
 import org.apache.commons.logging.Log;
@@ -575,7 +575,8 @@ public class PoiUIFilter implements Comparable<PoiUIFilter>, CustomSearchPoiFilt
 	}
 
 	private boolean isOpened(@NonNull Amenity amenity) {
-		OpeningHours openedHours = OpeningHoursParser.parseOpenedHours(amenity.getOpeningHours());
+		String hours = amenity.getOpeningHours();
+		OpeningHours openedHours = hours == null ? null : PlaceHours.parse(hours);
 		if (openedHours == null) {
 			return false;
 		}

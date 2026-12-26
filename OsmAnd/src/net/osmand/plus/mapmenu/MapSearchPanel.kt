@@ -4,10 +4,10 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.util.AttributeSet
-import android.view.GestureDetector
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -15,6 +15,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.StringRes
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
@@ -25,7 +27,7 @@ import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.ColorUtilities
 import net.osmand.plus.widgets.LinearLayoutEx
 
-/** Card at the bottom of the map: search field, directions and menu, and in transit profiles the next departures. Swipe it up or tap the handle for the menu. */
+/** Card at the bottom of the map: search field, directions and menu, and in transit profiles the next departures. Pull it up for Search, tap the handle for the menu. */
 class MapSearchPanel @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
 	LinearLayoutEx(context, attrs) {
 
@@ -43,13 +45,12 @@ class MapSearchPanel @JvmOverloads constructor(context: Context, attrs: Attribut
 	private val menu = circleButton(R.string.backToMenu)
 	private val nearby = NearbySection(context)
 
-	private val swipe = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
-		override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
-			val up = velocityY < -400 && -velocityY > Math.abs(velocityX)
-			if (up) openMenu()
-			return up
-		}
-	})
+	private val pull = CardRise.Pull(context)
+	private var pulled: CardRise? = null
+	private var nextOrigin: CardRise.Origin? = null
+	private var nextHeld = false
+	private var nextRise: CardRise? = null
+	private var lastOrigin: CardRise.Origin? = null
 
 	init {
 		orientation = VERTICAL
@@ -63,7 +64,7 @@ class MapSearchPanel @JvmOverloads constructor(context: Context, attrs: Attribut
 		card.isClickable = true
 		addView(card, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 
-		// Lying down there is little height: the handle goes, a swipe up still opens the menu
+		// Lying down there is little height: the handle goes, the button still opens the menu
 		val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 		if (!landscape) card.addView(handle, LinearLayout.LayoutParams(dp(36), dp(5)).apply {
 			gravity = Gravity.CENTER_HORIZONTAL
@@ -85,7 +86,7 @@ class MapSearchPanel @JvmOverloads constructor(context: Context, attrs: Attribut
 		searchText.textSize = 17f
 		searchText.setPaddingRelative(dp(8), 0, 0, 0)
 		search.addView(searchText)
-		search.setOnClickListener { openSearch() }
+		search.setOnClickListener { openSearch(origin()) }
 		// 44 dp to see, 48 dp to touch, 8 dp between them
 		row.addView(search, LinearLayout.LayoutParams(0, dp(48), 1f))
 		row.addView(directions, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(6) })
@@ -144,10 +145,46 @@ class MapSearchPanel @JvmOverloads constructor(context: Context, attrs: Attribut
 		menu.setImageDrawable(app.uiUtilities.getPaintedIcon(R.drawable.ic_navigation_drawer, active))
 	}
 
-	private fun openSearch() {
-		val helper = mapActivity?.fragmentsHelper ?: return
-		helper.dismissCardDialog()
-		helper.showQuickSearch(ShowQuickSearchMode.NEW_IF_EXPIRED, false)
+	/** Where a screen can grow from and go back to. Null when the card is not in view or nothing should move. */
+	fun origin(): CardRise.Origin? {
+		if (!isShown || width == 0 || !CardRise.isWanted(app)) return null
+		// A keyboard on top of the map pushes the card up for as long as it is there
+		if (ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) == true) return lastOrigin
+		return CardRise.Origin(onScreen(card), onScreen(search), this).also { lastOrigin = it }
+	}
+
+	private fun onScreen(view: View): Rect {
+		val at = IntArray(2)
+		view.getLocationOnScreen(at)
+		val left = at[0] - translationX.toInt()
+		val top = at[1] - translationY.toInt()
+		return Rect(left, top, left + view.width, top + view.height)
+	}
+
+	/** Opens Search out of [from], or the plain way without it. Returns the motion, if there is one. */
+	fun openSearch(from: CardRise.Origin?, held: Boolean = false): CardRise? {
+		val activity = mapActivity ?: return null
+		activity.fragmentsHelper.dismissCardDialog()
+		nextOrigin = from
+		nextHeld = held
+		activity.fragmentsHelper.showQuickSearch(ShowQuickSearchMode.NEW_IF_EXPIRED, false)
+		// So the screen is there for the next move of the finger
+		activity.supportFragmentManager.executePendingTransactions()
+		nextOrigin = null
+		return nextRise.also { nextRise = null }
+	}
+
+	/** For Search when it appears. Only [openSearch] sets it in motion, not a link or a quick action. */
+	fun startRise(rise: CardRise) {
+		val from = nextOrigin ?: return
+		nextOrigin = null
+		rise.open(from, nextHeld)
+		if (rise.isMoving) nextRise = rise
+	}
+
+	/** Back in view after the menu has covered it. */
+	fun appear() {
+		if (CardRise.isWanted(app)) animate().alpha(1f).setDuration(150).start() else alpha = 1f
 	}
 
 	private fun openMenu() {
@@ -155,8 +192,24 @@ class MapSearchPanel @JvmOverloads constructor(context: Context, attrs: Attribut
 		mapActivity?.openDrawer()
 	}
 
+	override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
+		pull.add(event)
+		if (!pull.goes(up = true, event)) return false
+		pulled = openSearch(origin(), held = true)
+		return true
+	}
+
 	@SuppressLint("ClickableViewAccessibility")
-	override fun onInterceptTouchEvent(event: MotionEvent): Boolean = swipe.onTouchEvent(event)
+	override fun onTouchEvent(event: MotionEvent): Boolean {
+		val rise = pulled ?: return super.onTouchEvent(event)
+		pull.add(event)
+		rise.pullTo(-pull.down - pull.slop)
+		if (pull.isEnd(event)) {
+			pulled = null
+			rise.release(if (event.actionMasked == MotionEvent.ACTION_CANCEL) 0f else pull.speedUp())
+		}
+		return true
+	}
 
 	private fun circleButton(@StringRes description: Int) = ImageView(context).apply {
 		contentDescription = context.getString(description)

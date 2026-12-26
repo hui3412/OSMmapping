@@ -56,6 +56,9 @@ public class AnimateDraggingMapThread implements TouchListener {
 	public static float MIN_INTERPOLATION_TO_JOIN_ANIMATION = 0.8f;
 	public static int ZOOM_DIFF_SKIP_ANIMATION = 3;
 	public static float MAX_OX_OY_SUM_DELTA_TO_ANIMATE = 2400f;
+	// Smaller steps can't be seen, but each one draws the whole map
+	private static final float MIN_MOVE_TO_REDRAW_PX = 1f;
+	private static final float MIN_TURN_TO_REDRAW = 0.05f; // about a pixel at the edge of the screen
 	public static boolean ALLOW_ANIMATIONS_OUTSIDE_VIEWPORT = false;
 	// CONSTANTS though make them modifiable for experiements as used in library
 
@@ -759,6 +762,7 @@ public class AnimateDraggingMapThread implements TouchListener {
 			animatingMapRotation = true;
 			long timeMillis = SystemClock.uptimeMillis();
 			float normalizedTime;
+			float turned = 0;
 			while (!stopped) {
 				normalizedTime = (SystemClock.uptimeMillis() - timeMillis) / animationTime;
 				if (normalizedTime > 1f) {
@@ -766,7 +770,11 @@ public class AnimateDraggingMapThread implements TouchListener {
 					break;
 				}
 				interpolation = interpolator.getInterpolation(normalizedTime);
-				tileView.rotateToAnimate(rotationDiff * interpolation + startRotate);
+				float turn = rotationDiff * interpolation;
+				if (Math.abs(turn - turned) >= MIN_TURN_TO_REDRAW) {
+					tileView.rotateToAnimate(turn + startRotate);
+					turned = turn;
+				}
 				sleepToRedraw(true);
 			}
 			resetInterpolation();
@@ -784,7 +792,8 @@ public class AnimateDraggingMapThread implements TouchListener {
 		float cY = 0;
 		long timeMillis = SystemClock.uptimeMillis();
 		float normalizedTime;
-		while (!stopped) {
+		boolean visible = Math.hypot(moveX, moveY) >= MIN_MOVE_TO_REDRAW_PX;
+		while (!stopped && visible) {
 			normalizedTime = (SystemClock.uptimeMillis() - timeMillis) / animationTime;
 			if (normalizedTime > 1f) {
 				break;
@@ -792,9 +801,11 @@ public class AnimateDraggingMapThread implements TouchListener {
 			interpolation = interpolator.getInterpolation(normalizedTime);
 			float nX = interpolation * moveX;
 			float nY = interpolation * moveY;
-			tileView.dragToAnimate(cX, cY, nX, nY, notify);
-			cX = nX;
-			cY = nY;
+			if (Math.hypot(nX - cX, nY - cY) >= MIN_MOVE_TO_REDRAW_PX) {
+				tileView.dragToAnimate(cX, cY, nX, nY, notify);
+				cX = nX;
+				cY = nY;
+			}
 			sleepToRedraw(true);
 		}
 		resetInterpolation();

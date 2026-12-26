@@ -17,6 +17,7 @@ public class CurrentPositionHelper {
 
 	private RouteDataObject lastFound;
 	private Location lastAskedLocation;
+	private volatile Location searchedLocation;
 	private final OsmandApplication app;
 
 	public CurrentPositionHelper(OsmandApplication app) {
@@ -63,9 +64,11 @@ public class CurrentPositionHelper {
 
 	private void findCurrentRoad(Location loc) {
 		GeocodingLookupService service = app.getGeocodingLookupService();
-		if (service == null) {
+		// Every widget asks each time it is drawn, also while the answer is on its way
+		if (service == null || loc == searchedLocation) {
 			return;
 		}
+		searchedLocation = loc;
 		service.findRoads(loc, RoadsLookup.CURRENT_POSITION, true, null, roads -> {
 			if (roads != null) {
 				lastAskedLocation = loc;

@@ -27,6 +27,7 @@ import net.osmand.StringMatcher;
 import net.osmand.data.Amenity;
 import net.osmand.data.MapObject;
 import net.osmand.osm.AbstractPoiType;
+import net.osmand.plus.mapcontextmenu.PlaceHours;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.helpers.AmenityExtensionsHelper;
@@ -56,7 +57,6 @@ import net.osmand.shared.gpx.GpxHelper;
 import net.osmand.search.core.TopIndexFilter;
 import net.osmand.search.core.spatial.SpatialSearchResult;
 import net.osmand.util.Algorithms;
-import net.osmand.util.OpeningHoursParser;
 import net.osmand.util.OpeningHoursParser.OpeningHours;
 
 import java.util.Calendar;
@@ -143,7 +143,7 @@ public class SearchResultViewHolder extends RecyclerView.ViewHolder {
 			if (item.getSearchResult().object instanceof Amenity
 					&& ((Amenity) item.getSearchResult().object).getOpeningHours() != null) {
 				Amenity amenity = (Amenity) item.getSearchResult().object;
-				OpeningHours rs = OpeningHoursParser.parseOpenedHours(amenity.getOpeningHours());
+				OpeningHours rs = PlaceHours.parse(amenity.getOpeningHours());
 				if (rs != null && rs.getInfo() != null) {
 					int colorOpen = R.color.text_color_positive;
 					int colorClosed = R.color.text_color_negative;
@@ -417,8 +417,8 @@ public class SearchResultViewHolder extends RecyclerView.ViewHolder {
 
 		if (timeLayout != null) {
 			if (amenity != null && amenity.getOpeningHours() != null) {
-				OpeningHours rs = OpeningHoursParser.parseOpenedHours(amenity.getOpeningHours());
-				List<OpeningHours.Info> openHourInfo = OpeningHoursParser.getInfo(amenity.getOpeningHours());
+				OpeningHours rs = PlaceHours.parse(amenity.getOpeningHours());
+				List<OpeningHours.Info> openHourInfo = PlaceHours.getInfo(amenity.getOpeningHours());
 				if (openHourInfo != null) {
 					int colorOpen = R.color.text_color_positive;
 					int colorClosed = R.color.text_color_negative;

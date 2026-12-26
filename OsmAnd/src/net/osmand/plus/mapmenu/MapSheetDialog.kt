@@ -23,6 +23,9 @@ class MapSheetDialog(context: Context, private var night: Boolean) :
 
 	private var sheet: NestedScrollView? = null
 
+	/** Closes the sheet its own way, false when it cannot. Not for a sheet that was swiped down: that one is gone already. */
+	var closeSheet: (() -> Boolean)? = null
+
 	init {
 		behavior.peekHeight = (context.resources.displayMetrics.heightPixels * 0.75f).toInt()
 		behavior.maxWidth = AndroidUtils.dpToPx(context, 560f)
@@ -46,6 +49,10 @@ class MapSheetDialog(context: Context, private var night: Boolean) :
 	override fun onStart() {
 		super.onStart()
 		updateBars()
+	}
+
+	override fun cancel() {
+		if (behavior.state == BottomSheetBehavior.STATE_HIDDEN || closeSheet?.invoke() != true) super.cancel()
 	}
 
 	/** The dark map was turned on or off while the sheet is open. */

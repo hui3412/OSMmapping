@@ -15,6 +15,7 @@ import net.osmand.plus.routing.RouteCalculationResult
 import net.osmand.plus.routing.RouteService
 import net.osmand.plus.search.places.PlaceCatalog
 import net.osmand.plus.settings.backend.ApplicationMode
+import net.osmand.plus.stops.StopStays
 import net.osmand.util.MapUtils
 import java.util.Calendar
 import java.util.IdentityHashMap
@@ -28,9 +29,9 @@ internal class AlongSearch(private val app: OsmandApplication, private val place
 	/** First with estimated times, which become exact one after the other. Null means it failed. */
 	private val onFound: (List<Found>?, done: Boolean) -> Unit) {
 
-	class Found(val name: String, val point: LatLon, val street: String?, /** Seconds from now until there. */ val ahead: Int,
+	class Found(val name: String, val point: LatLon, val street: String?, /** Seconds from now until there, with the time at stops before it. */ val ahead: Int,
 		/** Seconds that this stop adds, without the time there. */ val detour: Int, /** When arriving there. */ val open: OpenNow,
-		/** Its number among the stops that are left. */ val index: Int,
+		/** How many of the stops come after it. Counted from the end, as stops get passed. */ val stopsAfter: Int,
 		/** False while the times are only estimated from the distance to the route. */ val exact: Boolean)
 
 	private class Spot(val amenity: Amenity, val at: Int, val away: Double)
@@ -43,6 +44,7 @@ internal class AlongSearch(private val app: OsmandApplication, private val place
 	/** Before the start the route begins at its first point, wherever the phone is. */
 	private val location: Location? = if (routing.isFollowingMode) routing.lastProjection ?: routing.lastFixedLocation else null
 	private val left = route.getLeftTime(location)
+	private val stays = app.targetPointsHelper.intermediatePointsNavigation.map { StopStays.seconds(app.settings, it.latLon) }
 	@Volatile private var cancelled = false
 
 	fun start() {
@@ -88,8 +90,9 @@ internal class AlongSearch(private val app: OsmandApplication, private val place
 		val spots = spots(points, reach(speed))
 		if (cancelled) return
 		val now = Calendar.getInstance()
+		fun arrival(spot: Spot, ahead: Int) = ahead + stays.take(stops.count { it <= spot.at }).sum()
 		fun openAt(spot: Spot, ahead: Int) =
-			OpenNow.of(spot.amenity.openingHours, (now.clone() as Calendar).apply { add(Calendar.SECOND, ahead) })
+			OpenNow.of(spot.amenity.openingHours, (now.clone() as Calendar).apply { add(Calendar.SECOND, arrival(spot, ahead)) })
 		// The roads are not known yet, and take too long for all of them
 		val guesses = spots.mapIndexed { i, spot ->
 			val aside = (spot.away * ROUNDABOUT / speed).toInt()
@@ -99,8 +102,8 @@ internal class AlongSearch(private val app: OsmandApplication, private val place
 		val all = HashMap<Int, Found>()
 		fun show(id: Int, ahead: Int, detour: Int, open: OpenNow, exact: Boolean) {
 			val spot = spots[id]
-			all[id] = Found(name(spot.amenity), spot.amenity.location, spot.amenity.streetName?.ifBlank { null }, ahead, detour, open,
-				stops.count { it <= spot.at }, exact)
+			all[id] = Found(name(spot.amenity), spot.amenity.location, spot.amenity.streetName?.ifBlank { null }, arrival(spot, ahead), detour, open,
+				stops.count { it > spot.at }, exact)
 		}
 		for (guess in shown) show(guess.id, guess.ahead, guess.detour, openAt(spots[guess.id], guess.ahead), false)
 		fun report(done: Boolean) = report(shown.map { all.getValue(it.id) }, done)

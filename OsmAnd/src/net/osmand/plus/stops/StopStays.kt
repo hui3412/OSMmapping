@@ -39,8 +39,11 @@ object StopStays {
 	}
 
 	/** Seconds at all stops that are still ahead. */
-	@JvmStatic fun total(app: OsmandApplication): Int =
-		app.targetPointsHelper.intermediatePointsNavigation.sumOf { seconds(app.settings, it.latLon) }
+	@JvmStatic fun total(app: OsmandApplication): Int = before(app, Int.MAX_VALUE)
+
+	/** Seconds at the first [count] stops that are still ahead: the time spent there before going on to the next one. */
+	@JvmStatic fun before(app: OsmandApplication, count: Int): Int =
+		app.targetPointsHelper.intermediatePointsNavigation.take(count).sumOf { seconds(app.settings, it.latLon) }
 
 	/** "45 min", "2 h" or "1 h 30 min" */
 	@JvmStatic fun label(context: Context, seconds: Int): String {

@@ -6,6 +6,7 @@ import net.osmand.data.LatLon
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.parkwalk.ParkWalk
+import net.osmand.plus.routing.OtherRoutes
 import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.stm.OnBoard
 import net.osmand.plus.stm.ScheduledResult
@@ -75,8 +76,8 @@ class ModeTimes {
 			}
 		}
 		val real = realSeconds(app, selected)
-		// Also for later, when another mode is selected
-		if (real != null && !times.isCalculatingRoute()) trips[selected]?.let { times.put(it, real) }
+		// Also for later, when another mode is selected. Coming back gives the first route, not the other one that was chosen
+		if (real != null && !times.isCalculatingRoute() && (OtherRoutes.of(app).shown()?.chosen ?: 0) == 0) trips[selected]?.let { times.put(it, real) }
 		for (mode in modes) show(mode, if (mode == selected && real != null) real else trips[mode]?.let { times.seconds(it) })
 		trips.remove(selected)
 		if (!resumed) return

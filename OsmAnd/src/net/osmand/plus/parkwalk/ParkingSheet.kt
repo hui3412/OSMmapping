@@ -15,6 +15,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.widget.NestedScrollView
+import androidx.lifecycle.Lifecycle
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import net.osmand.binary.BinaryMapIndexReader.SearchPoiTypeFilter
 import net.osmand.data.LatLon
@@ -89,7 +90,8 @@ class ParkingSheet : BottomSheetDialogFragment() {
 		}
 		executor.execute {
 			val spots = find(app, kind, to)
-			app.runInUIThread { if (isAdded && dialog?.isShowing == true) show(kind, to, spots) }
+			// Not once it has stopped: onStart looks again, and nothing would cancel the walks asked for here
+			app.runInUIThread { if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) show(kind, to, spots) }
 		}
 	}
 

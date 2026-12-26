@@ -27,6 +27,7 @@ import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.routing.data.AnnounceTimeDistances;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.enums.ThemeUsageContext;
+import net.osmand.plus.stops.StopStays;
 import net.osmand.plus.views.mapwidgets.LanesDrawable;
 import net.osmand.plus.views.mapwidgets.TurnDrawable;
 import net.osmand.router.TurnType;
@@ -293,6 +294,7 @@ public class TripHelper {
 				R.drawable.ic_action_point_destination)).build());
 
 		int leftTimeSec = 0;
+		int staySeconds = 0;
 		int leftDistance = 0;
 		if (settings.USE_LEFT_DISTANCE_TO_INTERMEDIATE.get()) {
 			leftDistance = routingHelper.getLeftDistanceNextIntermediate();
@@ -301,9 +303,10 @@ public class TripHelper {
 		if (leftDistance == 0) {
 			leftTimeSec = routingHelper.getLeftTime();
 			leftDistance = routingHelper.getLeftDistance();
+			staySeconds = StopStays.total(app);
 		}
 		Distance distance =  TripUtils.getDistance(app, leftDistance);
-		DateTimeWithZone dateTime = DateTimeWithZone.create(System.currentTimeMillis() + leftTimeSec * 1000L, TimeZone.getDefault());
+		DateTimeWithZone dateTime = DateTimeWithZone.create(System.currentTimeMillis() + (leftTimeSec + staySeconds) * 1000L, TimeZone.getDefault());
 		TravelEstimate.Builder travelEstimateBuilder = new TravelEstimate.Builder(distance, dateTime);
 		travelEstimateBuilder.setRemainingTimeSeconds(leftTimeSec >= 0 ? leftTimeSec : REMAINING_TIME_UNKNOWN);
 		Destination destination = destBuilder.build();

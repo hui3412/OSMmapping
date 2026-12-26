@@ -67,3 +67,69 @@ index 630458b8..e67017a9 100644
  	}
  	return "";
  }
+diff --git a/abbr/rules_fr_CA.xml b/abbr/rules_fr_CA.xml
+index 107263a1..be9153eb 100644
+--- a/abbr/rules_fr_CA.xml
++++ b/abbr/rules_fr_CA.xml
+@@ -1,5 +1,61 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <rules version="5">
++    <!-- Québec: "ave", "boul" and "ch" are written on the signs, and many streets, above all in the west of Montréal, have
++         English names. People type both languages: "sherbrooke st w" is "Rue Sherbrooke Ouest". -->
++    <query>
++        <rule from="ave" to="Avenue" object="street"/>
++        <rule from="boul" to="Boulevard" object="street"/>
++        <rule from="boule" to="Boulevard" object="street"/>
++        <rule from="boulv" to="Boulevard" object="street"/>
++        <rule from="blvd" to="Boulevard" object="street"/>
++        <rule from="blv" to="Boulevard" object="street"/>
++        <rule from="bvd" to="Boulevard" object="street"/>
++        <rule from="bl" to="Boulevard" object="street"/>
++        <rule from="ch" to="Chemin" object="street"/>
++        <rule from="che" to="Chemin" object="street"/>
++        <rule from="mtee" to="Montée" object="street"/>
++        <rule from="imp" to="Impasse" object="street"/>
++        <rule from="terr" to="Terrasse" object="street"/>
++        <rule from="aut" to="Autoroute" object="street"/>
++        <rule from="crois" to="Croissant" object="street"/>
++        <rule from="prom" to="Promenade" object="street"/>
++        <rule from="st">
++            <to>Saint</to>
++            <to object="street">Street</to>
++            <to object="street">Rue</to>
++        </rule>
++        <rule from="street" to="Rue" object="street"/>
++        <rule from="rd">
++            <to object="street">Road</to>
++            <to object="street">Chemin</to>
++        </rule>
++        <rule from="road" to="Chemin" object="street"/>
++        <rule from="dr" to="Drive" object="street"/>
++        <rule from="cres" to="Crescent" object="street"/>
++        <rule from="hwy" to="Autoroute" object="street"/>
++        <rule from="highway" to="Autoroute" object="street"/>
++        <rule from="o" to="Ouest" object="street"/>
++        <rule from="w">
++            <to object="street">Ouest</to>
++            <to object="street">West</to>
++        </rule>
++        <rule from="west" to="Ouest" object="street"/>
++        <rule from="e">
++            <to object="street">Est</to>
++            <to object="street">East</to>
++        </rule>
++        <rule from="east" to="Est" object="street"/>
++        <rule from="n">
++            <to object="street">Nord</to>
++            <to object="street">North</to>
++        </rule>
++        <rule from="north" to="Nord" object="street"/>
++        <rule from="s">
++            <to object="street">Sud</to>
++            <to object="street">South</to>
++        </rule>
++        <rule from="south" to="Sud" object="street"/>
++    </query>
+     <!-- search-word-rules v5. abbr: a POI name with one form gets the other as an alternative name, both
+          ways; service: a national service, the map writer gives its places a searchable tag (top_index);
+          brand: indexed even below the brand-analyzer limits -->

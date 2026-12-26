@@ -1816,6 +1816,7 @@ public class SearchCoreFactory {
 				int number = Algorithms.extractFirstIntegerNumber(lw);
 				
 				if (phrase.isSearchTypeAllowed(ObjectType.HOUSE)) {
+					boolean found = false;
 					for (Building b : s.getBuildings()) {
 						SearchResult res = new SearchResult(phrase);
 						boolean interpolation = false;
@@ -1848,6 +1849,14 @@ public class SearchCoreFactory {
 						res.objectType = ObjectType.HOUSE;
 						res.preferredZoom = PREFERRED_BUILDING_ZOOM;
 
+						found = true;
+						resultMatcher.publish(res);
+					}
+					ClosestHouse closest = found ? null : ClosestHouse.find(s, lw);
+					if (closest != null) {
+						SearchResult res = closest.toResult(phrase, s, lw);
+						res.file = file;
+						res.priority = priority;
 						resultMatcher.publish(res);
 					}
 				}

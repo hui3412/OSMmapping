@@ -8,8 +8,10 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.graphics.PixelFormat;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.Spannable;
@@ -18,9 +20,11 @@ import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
 import android.util.Pair;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.inputmethod.EditorInfo;
 import android.widget.*;
 
@@ -30,6 +34,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -60,6 +65,8 @@ import net.osmand.plus.download.DownloadActivity;
 import net.osmand.plus.download.DownloadIndexesThread.DownloadEvents;
 import net.osmand.plus.exploreplaces.ExplorePlacesFragment;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
+import net.osmand.plus.mapmenu.CardRise;
+import net.osmand.plus.mapmenu.MapSearchPanel;
 import net.osmand.plus.myplaces.favorites.FavoriteGroup;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.accessibility.AccessibilityAssistant;
@@ -193,6 +200,8 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 
 	private AccessibilityAssistant accessibilityAssistant;
 	private NavigationInfo navigationInfo;
+	private CardRise cardRise;
+	private boolean keyboardAfterRise;
 	private HistoryAddresses historyAddresses;
 
 	private QuickSearchHelper searchHelper;
@@ -756,21 +765,87 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		updateClearButtonAndHint();
 		updateClearButtonVisibility(true);
 		addMainSearchFragment();
+		createCardRise(view);
 
 		if (centerLatLon == null) {
-			openKeyboard();
+			if (cardRise != null && cardRise.isHeld()) {
+				keyboardAfterRise = true;
+			} else {
+				openKeyboard();
+			}
 		}
+	}
+
+	/** Search grows out of the card on the map and goes back into it. */
+	private void createCardRise(@NonNull View view) {
+		Dialog dialog = getDialog();
+		Window window = dialog != null ? dialog.getWindow() : null;
+		if (window == null) {
+			return;
+		}
+		cardRise = new CardRise((ViewGroup) view, window, ColorUtilities.getActivityBgColor(view.getContext(), nightMode),
+				() -> view.findViewById(R.id.search_field));
+		cardRise.setOnClosed(() -> {
+			dialog.cancel();
+			app.getPoiFilters().restoreSelectedPoiFilters();
+		});
+		cardRise.setOnReleased(open -> {
+			if (open && keyboardAfterRise) {
+				openKeyboard();
+			}
+			keyboardAfterRise = false;
+		});
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+			cardRise.followBack(dialog.getOnBackInvokedDispatcher(),
+					() -> tabBarHidden || addressSearch && isSearchViewVisible() ? null : leaveForCard(),
+					this::onBackButtonPressed);
+		}
+		startCardRise();
+	}
+
+	private void startCardRise() {
+		MapSearchPanel card = requireActivity().findViewById(R.id.map_search_panel);
+		if (card != null && cardRise != null) {
+			card.startRise(cardRise);
+		}
+	}
+
+	@Nullable
+	private CardRise.Origin leaveForCard() {
+		MapSearchPanel card = requireActivity().findViewById(R.id.map_search_panel);
+		CardRise.Origin origin = card != null ? card.origin() : null;
+		if (origin != null) {
+			WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(searchEditText);
+			keyboardAfterRise = insets != null && insets.isVisible(WindowInsetsCompat.Type.ime());
+			hideKeyboard();
+		}
+		return origin;
 	}
 
 	@NonNull
 	@Override
 	public Dialog createDialog(Bundle savedInstanceState) {
-		return new Dialog(requireActivity(), getTheme()) {
+		Dialog dialog = new Dialog(requireActivity(), getTheme()) {
 			@Override
 			public void onBackPressed() {
 				onBackButtonPressed();
 			}
+
+			@Override
+			public boolean dispatchTouchEvent(@NonNull MotionEvent event) {
+				View view = getView();
+				if (cardRise == null || view == null) {
+					return super.dispatchTouchEvent(event);
+				}
+				return cardRise.touch(event, view.findViewById(R.id.appbar),
+						QuickSearchDialogFragment.this::leaveForCard, super::dispatchTouchEvent);
+			}
 		};
+		if (dialog.getWindow() != null) {
+			// The map is in view while Search rises; a change of the format later would flash
+			dialog.getWindow().setFormat(PixelFormat.TRANSLUCENT);
+		}
+		return dialog;
 	}
 
 	private void onBackButtonPressed() {
@@ -793,7 +868,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			}
 		} else if (!processBackAction()) {
 			Dialog dialog = getDialog();
-			if (dialog != null) {
+			if (dialog != null && (cardRise == null || !cardRise.close(leaveForCard()))) {
 				dialog.cancel();
 			}
 		}
@@ -923,6 +998,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			return;
 		}
 		app.getLocationProvider().removeCompassListener(app.getLocationProvider().getNavigationInfo());
+		startCardRise();
 		dialog.show();
 		paused = false;
 		cancelPrev = false;
@@ -960,6 +1036,9 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		searching = false;
 		hideProgressBar();
 		updateClearButtonVisibility(true);
+		if (cardRise != null) {
+			cardRise.stop();
+		}
 		Dialog dialog = getDialog();
 		if (dialog != null) {
 			dialog.hide();
@@ -1905,6 +1984,15 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		historyAddresses.stop();
 		hideProgressBar();
 		visibilityChanged(false);
+	}
+
+	@Override
+	public void onDestroyView() {
+		if (cardRise != null) {
+			cardRise.stop();
+			cardRise = null;
+		}
+		super.onDestroyView();
 	}
 
 	@Override

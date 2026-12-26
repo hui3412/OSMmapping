@@ -152,6 +152,10 @@ public class SearchPhrase {
 											   String textToSearch) {
 		SearchPhrase sp = new SearchPhrase(settings, this.clt);
 		sp.words = foundWords;
+		if (sp.isRegionLang("fr")) {
+			// "ave" counts as a rare word, and finds anything but avenues
+			textToSearch = Abbreviations.replaceFrench(textToSearch);
+		}
 		sp.fullTextSearchPhrase = fullText;
 		sp.unknownSearchPhrase = textToSearch;
 		
@@ -166,13 +170,12 @@ public class SearchPhrase {
 				String wd = ws[i].trim();
 				boolean conjunction = Abbreviations.isConjunction(wd.toLowerCase());
 				boolean lastAndIncomplete = i == ws.length - 1 && !sp.lastUnknownSearchWordComplete;
-				boolean decryptAbbreviations = needDecryptAbbreviations();
 				if (wd.length() > 0 && (!conjunction || lastAndIncomplete)) {
 					if (first) {
-						sp.firstUnknownSearchWord = decryptAbbreviations ? decryptAbbreviation(wd) : wd;
+						sp.firstUnknownSearchWord = decryptAbbreviation(wd);
 						first = false;
 					} else {
-						sp.otherUnknownWords.add(decryptAbbreviations ? decryptAbbreviation(wd) : wd);
+						sp.otherUnknownWords.add(decryptAbbreviation(wd));
 					}
 				}
 			}
@@ -182,17 +185,20 @@ public class SearchPhrase {
 
 	// "ln" -> "Lane", "sw" -> "Southwest"; a word the full form starts with stays as it is: names match it by prefix
 	// anyway ("st" finds "Street"), and "St Mary's Road" is Saint, not "Street Mary's Road"
-	private static String decryptAbbreviation(String word) {
+	private String decryptAbbreviation(String word) {
+		if (!isRegionLang("en")) {
+			return word;
+		}
 		String full = Abbreviations.replace(word);
 		return full.toLowerCase().startsWith(word.toLowerCase()) ? word : full;
 	}
 
-	private boolean needDecryptAbbreviations() {
+	private boolean isRegionLang(String language) {
 		String langs = settings != null ? settings.getRegionLang() : null;
 		if (langs != null) {
 			String[] langArr = langs.split(",");
 			for (String lang : langArr) {
-				if (lang.equals("en")) {
+				if (lang.equals(language)) {
 					return true;
 				}
 			}

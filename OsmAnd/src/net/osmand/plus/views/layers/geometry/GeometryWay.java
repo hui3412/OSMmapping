@@ -244,8 +244,10 @@ public abstract class GeometryWay<T extends CommonGeometryWayContext, D extends 
 		int previous = -1;
 		int previousVisibleIdx = -1;
 		boolean ignorePrevious = false;
+		// The line begins at the route point behind lastProjection and is cut there, or it would go back to that point first
+		boolean cutStart = hasMapRenderer && startLocationIndex > 0;
 
-		for (int i = startLocationIndex - (hasMapRenderer  && startLocationIndex > 0 ? 1 : 0); i < locationProvider.getSize(); i++) {
+		for (int i = startLocationIndex - (cutStart ? 1 : 0); i < locationProvider.getSize(); i++) {
 			style = getStyle(i, defaultWayStyle);
 			if (locationProvider.isFirstLastLocation(i)
 					|| (i < locationProvider.getSize() - 1 && locationProvider.isFirstLastLocation(i + 1))) {
@@ -267,10 +269,10 @@ public abstract class GeometryWay<T extends CommonGeometryWayContext, D extends 
 				if (!previousVisible && !ignorePrevious) {
 					if (previous != -1 && !isPreviousPointFarAway(locationProvider, previous, i)) {
 						addLocation(tb, previous, dist, style, points);
-					} else if (lastProjection != null) {
+					} else if (lastProjection != null && !cutStart) {
+						boolean walk = i == 0 || locationProvider.isFirstLastLocation(i - 1) || locationProvider.isFirstLastLocation(i);
 						addLocation(tb, lastProjection.getLatitude(), lastProjection.getLongitude(), i - 1, dist, true,
-								getStyle(i - 1, i > 0 && !locationProvider.isFirstLastLocation(i - 1)
-										? defaultWayStyle : walkWayStyle), points); // first point
+								getStyle(i - 1, walk ? walkWayStyle : defaultWayStyle), points); // first point
 					}
 				}
 				addLocation(tb, i, dist, style, points);
@@ -298,6 +300,9 @@ public abstract class GeometryWay<T extends CommonGeometryWayContext, D extends 
 			previous = i;
 		}
 		drawRouteSegment(tb, canvas, points, 0);
+		if (cutStart) {
+			cutStartOfCachedPath(mapRenderer, tb, startLocationIndex, lastProjection);
+		}
 	}
 
 	protected boolean shouldSkipLocation(@Nullable TByteArrayList simplification, Map<Integer, GeometryWayStyle<?>> styleMap, int locationIdx) {

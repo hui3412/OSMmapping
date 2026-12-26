@@ -22,6 +22,8 @@ public class AsyncLoadingThread extends Thread {
 	private static final int TILES_INTERVAL_MS = 50;
 	private static final int CACHE_LAYER_SIZE_EXPIRE_TIME_MS = 30 * 1000;
 
+	private static final int CACHE_UPDATE_DELAY_MS = 750;
+
 	private static final Log log = PlatformUtil.getLog(AsyncLoadingThread.class);
 
 	private final Stack<Object> requests = new Stack<>();
@@ -40,7 +42,7 @@ public class AsyncLoadingThread extends Thread {
 		long lastRequestTimestamp = 0;
 		while (true) {
 			try {
-				if (lastRequestTimestamp != 0 && System.currentTimeMillis() - lastRequestTimestamp > 750) {
+				if (lastRequestTimestamp != 0 && System.currentTimeMillis() - lastRequestTimestamp > CACHE_UPDATE_DELAY_MS) {
 					lastRequestTimestamp = 0;
 					updateBitmapTilesCache();
 				}
@@ -77,42 +79,46 @@ public class AsyncLoadingThread extends Thread {
 					// use downloader callback
 					resourceManger.getMapTileDownloader().fireLoadCallback(null);
 				}
-				waitForRequests(lastRequestTimestamp == 0);
+				waitForRequest(lastRequestTimestamp != 0);
 			} catch (InterruptedException | RuntimeException e) {
 				log.error(e, e);
 			}
 		}
 	}
 
-	/** Tiles are collected for a moment, a map is drawn at once. Without requests the thread sleeps. */
-	private void waitForRequests(boolean sleep) throws InterruptedException {
+	// Looking for requests all the time would keep the processor busy, also with the map closed.
+	// Tiles are collected for a moment, a map is drawn at once.
+	private void waitForRequest(boolean cacheUpdateNeeded) throws InterruptedException {
 		synchronized (requests) {
 			long end = SystemClock.uptimeMillis() + TILES_INTERVAL_MS;
 			long left;
 			while (!mapRequested && (left = end - SystemClock.uptimeMillis()) > 0) {
 				requests.wait(left);
 			}
-			while (sleep && requests.isEmpty()) {
-				requests.wait();
+			if (requests.isEmpty()) {
+				requests.wait(cacheUpdateNeeded ? CACHE_UPDATE_DELAY_MS : 0);
 			}
 			mapRequested = false;
 		}
 	}
 
-	public void requestToLoadTile(TileLoadDownloadRequest req) {
+	private void addRequest(@NonNull Object req) {
 		synchronized (requests) {
 			requests.push(req);
+			if (req instanceof MapLoadRequest) {
+				mapRequests++;
+				mapRequested = true;
+			}
 			requests.notifyAll();
 		}
 	}
 
+	public void requestToLoadTile(TileLoadDownloadRequest req) {
+		addRequest(req);
+	}
+
 	public void requestToLoadMap(MapLoadRequest req) {
-		synchronized (requests) {
-			requests.push(req);
-			mapRequests++;
-			mapRequested = true;
-			requests.notifyAll();
-		}
+		addRequest(req);
 	}
 
 	/** Whether a map is being drawn or waits for it. */

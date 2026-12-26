@@ -29,6 +29,9 @@ object PlaceHours {
 	 * The parser does not know which days are holidays. Within one week every weekday comes once, so the holiday rule
 	 * simply takes the place of the usual one on that weekday.
 	 */
+	@JvmStatic
+	fun parse(hours: String): OpeningHours? = parse(hours, date(Calendar.getInstance()))
+
 	private fun parse(hours: String, today: LocalDate): OpeningHours? {
 		val rule = HOLIDAY_RULE.findAll(hours).lastOrNull()?.groupValues?.get(1)
 		// From yesterday, whose night may still go on, until the days that "opens at 08:00 Mon" is about
