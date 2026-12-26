@@ -559,7 +559,17 @@ public class VerticalWidgetPanel extends LinearLayoutEx implements WidgetsContai
 			}
 			List<MapWidgetInfo> oldMapWidgets = oldRow != null ? oldRow.enabledMapWidgets : Collections.emptyList();
 			List<MapWidgetInfo> newMapWidgets = newRow != null ? newRow.enabledMapWidgets : Collections.emptyList();
-			return Algorithms.objectEquals(oldMapWidgets, newMapWidgets);
+			if (!Algorithms.objectEquals(oldMapWidgets, newMapWidgets)) {
+				return false;
+			}
+			// Equal only means the same names. After the controls are built again (another profile, a plugin) the row has to
+			// take the new widgets, the old ones are never updated any more and would leave an empty bar
+			for (int i = 0; i < oldMapWidgets.size(); i++) {
+				if (oldMapWidgets.get(i).widget != newMapWidgets.get(i).widget) {
+					return false;
+				}
+			}
+			return true;
 		}
 	}
 

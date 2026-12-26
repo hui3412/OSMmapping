@@ -3,6 +3,7 @@
 5671
 Search a bus, métro, REM or train line by its number to see its whole route
 In a trip, the menu of a bus also has View bus route
+The time, distance and turn bars no longer go missing after switching mode
 The start of a driving route is no longer drawn as dots when zoomed out
 Public transport trips are planned in a new way: time, changes and walking count together
 No more riding back and forth, pointless buses, or many ways to the same bus
