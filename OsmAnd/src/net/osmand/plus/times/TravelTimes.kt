@@ -7,6 +7,7 @@ import net.osmand.Location
 import net.osmand.data.LatLon
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
+import net.osmand.plus.batterysaver.BatterySaver
 import net.osmand.plus.routing.RouteCalculationParams
 import net.osmand.plus.routing.RouteService
 import net.osmand.plus.routing.RoutingHelper
@@ -61,7 +62,8 @@ internal class TravelTimes private constructor(private val app: OsmandApplicatio
 
 	/** Calculates what is missing after [delay], in this order. Replaces what this client asked for before. */
 	fun request(client: Any, jobs: List<TimeQueue.Job<Trip>>, delay: Long, onTime: (TimeKey, Int?) -> Unit) =
-		queue.request(client, jobs, delay, onTime)
+		// To save power only the route screen gets new times
+		queue.request(client, if (BatterySaver.isOn()) jobs.filter { it.work.planned } else jobs, delay, onTime)
 
 	fun cancel(client: Any) = queue.cancel(client)
 

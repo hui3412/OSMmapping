@@ -15,9 +15,11 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceViewHolder;
 import androidx.preference.SwitchPreferenceCompat;
 
+import net.osmand.StateChangedListener;
 import net.osmand.core.android.MapRendererView;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.RestartActivity;
+import net.osmand.plus.batterysaver.BatterySaver;
 import net.osmand.plus.dialogs.LocationSourceBottomSheet;
 import net.osmand.plus.dialogs.MapRenderingEngineDialog;
 import net.osmand.plus.dialogs.SpeedCamerasBottomSheet;
@@ -50,11 +52,33 @@ public class GlobalSettingsFragment extends BaseSettingsFragment
 	private static final String ENABLE_PROXY_PREF_ID = "enable_proxy";
 	private static final String MEDIA_STORAGE_PREF_ID = "media_storage";
 
+	/** The battery saver also turns itself off. */
+	private final StateChangedListener<Boolean> batterySaverListener = on -> {
+		SwitchPreferenceEx preference = findPreference(settings.BATTERY_SAVER.getId());
+		if (preference != null) {
+			preference.setChecked(on);
+		}
+	};
+
+	@Override
+	public void onResume() {
+		super.onResume();
+		batterySaverListener.stateChanged(settings.BATTERY_SAVER.get());
+		settings.BATTERY_SAVER.addListener(batterySaverListener);
+	}
+
+	@Override
+	public void onPause() {
+		settings.BATTERY_SAVER.removeListener(batterySaverListener);
+		super.onPause();
+	}
+
 	@Override
 	protected void setupPreferences() {
 		setupDefaultAppModePref();
 		setupPreferredLocalePref();
 		setupMapRenderingEnginePref();
+		setupBatterySaverPref();
 		setupBatterySavingModePref();
 		setupExternalStorageDirPref();
 		setupMediaStoragePref();
@@ -143,6 +167,8 @@ public class GlobalSettingsFragment extends BaseSettingsFragment
 			BackupManager.dataChanged(app.getPackageName());
 		} else if (prefId.equals(settings.BATTERY_SAVING_MODE.getId()) && newValue instanceof Boolean) {
 			updateSymbolsFade((Boolean) newValue);
+		} else if (prefId.equals(settings.BATTERY_SAVER.getId()) && newValue instanceof Boolean) {
+			BatterySaver.choose(app, (Boolean) newValue);
 		}
 		return super.onPreferenceChange(preference, newValue);
 	}
@@ -168,6 +194,8 @@ public class GlobalSettingsFragment extends BaseSettingsFragment
 			BackupManager.dataChanged(app.getPackageName());
 		} else if (prefId.equals(settings.BATTERY_SAVING_MODE.getId())) {
 			updateSymbolsFade(settings.BATTERY_SAVING_MODE.get());
+		} else if (prefId.equals(settings.BATTERY_SAVER.getId())) {
+			BatterySaver.choose(app, settings.BATTERY_SAVER.get());
 		}
 	}
 
@@ -279,6 +307,11 @@ public class GlobalSettingsFragment extends BaseSettingsFragment
 		if (mapRenderer != null) {
 			mapRenderer.setSymbolsFade(batterySavingMode ? 0 : 300, -1);
 		}
+	}
+
+	private void setupBatterySaverPref() {
+		SwitchPreferenceEx preference = requirePreference(settings.BATTERY_SAVER.getId());
+		preference.setIcon(getPersistentPrefIcon(R.drawable.ic_action_battery));
 	}
 
 	private void setupBatterySavingModePref() {
