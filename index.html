@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Update Local Map</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23007AFF'/%3E%3Cpath d='M32 14v28M20 32l12 12 12-12M18 51h28' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#F2F2F7;--card:#fff;--text:#000;--dim:#63636A;--fill:#E5E5EA;--blue:#007AFF;--link:#0066D6;--red:#D70015;--green:#34C759}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1C1C1E;--text:#fff;--dim:#A1A1A8;--fill:#2C2C2E;--link:#409CFF;--red:#FF6961;--green:#30D158}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--text);font:17px/1.45 system-ui,-apple-system,Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;padding:max(40px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+main{width:100%;max-width:420px}
+header{text-align:center;margin-bottom:28px}
+.icon{width:72px;height:72px;display:block;margin:0 auto 16px;fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin:0 0 4px}
+header p{margin:0;color:var(--dim)}
+.card{background:var(--card);border-radius:20px;padding:24px 20px 20px}
+h2{font-size:20px;line-height:1.3;letter-spacing:-.01em;margin:0 0 6px;overflow-wrap:anywhere;outline:none}
+h2.bad{color:var(--red)}
+.card p{margin:0;color:var(--dim);overflow-wrap:anywhere}
+ol{margin:14px 0 0;padding-left:22px;color:var(--dim)}
+li+li{margin-top:6px}
+.bar{height:8px;border-radius:4px;background:var(--fill);overflow:hidden;margin-top:20px}
+.bar div{height:100%;width:100%;background:var(--blue);border-radius:4px;transform-origin:left;transform:scaleX(0)}
+button{font:inherit;border:0;cursor:pointer;width:100%;min-height:54px;border-radius:14px;padding:12px 16px}
+button:active{opacity:.7}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+#main{background:var(--blue);color:#fff;font-weight:600;margin-top:20px}
+#other{background:none;color:var(--link);min-height:48px;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#007AFF" stroke="none"/><path d="M32 14v28M20 32l12 12 12-12M18 51h28"/></svg>
+<h1>Local Map</h1>
+<p id="version">&nbsp;</p>
+</header>
+<section class="card">
+<div aria-live="polite">
+<h2 id="title" tabindex="-1">Loading…</h2>
+<p id="text"></p>
+</div>
+<ol id="steps" hidden></ol>
+<div class="bar" id="bar" role="progressbar" aria-labelledby="title" aria-valuemin="0" aria-valuemax="100" hidden><div></div></div>
+<button id="main" type="button" hidden></button>
+</section>
+<button id="other" type="button" hidden></button>
+<input type="file" id="file" hidden>
+<noscript><p>Please turn on JavaScript to use this page.</p></noscript>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
