@@ -49,7 +49,7 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 
 	private static final Log LOG = PlatformUtil.getLog(SpatialTextSearch.class);
 
-	private static final int SEARCH_PRIORITY = SEARCH_ADDRESS_BY_NAME_PRIORITY;
+	static final int SEARCH_PRIORITY = SEARCH_ADDRESS_BY_NAME_PRIORITY;
 	private static final long POI_TYPES_IN_NAME_INDEX_EDITION = 1782864000000L; // 2026-07-01 UTC
 	private static final int[] INCREASED_SEARCH_RADIUS_KM = {500, 700};
 
@@ -137,7 +137,15 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		}
 
 
+		List<SearchResult> closest = phrase.isSearchTypeAllowed(ObjectType.HOUSE)
+				? ClosestHouses.find(phrase, results.mainResults) : List.of();
+		// under the houses that are really there
+		int closestInd = ClosestHouses.countExact(results.mainResults);
+		index = 0;
 		for (SpatialSearchResult spatialResult : results.mainResults) {
+			if (index++ == closestInd) {
+				closest.forEach(r -> publishWithParent(resultMatcher, r));
+			}
 			if (resultMatcher.isCancelled()) {
 				return false;
 			}
@@ -412,7 +420,7 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		return null;
 	}
 
-	private static City getSpatialCity(List<MapObject> objs) {
+	static City getSpatialCity(List<MapObject> objs) {
 		for (MapObject obj : objs) {
 			if (obj instanceof City city) {
 				return city;

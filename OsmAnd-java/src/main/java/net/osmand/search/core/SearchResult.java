@@ -50,6 +50,8 @@ public class SearchResult {
 
 	public Object object;
 	public SpatialSearchResult spatialResult;
+	/** The number the person typed, when the map does not have it and this house is the closest one. */
+	public String closestTo;
 	public ObjectType objectType;
 	public BinaryMapIndexReader file;
 

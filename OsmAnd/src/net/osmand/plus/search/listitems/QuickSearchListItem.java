@@ -223,6 +223,10 @@ public class QuickSearchListItem {
 	public static String getExtendedTypeName(@NonNull OsmandApplication app,
 	                                         @NonNull SearchResult searchResult) {
 		String typeName = getTypeName(app, searchResult);
+		if (searchResult.closestTo != null) {
+			return app.getString(R.string.ltr_or_rtl_combine_via_bold_point,
+					app.getString(R.string.search_closest_house, searchResult.closestTo), typeName);
+		}
 		String alternateName = searchResult.alternateName;
 		if (searchResult.object instanceof Amenity amenity) {
 			ClickableWayHelper clickableWayHelper = app.getClickableWayHelper();
