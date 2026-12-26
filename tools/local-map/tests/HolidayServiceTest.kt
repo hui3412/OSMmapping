@@ -9,7 +9,7 @@ import java.time.LocalDate
 /** What runs after a timetable has ended, above all on holidays, and trips around midnight. Uses the real timetables. */
 private const val HOUR = 3600
 private const val WALK = 4.7 / 3.6
-private val LAST = mapOf("STM" to LocalDate.of(2027, 3, 21), "REM" to LocalDate.of(2026, 12, 31), "exo" to LocalDate.of(2027, 1, 3))
+private val LAST = mapOf("STM" to LocalDate.of(2027, 3, 21), "REM" to LocalDate.of(2026, 12, 31), "exo" to LocalDate.of(2027, 6, 13))
 
 private fun load(day: LocalDate) = StmRouter(WALK, 120).also { router ->
 	for ((file, agency) in listOf("stm" to "STM", "rem" to "REM", "exo" to "exo"))
@@ -47,16 +47,17 @@ fun main() {
 		}
 		if (day == LocalDate.of(2027, 1, 1)) same(day, router, "REM", LocalDate.of(2026, 12, 25))
 		if (day == LocalDate.of(2027, 1, 2)) same(day, router, "REM", LocalDate.of(2026, 12, 19))
-		if (day == LocalDate.of(2027, 1, 4)) {
-			same(day, router, "REM", LocalDate.of(2026, 12, 21))
-			same(day, router, "exo", LocalDate.of(2026, 12, 21))
-		}
+		if (day == LocalDate.of(2027, 1, 4)) same(day, router, "REM", LocalDate.of(2026, 12, 21))
 	}
 	val friday = LocalDate.of(2027, 3, 26)
 	val holy = load(friday)
 	same(friday, holy, "STM", LocalDate.of(2027, 3, 21))
-	same(friday, holy, "exo", LocalDate.of(2027, 1, 1))
-	check(holy.trips.all { it.estimated })
+	check(holy.trips.all { it.estimated != (it.pattern.agency == "exo") })
+	// When all of them have ended
+	val summer = LocalDate.of(2027, 6, 24)
+	same(summer, load(summer), "exo", LocalDate.of(2027, 5, 24))
+	val monday = LocalDate.of(2027, 6, 14)
+	same(monday, load(monday), "exo", LocalDate.of(2027, 6, 7))
 
 	// Just before midnight the night after it counts too. Leaving later may only mean arriving a little earlier, when that has more changes
 	val wednesday = LocalDate.of(2027, 1, 13)
