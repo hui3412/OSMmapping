@@ -27,6 +27,7 @@ import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.batterysaver.BatterySaverCard;
 import net.osmand.plus.mapmenu.MapSearchPanel;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.routepreparationmenu.MapRouteInfoMenu;
@@ -412,6 +413,7 @@ public class MapControlsLayer extends OsmandMapLayer {
 				&& !isRoutePlanningMode && !app.getRoutingHelper().isFollowingMode()
 				&& !app.getRoutingHelper().isPauseNavigation() && mapActivity.isDrawerAvailable();
 		searchPanelVisible = searchPanel != null && searchPanel.update(showSearchPanel, nightMode);
+		BatterySaverCard.update(mapActivity, showBottomMenuButtons && !isRouteDialogOpened && !isRoutePlanningMode, nightMode);
 
 		for (MapButton mapButton : getAllMapButtons()) {
 			mapButton.setNightMode(nightMode);

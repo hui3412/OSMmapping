@@ -79,6 +79,7 @@ import net.osmand.plus.importfiles.ui.ImportGpxBottomSheetDialogFragment;
 import net.osmand.plus.keyevent.KeyEventHelper;
 import net.osmand.plus.keyevent.TrackballController;
 import net.osmand.plus.backtrack.BacktrackHelper;
+import net.osmand.plus.batterysaver.BatterySaver;
 import net.osmand.plus.mapmenu.MapMenuSheet;
 import net.osmand.plus.mapcontextmenu.AdditionalActionsBottomSheetDialogFragment;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
@@ -1135,6 +1136,7 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 		super.onStart();
 		stopped = false;
 		lockHelper.onStart();
+		BatterySaver.start(app);
 		app.getNotificationHelper().showNotifications();
 		extendedMapActivity.onStart(this);
 	}
@@ -1146,6 +1148,7 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 			onPauseActivity();
 		}
 		stopped = true;
+		BatterySaver.stop(app);
 		lockHelper.onStop(this);
 		extendedMapActivity.onStop(this);
 

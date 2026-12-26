@@ -1355,6 +1355,12 @@ public class OsmandSettings {
 	/** True while driving mode was turned on automatically. */
 	public final CommonPreference<Boolean> AUTO_DRIVING_ACTIVE = new BooleanPreference(this, "auto_driving_active", false).makeGlobal();
 
+	public final CommonPreference<Boolean> BATTERY_SAVER = new BooleanPreference(this, "battery_saver", false).makeGlobal();
+	/** Turned on by hand while the battery was not low. */
+	public final CommonPreference<Boolean> BATTERY_SAVER_KEEP = new BooleanPreference(this, "battery_saver_keep", false).makeGlobal();
+	/** When the answer was "not now", 0 after the battery was charged. */
+	public final CommonPreference<Long> BATTERY_SAVER_ASKED = new LongPreference(this, "battery_saver_asked", 0).makeGlobal();
+
 	/** Seconds between beeps while driving over the speed limit. */
 	public final CommonPreference<Integer> SPEED_BEEP_REPEAT = new IntPreference(this, "speed_beep_repeat", 2).makeProfile().cache();
 
