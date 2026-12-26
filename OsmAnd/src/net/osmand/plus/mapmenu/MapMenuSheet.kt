@@ -1,8 +1,10 @@
 package net.osmand.plus.mapmenu
 
 import android.app.Dialog
+import android.content.DialogInterface
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -24,6 +26,7 @@ import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.widget.NestedScrollView
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import net.osmand.aidlapi.OsmAndCustomizationConstants.*
 import net.osmand.data.LatLon
@@ -70,6 +73,9 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 	private val placeTiles = HashMap<SpecialPointType, Pair<View, TextView>>()
 	private var opened = false
 	private var firstCard = true
+	private var searchBar: View? = null
+	private var rise: CardRise? = null
+	private val mapCard get() = activityOrNull?.findViewById<MapSearchPanel>(R.id.map_search_panel)
 
 	private enum class Page { MAIN, LIBRARY, EXTRAS }
 
@@ -85,7 +91,38 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 		}
 		dialog.setSheet(scroll)
 		dialog.onBackPressedDispatcher.addCallback(this, backToMain)
+		growFromCard(dialog, savedInstanceState != null)
 		return dialog
+	}
+
+	/** The menu has a search bar at its top: it is the one of the card, which comes back when the menu goes. */
+	private fun growFromCard(dialog: MapSheetDialog, restored: Boolean) {
+		val sheet = dialog.findViewById<ViewGroup>(com.google.android.material.R.id.design_bottom_sheet) ?: return
+		val window = dialog.window ?: return
+		val rise = CardRise(sheet, window, null) { searchBar }
+		this.rise = rise
+		// The sheet is on the card now, so it goes without a second motion
+		rise.onClosed = Runnable { dismissAllowingStateLoss() }
+		dialog.closeSheet = { rise.close(mapCard?.origin()) }
+		if (!restored) mapCard?.origin()?.let { rise.open(it, false) }
+		if (!rise.isMoving) mapCard?.alpha = 0f
+		dialog.behavior.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
+			override fun onStateChanged(sheet: View, state: Int) = Unit
+			override fun onSlide(sheet: View, offset: Float) {
+				if (!rise.isMoving && offset < 0) mapCard?.alpha = (-2 * offset - 1).coerceIn(0f, 1f)
+			}
+		})
+	}
+
+	override fun onDismiss(dialog: DialogInterface) {
+		mapCard?.appear()
+		super.onDismiss(dialog)
+	}
+
+	override fun onDestroyView() {
+		rise?.stop()
+		mapCard?.appear()
+		super.onDestroyView()
 	}
 
 	override fun onSaveInstanceState(outState: Bundle) {
@@ -172,12 +209,9 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 				setImageDrawable(app.uiUtilities.getPaintedIcon(R.drawable.ic_action_search_dark, hint))
 			}, LinearLayout.LayoutParams(dp(20), dp(20)))
 			addView(text(getString(R.string.search_button), 17f, hint).apply { setPaddingRelative(dp(8), 0, 0, 0) })
-			setOnClickListener {
-				dismiss()
-				activity.fragmentsHelper.dismissCardDialog()
-				activity.fragmentsHelper.showQuickSearch(ShowQuickSearchMode.NEW_IF_EXPIRED, false)
-			}
+			setOnClickListener { openSearch(activity, this) }
 		}
+		searchBar = search
 		val row = LinearLayout(requireContext())
 		row.addView(search, LinearLayout.LayoutParams(0, dp(48), 1f))
 		addQuickSettings(activity, scroll, row)
@@ -186,6 +220,27 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 			marginStart = dp(16)
 			marginEnd = dp(14)
 		})
+	}
+
+	/** The bar goes on to Search, which covers the menu before that one closes. */
+	private fun openSearch(activity: MapActivity, bar: View) {
+		val sheet = dialog?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+		val from = if (sheet == null || !CardRise.isWanted(app)) null else
+			CardRise.Origin(onScreen(sheet), onScreen(bar), null) { if (isAdded) dismissAllowingStateLoss() }
+		val card = mapCard
+		if (card == null) {
+			dismiss()
+			activity.fragmentsHelper.dismissCardDialog()
+			activity.fragmentsHelper.showQuickSearch(ShowQuickSearchMode.NEW_IF_EXPIRED, false)
+		} else if (card.openSearch(from) == null) {
+			dismiss()
+		}
+	}
+
+	private fun onScreen(view: View): Rect {
+		val at = IntArray(2)
+		view.getLocationOnScreen(at)
+		return Rect(at[0], at[1], at[0] + view.width, at[1] + view.height)
 	}
 
 	private fun addPlaces(activity: MapActivity) {
