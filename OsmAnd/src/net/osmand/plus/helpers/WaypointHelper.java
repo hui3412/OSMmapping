@@ -551,6 +551,11 @@ public class WaypointHelper {
 										}
 									}
 								}
+								if (proceed && t == AlarmInfoType.STOP && drivingStopSigns
+										.beepedBeforeNewRoute(alarm.getLatitude(), alarm.getLongitude(), route)) {
+									locationPointsStates.put(point, ANNOUNCED_DONE);
+									proceed = false;
+								}
 								if (proceed) {
 									locationPointsStates.put(point, ANNOUNCED_ONCE);
 									approachPoints.add(lwp);

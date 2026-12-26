@@ -1,10 +1,15 @@
 @file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
 
+import net.osmand.Location
+import net.osmand.binary.BinaryMapRouteReaderAdapter.RouteRegion
+import net.osmand.binary.RouteDataObject
+import net.osmand.plus.routing.DrivingStopSigns
 import net.osmand.plus.routing.SpeedToneCadence
 import net.osmand.plus.voice.TurnPrompts
+import net.osmand.util.MapUtils
 import kotlin.system.exitProcess
 
-/** Which prompts and beeps are left out. It exits with 1 when a check fails. */
+/** Which prompts, stop signs and beeps are left out. It exits with 1 when a check fails. */
 private var wrong = 0
 
 private fun expect(what: String, ok: Boolean) {
@@ -18,7 +23,37 @@ private fun beeps(repeat: Long, vararg positions: Pair<Double, Boolean>): List<D
 	return positions.filter { cadence.due(100_000 + (it.first * 1000).toLong(), it.second, repeat) }.map { it.first }
 }
 
+/** A street from south to north with a stop sign 60 m up. */
+private fun street(): RouteDataObject {
+	val region = RouteRegion().apply { initRouteEncodingRule(1, "highway", "stop") }
+	return RouteDataObject(region).apply {
+		val x = MapUtils.get31TileNumberX(-73.6)
+		pointsX = intArrayOf(x, x, x)
+		pointsY = doubleArrayOf(45.5, 45.50054, 45.5009).map { MapUtils.get31TileNumberY(it) }.toIntArray()
+		pointTypes = arrayOf(null, intArrayOf(1), null)
+	}
+}
+
+private fun heading(degrees: Float) = Location("").apply {
+	latitude = 45.5
+	longitude = -73.6
+	speed = 8f
+	bearing = degrees
+}
+
 fun main() {
+	fun alarm(degrees: Float) = DrivingStopSigns().nextAlarm(street(), heading(degrees), 10f, 100_000)
+	expect("a stop sign ahead", alarm(5f) != null)
+	expect("no stop sign of the street that is only crossed", alarm(80f) == null && alarm(280f) == null)
+	expect("nor behind", alarm(180f) == null)
+	val signs = DrivingStopSigns()
+	val first = Any()
+	val second = Any()
+	expect("a sign of a route is beeped", !signs.beepedBeforeNewRoute(45.5, -73.6, first, 100_000))
+	expect("not again for the new route", signs.beepedBeforeNewRoute(45.5, -73.6, second, 105_000))
+	expect("the same route coming by again beeps", !signs.beepedBeforeNewRoute(45.5, -73.6, second, 130_000))
+	expect("a new route much later beeps", !signs.beepedBeforeNewRoute(45.5, -73.6, first, 200_000))
+
 	val late = TurnPrompts()
 	late.drop()
 	expect("a prompt that came too late is not made and not said", !late.wanted && !late.start())
