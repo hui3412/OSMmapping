@@ -32,6 +32,8 @@ fun main() {
 	for (typed in listOf("mcdonalds", "McDonald's", "mcdonald", "mc donald", "MCDO")) check(fits(typed, "McDonald’s")) { typed }
 	check(fits("tim", "Tim Hortons") && fits("hortons", "Tim Hortons") && fits("timhortons", "Tim Hortons"))
 	check(fits("cafe", "Café Olimpico") && fits("a&w", "A&W") && fits("petro canada", "Petro-Canada"))
+	for (typed in listOf("envol", "l'envol", "lenvol")) check(fits(typed, "Café L’Envol")) { typed }
+	check(fits("italia", "Pizza d'Italia") && fits("ile des soeurs", "Metro Île-des-Sœurs") && fits("oeufrier", "L’Œufrier"))
 	check(!fits("tim", "Centimètre") && !fits("", "Tim Hortons") && !fits("' ", "Tim Hortons") && !fits("burger king", "Burger Bar"))
 
 	val times = AlongRank.times(floatArrayOf(100f, 200f, 100f), floatArrayOf(10f, 20f, 10f), 60)

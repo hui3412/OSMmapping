@@ -14,6 +14,7 @@ import androidx.core.graphics.drawable.IconCompat;
 import net.osmand.Location;
 import net.osmand.data.Amenity;
 import net.osmand.data.LatLon;
+import net.osmand.plus.mapcontextmenu.PlaceHours;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.search.dialogs.QuickSearchListAdapter;
@@ -259,7 +260,7 @@ public class SearchHelper {
 		}
 		String openHour = null;
 		if (searchResult.object instanceof Amenity amenity) {
-			List<OpeningHoursParser.OpeningHours.Info> openHourInfo = OpeningHoursParser.getInfo(amenity.getOpeningHours());
+			List<OpeningHoursParser.OpeningHours.Info> openHourInfo = PlaceHours.getInfo(amenity.getOpeningHours());
 			if (openHourInfo != null && !openHourInfo.isEmpty()) {
 				openHour = openHourInfo.get(0).getShortInfo();
 			}

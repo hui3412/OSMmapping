@@ -30,7 +30,7 @@ internal class AlongSearch(private val app: OsmandApplication, private val place
 
 	class Found(val name: String, val point: LatLon, val street: String?, /** Seconds from now until there. */ val ahead: Int,
 		/** Seconds that this stop adds, without the time there. */ val detour: Int, /** When arriving there. */ val open: OpenNow,
-		/** Its number among the stops that are left. */ val index: Int,
+		/** How many of the stops come after it. Counted from the end, as stops get passed. */ val stopsAfter: Int,
 		/** False while the times are only estimated from the distance to the route. */ val exact: Boolean)
 
 	private class Spot(val amenity: Amenity, val at: Int, val away: Double)
@@ -100,7 +100,7 @@ internal class AlongSearch(private val app: OsmandApplication, private val place
 		fun show(id: Int, ahead: Int, detour: Int, open: OpenNow, exact: Boolean) {
 			val spot = spots[id]
 			all[id] = Found(name(spot.amenity), spot.amenity.location, spot.amenity.streetName?.ifBlank { null }, ahead, detour, open,
-				stops.count { it <= spot.at }, exact)
+				stops.count { it > spot.at }, exact)
 		}
 		for (guess in shown) show(guess.id, guess.ahead, guess.detour, openAt(spots[guess.id], guess.ahead), false)
 		fun report(done: Boolean) = report(shown.map { all.getValue(it.id) }, done)

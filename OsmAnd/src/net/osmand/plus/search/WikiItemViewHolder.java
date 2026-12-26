@@ -20,6 +20,7 @@ import com.squareup.picasso.RequestCreator;
 
 import net.osmand.data.Amenity;
 import net.osmand.data.PointDescription;
+import net.osmand.plus.mapcontextmenu.PlaceHours;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.helpers.AndroidUiHelper;
@@ -96,7 +97,7 @@ public class WikiItemViewHolder extends RecyclerView.ViewHolder {
 			if (item.getSearchResult().object instanceof Amenity
 					&& ((Amenity) item.getSearchResult().object).getOpeningHours() != null) {
 				Amenity amenity = (Amenity) item.getSearchResult().object;
-				OpeningHoursParser.OpeningHours rs = OpeningHoursParser.parseOpenedHours(amenity.getOpeningHours());
+				OpeningHoursParser.OpeningHours rs = PlaceHours.parse(amenity.getOpeningHours());
 				if (rs != null && rs.getInfo() != null) {
 					int colorOpen = R.color.text_color_positive;
 					int colorClosed = R.color.text_color_negative;

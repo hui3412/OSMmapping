@@ -42,10 +42,11 @@ object AlongRank {
 
 	private val accents = Regex("\\p{M}+")
 	private val apostrophes = Regex("['’`]")
+	private val elision = Regex("""(?<!\p{L})([ldLD])['’`]""")
 	private val other = Regex("[^\\p{L}\\p{N}]+")
 
 	private fun words(text: String) = Normalizer.normalize(text, Normalizer.Form.NFD).replace(accents, "").replace(apostrophes, "")
-		.lowercase(Locale.ROOT).replace(other, " ").trim()
+		.lowercase(Locale.ROOT).replace("œ", "oe").replace("æ", "ae").replace(other, " ").trim()
 
 	/** Whether what was typed is the beginning of words in one of the names: "mcdonalds" and "mc donald" are McDonald’s. */
 	fun matcher(typed: String): (String) -> Boolean {
@@ -53,7 +54,9 @@ object AlongRank {
 		val joined = wanted.replace(" ", "")
 		return { name ->
 			val given = words(name)
-			joined.isNotEmpty() && (" $given".contains(" $wanted") || joined.length > 3 && given.replace(" ", "").startsWith(joined))
+			// In "L’Envol" and "d’Italia" the word after the apostrophe can be typed alone
+			joined.isNotEmpty() && (" $given".contains(" $wanted") || " ${words(name.replace(elision, "$1 "))}".contains(" $wanted")
+					|| joined.length > 3 && given.replace(" ", "").startsWith(joined))
 		}
 	}
 

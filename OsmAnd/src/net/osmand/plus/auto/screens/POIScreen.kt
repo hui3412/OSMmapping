@@ -20,6 +20,7 @@ import androidx.lifecycle.LifecycleOwner
 import net.osmand.data.Amenity
 import net.osmand.data.LatLon
 import net.osmand.data.QuadRect
+import net.osmand.plus.mapcontextmenu.PlaceHours
 import net.osmand.plus.R
 import net.osmand.plus.auto.TripUtils
 import net.osmand.plus.search.listitems.QuickSearchListItem
@@ -32,7 +33,6 @@ import net.osmand.search.core.SearchPhrase
 import net.osmand.search.core.SearchResult
 import net.osmand.util.Algorithms
 import net.osmand.util.MapUtils
-import net.osmand.util.OpeningHoursParser
 
 class POIScreen(
     carContext: CarContext,
@@ -125,7 +125,7 @@ class POIScreen(
                     mapPoint.add(amenity)
                     val latLon = amenity.location
                     Algorithms.extendRectToContainPoint(mapRect, latLon.longitude, latLon.latitude)
-                    val openHourInfo = OpeningHoursParser.getInfo(amenity.openingHours)
+                    val openHourInfo = PlaceHours.getInfo(amenity.openingHours)
                     if(openHourInfo != null && openHourInfo.isNotEmpty()) {
                         openHour = " • ${openHourInfo[0].shortInfo}"
                     }
