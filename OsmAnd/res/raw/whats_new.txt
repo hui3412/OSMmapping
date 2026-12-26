@@ -1,5 +1,16 @@
 # What is shown under Settings > About > What's new. Newest version first: the version number on its own line,
 # then one short line for each change. Lines that start with # are not shown.
+5675
+The search bar at the bottom moves up into Search with your finger, and back down
+Battery saver: below 30% the app asks to turn it on, and above 30% it turns off by itself. Also in Settings > General
+Uses less battery with the map open, in the background and while navigating
+Smoother scrolling and zooming
+Street search understands av, boul, blvd, ch and other short forms
+A house number that does not exist shows the closest one
+The arrival time while navigating includes your time at stops
+Fewer wrong or repeated stop sign beeps
+Departures after midnight include the morning buses
+Exo train times until June 2027
 5674
 Search along the route: one tap clears the text and shows the kinds of places again
 5673
