@@ -65,6 +65,20 @@ fun main(args: Array<String>) {
 		break
 	}
 
+	// The next train of the REM may be of another branch
+	val saturday = load(LocalDate.of(2026, 12, 26))
+	fun station(name: String) = { stop: Int -> name in saturday.stops[stop].name }
+	val rem = saturday.trips.filter { it.pattern.agency == "REM" }.mapNotNull { trip ->
+		val calls = trip.pattern.path.indices.map { trip.pattern.stop(it) }
+		val from = calls.indexOfFirst(station("Montpellier"))
+		val to = calls.indexOfFirst(station("douard-Montpetit"))
+		if (from in 0 until to) StmRouter.Ride(trip, from, to, null, 0) else null
+	}.sortedBy { it.board }
+	check(rem.map { it.trip.pattern.line }.distinct().size > 1)
+	for ((ride, after) in rem.zipWithNext()) if (after.board > ride.board && after.start == ride.start && after.end == ride.end)
+		check(saturday.nextDeparture(ride)?.first == after.board) { "REM at ${clock(ride.board)}: ${saturday.nextDeparture(ride)}" }
+	check(rem.any { clock(it.board) == "09:23" && clock(saturday.nextDeparture(it)!!.first) == "09:31" })
+
 	// After midnight: the same ride, from the timetable of the day before and of its own day
 	val metro = rides(router, "STM", "1", "Angrignon").last { it.board in 23 * 3600 until StmBoard.NIGHT_END }
 	val next = load(wednesday.plusDays(1))

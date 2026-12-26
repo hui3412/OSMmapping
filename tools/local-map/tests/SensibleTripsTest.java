@@ -112,6 +112,21 @@ public class SensibleTripsTest {
 		}
 	}
 
+	/** At the end of the night the bus after it still counts, and nobody is sent out early to wait on the way. */
+	static void edges(String assets) throws Exception {
+		router = load(assets, LocalDate.of(2026, 12, 27), false);
+		stops = router.getStops();
+		Point from = new Point(45.58748, -73.54365), to = new Point(45.45778, -73.71278);
+		List<Option> found = router.plan(from, to, 8 * 3600 + 480, false, false, false);
+		for (Option late : found) if (late != found.get(0) && late.getLeave() >= found.get(0).getLeave() + 600 && late.getRide().getFinish() <= found.get(0).getRide().getFinish()
+				&& late.getCost() <= found.get(0).getCost() + 20) throw new AssertionError("Failed: leaves too early: " + text(found.get(0)));
+		Random random = new Random(7);
+		for (int i = 0; i < 8; i++) {
+			Point a = stops[random.nextInt(stops.length)].getPoint(), b = stops[random.nextInt(stops.length)].getPoint();
+			look("end of the night", a, b, router.plan(a, b, 23 * 3600 + 1800, false, false, false));
+		}
+	}
+
 	public static void main(String[] args) throws Exception {
 		int runs = Integer.parseInt(System.getenv().getOrDefault("RUNS", "15"));
 		Random random = new Random(Long.parseLong(System.getenv().getOrDefault("SEED", "1")));
@@ -134,6 +149,7 @@ public class SensibleTripsTest {
 			}
 			router.clearPlan();
 		}
+		edges(args[0]);
 		System.out.println(plans + " plans, " + trips + " trips");
 		System.out.println("Odd:              " + odd);
 		System.out.println("Odd and first:    " + oddFirst);

@@ -29,9 +29,11 @@ internal class StmTrips(
 	private val load: (Int) -> StmRouter
 ) {
 	/** One leg: a ride with its transfers, or only a walk when [ride] is null. The times of [ride] count from [day]. */
-	class Step(val from: Int, val to: Int, val leave: Int, val arrive: Int, val ride: StmRouter.Ride?, val day: Int)
+	class Step(val from: Int, val to: Int, val leave: Int, val arrive: Int, val ride: StmRouter.Ride?, val day: Int,
+		/** What its rides and walks cost besides the time, see [TripCost]. */
+		val trouble: Int = 0)
 
-	private class Profile(val leave: IntArray, val finish: IntArray, val rides: Array<StmRouter.Ride>) {
+	private class Profile(val leave: IntArray, val finish: IntArray, val trouble: IntArray, val rides: Array<StmRouter.Ride>) {
 		/** The earliest arrival of this trip and all later ones. A later one may arrive a little earlier, with more changes. */
 		val soonest = finish.copyOf().also { for (i in it.size - 2 downTo 0) it[i] = minOf(it[i], it[i + 1]) }
 	}
@@ -213,15 +215,16 @@ internal class StmTrips(
 			val options = ArrayList<StmRouter.Option>()
 			for ((stop, seconds) in access[from]) for (ride in boardings[stop] ?: continue) {
 				val leave = ride.board - seconds - buffer
-				// The night belongs to both days, a ride at 23:55 may be slower than one at 00:05
-				if (leave in 0 until StmBoard.NIGHT_END) options.add(StmRouter.Option(leave, ride, ride.cost + if (walked) TripCost.NORMAL.walk(seconds) else 0))
+				if (leave >= 0) options.add(StmRouter.Option(leave, ride, ride.cost + if (walked) TripCost.NORMAL.walk(seconds) else 0))
 			}
 			options.sortWith(compareByDescending<StmRouter.Option> { it.leave }.thenBy { it.cost })
 			val kept = ArrayList<StmRouter.Option>()
 			for (option in options) if (kept.isEmpty() || option.cost < kept.last().cost) kept.add(option)
+			// The night belongs to both days, a ride at 23:55 may be slower than one at 00:05
+			kept.removeAll { it.leave >= StmBoard.NIGHT_END }
 			kept.reverse()
 			result[from] = Profile(IntArray(kept.size) { kept[it].leave }, IntArray(kept.size) { kept[it].ride.finish },
-				Array(kept.size) { kept[it].ride })
+				IntArray(kept.size) { kept[it].cost - kept[it].ride.finish }, Array(kept.size) { kept[it].ride })
 		}
 		profiles[Triple(day, to, last)] = result
 		onScan()
@@ -251,15 +254,21 @@ internal class StmTrips(
 			var at = java.util.Arrays.binarySearch(profile.leave, time - day * DAY)
 			if (at < 0) at = -at - 1
 			if (at == profile.leave.size) continue
-			ride = Step(from, to, profile.leave[at] + day * DAY, profile.finish[at] + day * DAY, profile.rides[at], day)
+			ride = step(from, to, day, profile, at)
 			break
 		}
 		return if (close && (ride == null || time + walk <= ride.arrive) || ride == null && walk <= LONG_WALK)
-			Step(from, to, time, time + walk, null, first) else ride
+			Step(from, to, time, time + walk, null, first, TripCost.NORMAL.walk(walk)) else ride
 	}
 
-	/** Arrives by [deadline] and leaves as late as possible. */
-	fun backward(from: Int, to: Int, last: Boolean, deadline: Int): Step? {
+	private fun step(from: Int, to: Int, day: Int, profile: Profile, at: Int) =
+		Step(from, to, profile.leave[at] + day * DAY, profile.finish[at] + day * DAY, profile.rides[at], day, profile.trouble[at])
+
+	/**
+	 * Arrives by [deadline] and leaves as late as possible. With [earliest] it may leave earlier, but not before that, when
+	 * the ride is so much easier.
+	 */
+	fun backward(from: Int, to: Int, last: Boolean, deadline: Int, earliest: Int = Int.MAX_VALUE): Step? {
 		val walk = walk(points[from], points[to])
 		val close = walk <= SHORT_WALK
 		var ride: Step? = null
@@ -272,11 +281,17 @@ internal class StmTrips(
 			// Of equal ones the last
 			while (at >= 0 && at < profile.soonest.lastIndex && profile.soonest[at + 1] == profile.soonest[at]) at++
 			if (at < 0) continue
-			ride = Step(from, to, profile.leave[at] + day * DAY, profile.finish[at] + day * DAY, profile.rides[at], day)
+			var easiest = at
+			for (i in at - 1 downTo 0) {
+				val most = profile.leave[easiest] - profile.trouble[easiest]
+				if (profile.leave[i] <= most || profile.leave[i] + day * DAY < earliest) break
+				if (profile.finish[i] + day * DAY <= deadline && profile.leave[i] - profile.trouble[i] > most) easiest = i
+			}
+			ride = step(from, to, day, profile, easiest)
 			break
 		}
 		return if (close && (ride == null || deadline - walk >= ride.leave) || ride == null && walk <= LONG_WALK)
-			Step(from, to, deadline - walk, deadline, null, first) else ride
+			Step(from, to, deadline - walk, deadline, null, first, TripCost.NORMAL.walk(walk)) else ride
 	}
 
 	/** The whole trip in this order, leaving at [time] or later. */
@@ -304,12 +319,39 @@ internal class StmTrips(
 		return time
 	}
 
+	/**
+	 * Arrives by [deadline] without leaving earlier than needed, except for a much easier way. No step leaves before the
+	 * same one of [first].
+	 */
+	private fun inTime(order: IntArray, stays: IntArray, deadline: Int, first: List<Step>? = null): List<Step>? {
+		val latest = arrayOfNulls<Step>(order.size)
+		val by = IntArray(order.size)
+		var time = deadline
+		for (i in order.indices.reversed()) {
+			val last = i == order.lastIndex
+			if (!last) time -= stays[order[i]]
+			by[i] = time
+			latest[i] = backward(if (i == 0) 0 else order[i - 1], order[i], last, time, first?.get(i)?.leave ?: Int.MIN_VALUE) ?: return null
+			time = latest[i]!!.leave
+		}
+		// Now forwards, so that the time to spare is at the end
+		val result = arrayListOf(latest[0]!!)
+		for (i in 1..order.lastIndex) {
+			val from = order[i - 1]
+			val step = forward(from, order[i], i == order.lastIndex, result.last().arrive + stays[from])
+			result.add(if (step == null || step.arrive > by[i]) latest[i]!! else step)
+		}
+		return result
+	}
+
 	/** The trip that arrives when leaving at [time], without leaving earlier than needed. */
 	private fun tight(order: IntArray, stays: IntArray, time: Int): List<Step>? {
 		val trip = trip(order, stays, time) ?: return null
-		val latest = latestStart(order, stays, trip.last().arrive) ?: return trip
-		return if (latest > trip.first().leave) trip(order, stays, latest) ?: trip else trip
+		return inTime(order, stays, trip.last().arrive, trip) ?: trip
 	}
+
+	/** Leaving later than [before] wins less than its rides and walks cost more. */
+	private fun worse(trip: List<Step>, before: List<Step>) = trip.sumOf { it.trouble } - before.sumOf { it.trouble } > trip.first().leave - before.first().leave
 
 	/** Trips leaving from [time] on, each arriving later than the one before. Stops at a trip without any ride. */
 	fun leaving(order: IntArray, stays: IntArray, time: Int, limit: Int,
@@ -320,7 +362,7 @@ internal class StmTrips(
 			checkCancelled()
 			val trip = tight(order, stays, next) ?: break
 			if (trip.all { it.ride == null } || result.isNotEmpty() && trip.first().leave >= until) break
-			result.add(trip)
+			if (result.isEmpty() || trip.last().arrive > result.last().last().arrive || !worse(trip, result.last())) result.add(trip)
 			next = trip.first().leave + 1
 		}
 		return result
@@ -332,18 +374,18 @@ internal class StmTrips(
 		var next = deadline
 		while (result.size < limit) {
 			checkCancelled()
-			val leave = latestStart(order, stays, next) ?: break
-			val trip = trip(order, stays, leave) ?: break
-			if (trip.all { it.ride == null } || leave < -DAY / 4 && result.isNotEmpty()) break
-			result.add(trip)
+			val trip = inTime(order, stays, next) ?: break
+			if (trip.all { it.ride == null } || trip.first().leave < -DAY / 4 && result.isNotEmpty()) break
+			// One that arrives earlier and leaves later was not taken before, as it is more trouble
+			if (result.isEmpty() || trip.first().leave < result.last().first().leave) result.add(trip)
 			next = trip.last().arrive - 1
 		}
 		return result
 	}
 
-	/** The shortest trips that leave on the first day. */
+	/** The trips that cost least, whenever they leave on the first day. */
 	fun shortest(order: IntArray, stays: IntArray, limit: Int): List<List<Step>> = leaving(order, stays, 0, Int.MAX_VALUE, DAY)
-		.sortedWith(compareBy<List<Step>> { it.last().arrive - it.first().leave }.thenBy { it.last().arrive }).take(limit)
+		.sortedWith(compareBy<List<Step>> { trip -> trip.last().arrive - trip.first().leave + trip.sumOf { it.trouble } }.thenBy { it.last().arrive }).take(limit)
 
 	/** Why there is no trip: the first place that cannot be reached, or null when it is all within walking distance. */
 	fun missing(order: IntArray, stays: IntArray, time: Int): Int? {

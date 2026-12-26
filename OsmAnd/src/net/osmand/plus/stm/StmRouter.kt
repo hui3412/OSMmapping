@@ -39,6 +39,8 @@ internal class StmRouter(
 			"exo" -> "exo " + line
 			else -> line
 		}
+		/** All REM trains share the track, so any of them counts that goes there. */
+		fun sameLine(other: Pattern) = agency == other.agency && (agency == "REM" || line == other.line)
 		fun drop(i: Int) = (if (path[i] < 0) path[i].inv() else path[i]) and 65536 == 0
 		fun stop(i: Int) = (if (path[i] < 0) path[i].inv() else path[i]) and 65535
 	}
@@ -198,10 +200,24 @@ internal class StmRouter(
 
 	fun plan(origin: Point, destination: Point, leaveBy: Int, efficient: Boolean, varyStart: Boolean = false, varyEnd: Boolean = false): List<Option> {
 		connect(origin, destination)
+		// The next hours are mostly enough. Whatever arrives after them costs more than the trips found then.
+		if (!arriveBy && !efficient && !varyStart && !varyEnd) {
+			val until = leaveBy + SOON + walk(origin, destination) / 3
+			val found = search(origin, destination, leaveBy, false, false, false, until)
+			if (found.size == size && TripCost.compared(found.last()) + SOON_SPARE < TripCost.leastAfter(until)) return found
+		}
+		return search(origin, destination, leaveBy, efficient, varyStart, varyEnd, Int.MAX_VALUE)
+	}
+
+	private val size = limit.coerceIn(5, 100)
+
+	/** Only with departures up to [until]. */
+	private fun search(origin: Point, destination: Point, leaveBy: Int, efficient: Boolean, varyStart: Boolean, varyEnd: Boolean, until: Int): List<Option> {
 		val entryBuffer = if (varyStart) vehicleBufferSeconds else 0
 		val exitBuffer = if (varyEnd) vehicleBufferSeconds else 0
 		val earliest = if (arriveBy) -21600 else if (efficient) 0 else leaveBy
 		val deadline = if (arriveBy) leaveBy else Int.MAX_VALUE
+		val lastBoard = minOf(deadline, until)
 		// Late in the evening the night after it counts too
 		val latest = if (arriveBy || efficient) 86400 else StmBoard.NIGHT_END
 		val events = LongArray(trips.sumOf { it.pattern.path.size - 1 })
@@ -209,18 +225,17 @@ internal class StmRouter(
 		val check = AvoidedRides.Check(avoid)
 		for ((id, trip) in trips.withIndex()) {
 			trip.best = null
-			if (!check.allows(trip.pattern)) continue
+			if (trip.times.first() > lastBoard || !check.allows(trip.pattern)) continue
 			for (i in 0 until trip.pattern.path.lastIndex) {
 				val dep = trip.times[2*i+1]
-				if (dep in earliest..deadline) events[count++] = (dep.toLong() shl 40) or (id.toLong() shl 16) or i.toLong()
+				if (dep in earliest..lastBoard) events[count++] = (dep.toLong() shl 40) or (id.toLong() shl 16) or i.toLong()
 			}
 		}
 		java.util.Arrays.sort(events, 0, count)
 		// Waiting at the start costs nothing when it does not matter when to leave
-		val rank = compareBy<Option> { if (arriveBy) it.cost - it.ride.finish - it.leave else if (efficient) it.cost - it.leave else it.cost }
+		val rank = compareBy<Option> { if (arriveBy) it.cost - it.ride.finish - it.leave else if (efficient) it.cost - it.leave else TripCost.compared(it) }
 			.thenBy { it.duration }.thenBy { it.ride.finish }
 			.thenBy { stops[it.ride.start].access }
-		val size = limit.coerceIn(5, 100)
 		val standard = linkedMapOf<Trip, Option>()
 		val longer = linkedMapOf<Trip, Option>()
 		val shorter = linkedMapOf<Trip, Option>()
@@ -275,7 +290,7 @@ internal class StmRouter(
 				val stop = stops[ride.start]
 				if ((stop.departures.lastOrNull()?.cost ?: Int.MAX_VALUE) > cost) stop.departures.add(ride)
 				val leave = ride.board - stop.access - entryBuffer
-				if (stop.access > (if (varyStart) 1500 else 900) || leave < earliest || leave >= latest) continue
+				if (stop.access > (if (varyStart) 1500 else 900) || leave < earliest) continue
 				val option = Option(leave, ride, cost + if (varyStart) 0 else costs.walk(stop.access))
 				if (easy != null) {
 					keep(easy, option)
@@ -292,7 +307,7 @@ internal class StmRouter(
 		scan(15)
 		// On foot all the way is a choice too, for whoever has no vehicle at either end
 		val onFoot = if (varyStart || varyEnd) null else walk(origin, destination)
-		fun sensible(pool: Map<Trip, Option>) = TripCost.sensible(pool.values, onFoot, { it.ride.finish }, ::walked).sortedWith(rank)
+		fun sensible(pool: Map<Trip, Option>) = TripCost.sensible(pool.values, latest, onFoot, { it.ride.finish }, ::walked).sortedWith(rank)
 		val balanced = sensible(standard)
 		if (!varyStart && !varyEnd) {
 			// One more bus instead of a long walk is another choice
@@ -373,7 +388,7 @@ internal class StmRouter(
 		var best = Int.MAX_VALUE
 		for (trip in trips) {
 			val p = trip.pattern
-			if (p.agency != ride.trip.pattern.agency || p.line != ride.trip.pattern.line || trip.times.last() <= ride.board || trip.times.first() >= best) continue
+			if (!p.sameLine(ride.trip.pattern) || trip.times.last() <= ride.board || trip.times.first() >= best) continue
 			for (i in 0 until p.path.lastIndex) {
 				if (p.path[i] < 0 || p.stop(i) != ride.start) continue
 				val dep = trip.times[2*i+1]
@@ -384,5 +399,12 @@ internal class StmRouter(
 			}
 		}
 		return if (best == Int.MAX_VALUE) null else best to estimated
+	}
+
+	private companion object {
+		/** How far ahead a search for the next trips looks first, and more for a long way. */
+		const val SOON = 3 * 3600 + 1800
+		/** Some trips are compared with twice the walking, so be sure by this much. */
+		const val SOON_SPARE = 30 * 60
 	}
 }

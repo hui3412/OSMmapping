@@ -110,7 +110,8 @@ fun main(args: Array<String>) {
 
 	val daily = plan.shortest(order, stays, 20)
 	daily.forEach { verify(plan, it, order, stays, points) }
-	daily.zipWithNext { a, b -> check(a.last().arrive - a.first().leave <= b.last().arrive - b.first().leave) }
+	fun cost(trip: List<StmTrips.Step>) = trip.last().arrive - trip.first().leave + trip.sumOf { it.trouble }
+	daily.zipWithNext { a, b -> check(cost(a) <= cost(b)) }
 	show("Best of the day", plan, daily.first(), names)
 
 	// One leg must be the best one of the normal planner
