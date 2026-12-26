@@ -113,8 +113,10 @@ internal class LineLayer(context: Context) : OsmandMapLayer(context) {
 		paint.color = line.color
 		paint.strokeWidth = dp(WIDTH)
 		canvas.drawPath(path, paint)
+		val plain = dot(line.color, false)
+		val marked = dot(line.color, true)
 		for (stop in line.stops.filter { it != line.marked } + line.marked) {
-			val bitmap = dot(line.color, stop == line.marked)
+			val bitmap = if (stop == line.marked) marked else plain
 			canvas.drawBitmap(bitmap, box.getPixXFromLatLon(stop.latitude, stop.longitude) - bitmap.width / 2f,
 				box.getPixYFromLatLon(stop.latitude, stop.longitude) - bitmap.height / 2f, null)
 		}
