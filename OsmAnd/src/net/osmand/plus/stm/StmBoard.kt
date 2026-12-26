@@ -48,7 +48,7 @@ internal class StmBoard(val router: StmRouter, val day: LocalDate) {
 	/** Seconds since the start of the timetable's day. More than 86400 after midnight. */
 	fun seconds(now: LocalDateTime): Int = seconds(day, now)
 
-	/** Yesterday's timetable is good for the night, so nothing has to be loaded again at midnight. */
+	/** Only today's: yesterday's ends at six in the morning, see [StmRouter.load]. */
 	fun covers(now: LocalDateTime): Boolean = covers(day, now)
 
 	/** Null when no stop is close enough. An empty list when nothing leaves any more. */
@@ -149,7 +149,7 @@ internal class StmBoard(val router: StmRouter, val day: LocalDate) {
 		fun seconds(day: LocalDate, now: LocalDateTime): Int =
 			(ChronoUnit.DAYS.between(day, now.toLocalDate()) * 86400 + now.toLocalTime().toSecondOfDay()).toInt()
 
-		fun covers(day: LocalDate, now: LocalDateTime): Boolean = seconds(day, now) in 0 until NIGHT_END
+		fun covers(day: LocalDate, now: LocalDateTime): Boolean = seconds(day, now) in 0 until 86400
 
 		private val platform = Regex(" (- )?([Qq]uai|Voie) \\w+$")
 		private val headExtra = Regex("^(A\\d - |Station )| ?- ?Zone \\w$")
