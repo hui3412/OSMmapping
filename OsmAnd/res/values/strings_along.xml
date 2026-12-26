@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Search along the route -->
+	<string name="alongroute_title">Search along the route</string>
+	<string name="alongroute_hint">Gas, coffee, McDonald’s…</string>
+	<string name="alongroute_searching">Looking along your route…</string>
+	<string name="alongroute_nothing">Nothing found close to your route</string>
+	<string name="alongroute_failed">The search didn’t work. Try again.</string>
+	<string name="alongroute_no_route">Start a route by road first</string>
+	<string name="alongroute_everywhere">Search everywhere</string>
+	<!-- How long until the place is reached, such as: in 30 min -->
+	<string name="alongroute_in">in %1$s</string>
+	<!-- How many minutes the stop adds to the trip -->
+	<string name="alongroute_more">+%1$d min</string>
+	<string name="alongroute_added">Stop added: %1$s</string>
+</resources>

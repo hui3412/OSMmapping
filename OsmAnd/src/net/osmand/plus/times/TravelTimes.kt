@@ -20,6 +20,7 @@ import net.osmand.plus.stm.StmTimetable
 import net.osmand.plus.stm.StopTrips
 import net.osmand.plus.stm.TripStop
 import net.osmand.plus.routing.OtherRoutes
+import net.osmand.plus.alongroute.AlongSearch
 import net.osmand.plus.stops.OrderSearch
 import net.osmand.plus.utils.OsmAndFormatter
 import net.osmand.router.GeneralRouter.RoutingParameterType
@@ -183,7 +184,7 @@ internal class TravelTimes private constructor(private val app: OsmandApplicatio
 
 	override fun sleep() = handler.removeCallbacks(tick)
 
-	override fun mayRun(work: Trip): Boolean = settings.MAP_ACTIVITY_ENABLED && !OrderSearch.isActive && !OtherRoutes.isSearching
+	override fun mayRun(work: Trip): Boolean = settings.MAP_ACTIVITY_ENABLED && !OrderSearch.isActive && !AlongSearch.isActive && !OtherRoutes.isSearching
 		&& (if (work.planned) isPlanning() else isIdle()) && !isCalculatingRoute()
 
 	override fun start(job: TimeQueue.Job<Trip>, ticket: Int): Boolean {

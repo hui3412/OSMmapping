@@ -1,5 +1,8 @@
 # What is shown under Settings > About > What's new. Newest version first: the version number on its own line,
 # then one short line for each change. Lines that start with # are not shown.
+5672
+Search along the route: tap the search button while driving, and pick gas, coffee or a name like McDonald’s
+Each place shows when you get there and how many minutes it adds; tap to add the stop
 5671
 Search a bus, métro, REM or train line by its number to see its whole route
 In a trip, the menu of a bus also has View bus route

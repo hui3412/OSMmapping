@@ -12,6 +12,7 @@ import net.osmand.plus.routing.OtherRoutesRules.Line
 import net.osmand.plus.routing.OtherRoutesRules.Verdict
 import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.stm.OnBoard
+import net.osmand.plus.alongroute.AlongSearch
 import net.osmand.plus.stops.OrderSearch
 import net.osmand.plus.times.TravelTimes
 import net.osmand.router.RouteCalculationProgress
@@ -147,7 +148,7 @@ class OtherRoutes private constructor(private val app: OsmandApplication) {
 			}
 			else -> later(CHECK)
 		} else when {
-			!app.settings.MAP_ACTIVITY_ENABLED || routing.isRouteBeingCalculated || OrderSearch.isActive -> later(PAUSE)
+			!app.settings.MAP_ACTIVITY_ENABLED || routing.isRouteBeingCalculated || OrderSearch.isActive || AlongSearch.isActive -> later(PAUSE)
 			// The times of the other modes come first, unless they take long
 			TravelTimes.of(app).isWorking() && now - since < LONGEST_WAIT -> later(PAUSE)
 			isMemoryLow(LEAST_MEMORY) -> giveUp("low memory")

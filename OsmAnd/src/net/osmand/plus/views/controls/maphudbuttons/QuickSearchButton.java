@@ -8,6 +8,7 @@ import android.util.AttributeSet;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.osmand.plus.alongroute.AlongRouteSheet;
 import net.osmand.plus.helpers.MapFragmentsHelper;
 import net.osmand.plus.views.mapwidgets.configure.buttons.MapButtonState;
 import net.osmand.plus.views.mapwidgets.configure.buttons.QuickSearchButtonState;
@@ -31,6 +32,10 @@ public class QuickSearchButton extends MapButton {
 		setOnClickListener(v -> {
 			MapFragmentsHelper fragmentsHelper = mapActivity.getFragmentsHelper();
 			fragmentsHelper.dismissCardDialog();
+			// While driving, what is searched is nearly always something on the way. The sheet has a link to the normal search
+			if (app.getRoutingHelper().isFollowingMode() && AlongRouteSheet.show(mapActivity)) {
+				return;
+			}
 			fragmentsHelper.showQuickSearch(NEW_IF_EXPIRED, false);
 		});
 	}

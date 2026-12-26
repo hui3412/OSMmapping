@@ -30,6 +30,8 @@ import net.osmand.plus.OsmAndLocationProvider;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.alongroute.AlongRouteSheet;
+import net.osmand.plus.alongroute.AlongSearch;
 import net.osmand.plus.base.MenuBottomSheetDialogFragment;
 import net.osmand.plus.base.bottomsheetmenu.BaseBottomSheetItem;
 import net.osmand.plus.base.bottomsheetmenu.HorizontalRecyclerBottomSheetItem;
@@ -132,6 +134,7 @@ public class AddPointBottomSheetDialog extends MenuBottomSheetDialogFragment {
 				createSwitchStartAndEndItem();
 				break;
 			case INTERMEDIATE:
+				createAlongRouteItem();
 				createSelectOnTheMapItem();
 				createFavoritesScrollItem();
 				createMarkersScrollItem();
@@ -261,6 +264,24 @@ public class AddPointBottomSheetDialog extends MenuBottomSheetDialogFragment {
 					dismiss();
 				}).create();
 		items.add(myLocationItem);
+	}
+
+	private void createAlongRouteItem() {
+		if (!AlongSearch.isPossible(app)) {
+			return;
+		}
+		items.add(new SimpleBottomSheetItem.Builder()
+				.setIcon(getContentIcon(R.drawable.ic_action_search_dark))
+				.setTitle(getString(R.string.alongroute_title))
+				.setLayoutId(R.layout.bottom_sheet_item_simple_56dp)
+				.setOnClickListener(v -> {
+					MapActivity activity = (MapActivity) getActivity();
+					if (activity != null) {
+						AlongRouteSheet.show(activity);
+					}
+					dismiss();
+				})
+				.create());
 	}
 
 	private void createSelectOnTheMapItem() {
