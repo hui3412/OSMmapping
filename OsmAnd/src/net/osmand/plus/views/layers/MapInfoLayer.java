@@ -719,7 +719,9 @@ public class MapInfoLayer extends OsmandMapLayer implements ICoveredScreenRectPr
 	public void onDraw(Canvas canvas, RotatedTileBox tileBox, DrawSettings drawSettings) {
 		this.drawSettings = drawSettings;
 		if (getMapActivity() != null) {
-			updateWidgetsInternal(tileBox, drawSettings);
+			if (view.isControlsUpdateNeeded(lastWidgetsUpdateTime)) {
+				updateWidgetsInternal(tileBox, drawSettings);
+			}
 			scheduleWidgetsUpdate();
 		}
 	}

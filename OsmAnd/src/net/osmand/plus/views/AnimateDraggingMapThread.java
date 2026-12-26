@@ -19,6 +19,7 @@ import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.auto.NavigationSession;
 import net.osmand.plus.auto.SurfaceRenderer;
+import net.osmand.plus.batterysaver.BatterySaver;
 import net.osmand.plus.utils.NativeUtilities;
 import net.osmand.plus.views.OsmandMapTileView.TouchListener;
 import net.osmand.plus.views.Zoom.ComplexZoom;
@@ -839,6 +840,21 @@ public class AnimateDraggingMapThread implements TouchListener {
 		}
 	}
 
+	/** The view a running animation ends with if that is another zoom level of about the same place, otherwise null. */
+	@Nullable
+	public RotatedTileBox getZoomTarget(@NonNull RotatedTileBox tileBox) {
+		int zoom = targetIntZoom;
+		if (!isAnimating() || following || !animatingMapZoom && !animatingMapMove || zoom <= 0
+				|| zoom == tileBox.getZoom() && !tileBox.isZoomAnimated() || Math.abs(zoom - tileBox.getZoom()) > 1
+				|| !tileBox.containsLatLon(targetLatitude, targetLongitude)) {
+			return null;
+		}
+		RotatedTileBox target = tileBox.copy();
+		target.setLatLonCenter(targetLatitude, targetLongitude);
+		target.setZoomAndAnimation(zoom, 0, targetFloatZoom);
+		return target;
+	}
+
 	public boolean isAnimatingMapZoom() {
 		return animatingMapZoom;
 	}
@@ -1150,7 +1166,7 @@ public class AnimateDraggingMapThread implements TouchListener {
 
 	private void sleepToRedraw(boolean stopIfInterrupted) {
 		try {
-			Thread.sleep(DEFAULT_SLEEP_TO_REDRAW);
+			Thread.sleep(BatterySaver.isOn() ? OsmandMapTileView.SAVER_FRAME_INTERVAL : DEFAULT_SLEEP_TO_REDRAW);
 		} catch (InterruptedException e) {
 			if (stopIfInterrupted) {
 				stopped = true;

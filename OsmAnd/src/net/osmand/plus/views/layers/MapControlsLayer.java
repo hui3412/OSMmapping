@@ -9,6 +9,7 @@ import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.os.SystemClock;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.Window;
@@ -35,6 +36,7 @@ import net.osmand.plus.settings.enums.ThemeUsageContext;
 import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.controls.MapHudLayout;
+import net.osmand.plus.views.controls.maphudbuttons.CompassButton;
 import net.osmand.plus.views.controls.maphudbuttons.MapButton;
 import net.osmand.plus.views.layers.base.OsmandMapLayer;
 import net.osmand.plus.views.mapwidgets.WidgetsVisibilityHelper;
@@ -56,6 +58,7 @@ public class MapControlsLayer extends OsmandMapLayer {
 	private MapHudLayout mapHudLayout;
 	private MapSearchPanel searchPanel;
 	private boolean searchPanelVisible;
+	private long lastControlsUpdateTime;
 	private List<MapButton> mapButtons = new ArrayList<>();
 	private List<MapButton> customMapButtons = new ArrayList<>();
 
@@ -368,7 +371,17 @@ public class MapControlsLayer extends OsmandMapLayer {
 
 	@Override
 	public void onDraw(Canvas canvas, RotatedTileBox tileBox, DrawSettings nightMode) {
-		updateControls(nightMode);
+		if (mapView.isControlsUpdateNeeded(lastControlsUpdateTime)) {
+			lastControlsUpdateTime = SystemClock.uptimeMillis();
+			updateControls(nightMode);
+		} else {
+			// the compass turns with the map
+			for (MapButton button : mapButtons) {
+				if (button instanceof CompassButton) {
+					button.update();
+				}
+			}
+		}
 
 		if (invalidated) {
 			setInvalidated(false);

@@ -81,6 +81,9 @@ public class MapRenderRepositories {
 	// lat/lon box of requested vector data
 	private QuadRect cObjectsBox = new QuadRect();
 	private int cObjectsZoom;
+	// the maps and the style settings they were read with
+	private Map<String, BinaryMapIndexReader> cObjectsFiles;
+	private RenderingRuleSearchRequest cObjectsRequest;
 	// cached objects in order to render rotation without reloading data from db
 	private List<BinaryMapDataObject> cObjects = new LinkedList<BinaryMapDataObject>();
 	private NativeSearchResult cNativeObjects;
@@ -101,8 +104,11 @@ public class MapRenderRepositories {
 	private RotatedTileBox bmpLocation;
 	// already rendered bitmap
 	private Bitmap bmp;
+	private volatile Picture[] pictures = new Picture[0];
 	// Field used in C++
 	private boolean interrupted;
+	private boolean opaque;
+	private boolean prevOpaque;
 	private int renderedState; 	// (1 (if basemap) + 2 (if normal map)
 	private RenderingContext currentRenderingContext;
 	private RenderingContext visibleRenderingContext;
@@ -132,6 +138,44 @@ public class MapRenderRepositories {
 
 	public RenderingContext getVisibleRenderingContext() {
 		return visibleRenderingContext;
+	}
+
+	/** A bitmap and the place it shows. */
+	public static class Picture {
+		public final Bitmap bitmap;
+		public final RotatedTileBox box;
+		public final boolean opaque;
+
+		private Picture(@NonNull Bitmap bitmap, @NonNull RotatedTileBox box, boolean opaque) {
+			this.bitmap = bitmap;
+			this.box = box;
+			this.opaque = opaque;
+		}
+	}
+
+	/** What there is to show now, the upper one last. Bitmaps and places that belong together, also while the next is drawn. */
+	@NonNull
+	public Picture[] getPictures() {
+		return pictures;
+	}
+
+	private void updatePictures() {
+		Bitmap bmp = this.bmp;
+		RotatedTileBox location = bmpLocation;
+		Bitmap prevBmp = this.prevBmp;
+		RotatedTileBox prevLocation = prevBmpLocation;
+		List<Picture> list = new ArrayList<>(2);
+		if (bmp != null && location != null) {
+			list.add(new Picture(bmp, location, opaque));
+		}
+		if (prevBmp != null && prevLocation != null && prevBmp != bmp) {
+			list.add(new Picture(prevBmp, prevLocation, prevOpaque));
+		}
+		pictures = list.toArray(new Picture[0]);
+	}
+
+	public RotatedTileBox getRequestedBox() {
+		return requestedBox;
 	}
 
 	public RotatedTileBox getBitmapLocation() {
@@ -212,6 +256,7 @@ public class MapRenderRepositories {
 		clearCache();
 		bmp = null;
 		bmpLocation = null;
+		updatePictures();
 		for (String f : new ArrayList<String>(files.keySet())) {
 			closeConnection(f);
 		}
@@ -424,7 +469,6 @@ public class MapRenderRepositories {
 
 		long now = System.currentTimeMillis();
 
-		System.gc(); // to clear previous objects
 		ArrayList<BinaryMapDataObject> tempResult = new ArrayList<BinaryMapDataObject>();
 		ArrayList<BinaryMapDataObject> basemapResult = new ArrayList<BinaryMapDataObject>();
 		
@@ -509,6 +553,10 @@ public class MapRenderRepositories {
 		}
 
 
+		if (checkWhetherInterrupted()) {
+			// a part of the objects is not to be taken for all of them
+			return false;
+		}
 		cObjects = tempResult;
 		cObjectsBox = dataBox;
 		cObjectsZoom = zoom;
@@ -640,7 +688,6 @@ public class MapRenderRepositories {
 	}
 
 	public synchronized void loadMap(RotatedTileBox tileRect, MapTileDownloader mapTileDownloader) {
-		boolean prevInterrupted = interrupted;
 		interrupted = false;
 		// added to avoid zoomAnimation != 0 which produces wrong map position on the screen
 		tileRect.setZoomAndAnimation(tileRect.getZoom(), 0);
@@ -669,7 +716,9 @@ public class MapRenderRepositories {
 			long now = System.currentTimeMillis();
 			if (cObjectsBox.left > dataBox.left || cObjectsBox.top < dataBox.top || cObjectsBox.right < dataBox.right
 					|| cObjectsBox.bottom > dataBox.bottom || (nativeLib != null) == (cNativeObjects == null)
-					|| dataBoxZoom != cObjectsZoom || prevInterrupted) {
+					|| dataBoxZoom != cObjectsZoom
+					|| files != cObjectsFiles || !renderingReq.hasSameFilters(cObjectsRequest)) {
+				Map<String, BinaryMapIndexReader> dataFiles = files;
 				// increase data box in order for rotate
 				if ((dataBox.right - dataBox.left) > (dataBox.top - dataBox.bottom)) {
 					double wi = (dataBox.right - dataBox.left) * .05;
@@ -690,6 +739,10 @@ public class MapRenderRepositories {
 					cNativeObjects = null;
 					loaded = loadVectorData(dataBox, requestedBox.getZoom(), renderingReq);
 					
+				}
+				if (loaded) {
+					cObjectsFiles = dataFiles;
+					cObjectsRequest = renderingReq;
 				}
 				if (!loaded || checkWhetherInterrupted()) {
 					return;
@@ -747,9 +800,12 @@ public class MapRenderRepositories {
 			Bitmap bmp;
 
 			// 1. generate image step by step
-			Bitmap reuse = prevBmp;
+			// the same one after a failed drawing: it is still shown
+			Bitmap reuse = prevBmp != this.bmp ? prevBmp : null;
 			this.prevBmp = this.bmp;
 			this.prevBmpLocation = this.bmpLocation;
+			prevOpaque = opaque;
+			updatePictures();
 			// necessary for transparent, otherwise 2 times smaller 
 			Config cfg = true ?  Config.ARGB_8888 : Config.RGB_565;
 			if (reuse != null && reuse.getWidth() == currentRenderingContext.width && reuse.getHeight() == currentRenderingContext.height &&
@@ -759,14 +815,17 @@ public class MapRenderRepositories {
 			} else {
 				if (reuse != null) {
 					log.warn(String.format("Create new image ? %d != %d (w) %d != %d (h) ", currentRenderingContext.width, reuse.getWidth(), currentRenderingContext.height, reuse.getHeight()));
-				}
-				bmp = Bitmap.createBitmap(currentRenderingContext.width, currentRenderingContext.height, cfg);
-				if(reuse != null) {
+					// before the new one takes its memory
 					reuse.recycle();
 				}
+				bmp = Bitmap.createBitmap(currentRenderingContext.width, currentRenderingContext.height, cfg);
 			}
 			this.bmp = bmp;
 			this.bmpLocation = tileRect;
+			opaque = currentRenderingContext.defaultColor >>> 24 == 0xff;
+			// copied to the screen without blending
+			bmp.setHasAlpha(!opaque);
+			updatePictures();
 			if (nativeLib != null) {
 				renderer.generateNewBitmapNative(currentRenderingContext, nativeLib, cNativeObjects, bmp, renderingReq, mapTileDownloader);
 			} else {
@@ -784,8 +843,10 @@ public class MapRenderRepositories {
 					reuse = this.bmp;
 					this.bmp = this.prevBmp;
 					this.bmpLocation = this.prevBmpLocation;
+					opaque = prevOpaque;
 					this.prevBmp = reuse;
 					this.prevBmpLocation = null;
+					updatePictures();
 				}
 				currentRenderingContext = null;
 				return;
@@ -800,6 +861,7 @@ public class MapRenderRepositories {
 			// 2. replace whole image
 			// keep cache // this.prevBmp = null;
 			this.prevBmpLocation = null;
+			updatePictures();
 			log.info("> " + msg);
 			if (settings.DEBUG_RENDERING_INFO.get() && PluginsHelper.isActive(OsmandDevelopmentPlugin.class)) {
 				app.showToastMessage(msg);
@@ -904,6 +966,7 @@ public class MapRenderRepositories {
 		cObjectsBox = new QuadRect();
 
 		requestedBox = prevBmpLocation = null;
+		updatePictures();
 		// Do not clear main bitmap to not cause a screen refresh
 //		prevBmp = null;
 //		bmp = null;

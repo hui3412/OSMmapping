@@ -9,6 +9,7 @@ import static net.osmand.render.RenderingRuleProperty.STRING_TYPE;
 import net.osmand.binary.BinaryMapDataObject;
 import net.osmand.util.Algorithms;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -115,6 +116,12 @@ public class RenderingRuleSearchRequest {
 		savedFvalues = new float[fvalues.length];
 		System.arraycopy(values, 0, savedValues, 0, values.length);
 		System.arraycopy(fvalues, 0, savedFvalues, 0, fvalues.length);
+	}
+
+	/** Whether the other request was saved with the same style, day or night and map settings. */
+	public boolean hasSameFilters(RenderingRuleSearchRequest other) {
+		return other != null && storage == other.storage && Arrays.equals(savedValues, other.savedValues)
+				&& Arrays.equals(savedFvalues, other.savedFvalues) && classProperties.equals(other.classProperties);
 	}
 
 	public void clearState() {

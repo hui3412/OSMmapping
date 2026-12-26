@@ -51,11 +51,13 @@ import net.osmand.plus.auto.NavigationSession;
 import net.osmand.plus.auto.SurfaceRenderer;
 import net.osmand.plus.auto.views.CarSurfaceView;
 import net.osmand.plus.base.MapViewTrackingUtilities;
+import net.osmand.plus.batterysaver.BatterySaver;
 import net.osmand.plus.helpers.MapDisplayPositionManager;
 import net.osmand.plus.helpers.TwoFingerTapDetector;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.accessibility.AccessibilityActionsProvider;
 import net.osmand.plus.plugins.development.OsmandDevelopmentPlugin;
+import net.osmand.plus.render.MapPicturePlan;
 import net.osmand.plus.render.UpdateRendererAsyncTask;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.enums.CompassMode;
@@ -105,6 +107,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	private static final int MAP_REFRESH_MESSAGE = OsmAndConstants.UI_HANDLER_MAP_VIEW + 4;
 	private static final int MAP_FORCE_REFRESH_MESSAGE = OsmAndConstants.UI_HANDLER_MAP_VIEW + 5;
 	private static final int BASE_REFRESH_MESSAGE = OsmAndConstants.UI_HANDLER_MAP_VIEW + 3;
+	private static final int MOVE_ENDED_MESSAGE = OsmAndConstants.UI_HANDLER_MAP_VIEW + 10;
 	private static final int MIN_ZOOM_LIMIT = 1;
 	private static final int MIN_ZOOM_LEVEL_TO_ADJUST_CAMERA_TILT = 3;
 	private static final int MAX_ZOOM_LIMIT = 17;
@@ -117,6 +120,18 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	private static final int LIMITED_MAX_FRAME_RATE = 20;
 	private static final int USER_INTERACTION_MAX_FRAME_RATE = 120;
 	private static final int ANIMATION_MAX_FRAME_RATE = 60;
+	private static final int SAVER_MAX_FRAME_RATE = 30;
+	/** Milliseconds from one frame of a moving map to the next, in battery saver and otherwise. */
+	public static final int SAVER_FRAME_INTERVAL = 1000 / SAVER_MAX_FRAME_RATE;
+	private static final int FRAME_INTERVAL = 16;
+	private static final int REFRESH_DELAY = 20;
+	/** The map counts as moving for this long after the last step. */
+	private static final int MOVE_TIMEOUT = 100;
+	/** While the map moves, the layers in the buffer are drawn again after this time even if it still covers the screen. */
+	private static final int MAX_BUFFER_AGE = 250;
+	private static final int CONTROLS_INTERVAL = 100;
+	/** The part of the shorter side of the screen that the buffer shows more on each side. */
+	private static final int BUFFER_MARGIN_PART = 8;
 	private static final int SMOOTH_SYMBOLS_UPDATE_INTERVAL = 600;
 
 	private boolean MEASURE_FPS;
@@ -225,6 +240,13 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	private Bitmap bufferBitmap;
 	private RotatedTileBox bufferImgLoc;
 	private Bitmap bufferBitmapTmp;
+	private volatile long bufferTime;
+	private boolean bufferMarginFailed;
+	private final RectF bufferRect = new RectF();
+	private volatile long lastMoveTime;
+	private volatile long lastFrameTime;
+	private volatile boolean refreshSkipped;
+	private RotatedTileBox lastMovedBox;
 
 	private Paint paintImg;
 
@@ -857,7 +879,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 			animatedDraggingThread.stopAnimating();
 		}
 		setLatLonImpl(latitude, longitude);
-		refreshMap();
+		refreshMovedMap();
 		if (notify) {
 			notifyLocationListeners(getLatitude(), getLongitude());
 		}
@@ -1074,31 +1096,60 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		return 0;
 	}
 
-	private void drawBasemap(Canvas canvas) {
-		if (bufferImgLoc != null) {
-			float rot = -bufferImgLoc.getRotate();
-			canvas.rotate(rot, currentViewport.getCenterPixelX(), currentViewport.getCenterPixelY());
-			RotatedTileBox calc = currentViewport.copy();
-			calc.setRotate(bufferImgLoc.getRotate());
-
-			int cz = getZoom();
-			QuadPointDouble lt = bufferImgLoc.getLeftTopTile(cz);
-			QuadPointDouble rb = bufferImgLoc.getRightBottomTile(cz);
-			float x1 = calc.getPixXFromTile(lt.x, lt.y, cz);
-			float x2 = calc.getPixXFromTile(rb.x, rb.y, cz);
-			float y1 = calc.getPixYFromTile(lt.x, lt.y, cz);
-			float y2 = calc.getPixYFromTile(rb.x, rb.y, cz);
-//			LatLon lt = bufferImgLoc.getLeftTopLatLon();
-//			LatLon rb = bufferImgLoc.getRightBottomLatLon();
-//			final float x1 = calc.getPixXFromLatLon(lt.getLatitude(), lt.getLongitude());
-//			final float x2 = calc.getPixXFromLatLon(rb.getLatitude(), rb.getLongitude());
-//			final float y1 = calc.getPixYFromLatLon(lt.getLatitude(), lt.getLongitude());
-//			final float y2 = calc.getPixYFromLatLon(rb.getLatitude(), rb.getLongitude());
-			if (!bufferBitmap.isRecycled()) {
-				RectF rct = new RectF(x1, y1, x2, y2);
-				canvas.drawBitmap(bufferBitmap, null, rct, paintImg);
+	private void drawBasemap(@NonNull Canvas canvas, @NonNull RotatedTileBox tileBox, @NonNull DrawSettings drawSettings) {
+		synchronized (this) {
+			RotatedTileBox box = bufferImgLoc;
+			Bitmap bitmap = bufferBitmap;
+			if (box == null || bitmap == null || bitmap.isRecycled()) {
+				fillCanvas(canvas, drawSettings);
+				return;
 			}
-			canvas.rotate(-rot, currentViewport.getCenterPixelX(), currentViewport.getCenterPixelY());
+			if (box.getRotate() == tileBox.getRotate() && MapPicturePlan.isSameSize(box, tileBox)) {
+				// whole pixels are copied, which is much faster than a scaled picture
+				int left = Math.round(MapPicturePlan.offsetX(box, tileBox));
+				int top = Math.round(MapPicturePlan.offsetY(box, tileBox));
+				bufferRect.set(left, top, left + bitmap.getWidth(), top + bitmap.getHeight());
+				if (bitmap.hasAlpha() || !bufferRect.contains(0, 0, tileBox.getPixWidth(), tileBox.getPixHeight())) {
+					fillCanvas(canvas, drawSettings);
+				}
+				canvas.drawBitmap(bitmap, null, bufferRect, paintImg);
+				return;
+			}
+			fillCanvas(canvas, drawSettings);
+			RotatedTileBox calc = tileBox.copy();
+			calc.setRotate(box.getRotate());
+			int cz = tileBox.getZoom();
+			QuadPointDouble lt = box.getLeftTopTile(cz);
+			QuadPointDouble rb = box.getRightBottomTile(cz);
+			bufferRect.set(calc.getPixXFromTile(lt.x, lt.y, cz), calc.getPixYFromTile(lt.x, lt.y, cz),
+					calc.getPixXFromTile(rb.x, rb.y, cz), calc.getPixYFromTile(rb.x, rb.y, cz));
+			canvas.save();
+			canvas.rotate(tileBox.getRotate() - box.getRotate(), tileBox.getCenterPixelX(), tileBox.getCenterPixelY());
+			canvas.drawBitmap(bitmap, null, bufferRect, paintImg);
+			canvas.restore();
+		}
+	}
+
+	/** Whether the buffer shows all of the screen and is fresh enough for a map that only moves. */
+	private synchronized boolean isBufferEnough() {
+		RotatedTileBox box = bufferImgLoc;
+		if (box == null || bufferBitmap == null || SystemClock.uptimeMillis() - bufferTime > MAX_BUFFER_AGE) {
+			return false;
+		}
+		RotatedTileBox tileBox = currentViewport;
+		if (box.getRotate() != tileBox.getRotate() || !MapPicturePlan.isSameSize(box, tileBox)) {
+			return false;
+		}
+		float left = MapPicturePlan.offsetX(box, tileBox);
+		float top = MapPicturePlan.offsetY(box, tileBox);
+		return left <= 0 && top <= 0 && left + box.getPixWidth() >= tileBox.getPixWidth()
+				&& top + box.getPixHeight() >= tileBox.getPixHeight();
+	}
+
+	private void prepareBufferBitmap(int width, int height) {
+		if (bufferBitmapTmp == null || height != bufferBitmapTmp.getHeight() || width != bufferBitmapTmp.getWidth()) {
+			bufferBitmapTmp = null;
+			bufferBitmapTmp = Bitmap.createBitmap(width, height, Config.ARGB_8888);
 		}
 	}
 
@@ -1106,14 +1157,23 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		if (tileBox.getPixHeight() == 0 || tileBox.getPixWidth() == 0 || mapRenderer != null) {
 			return;
 		}
-		if (bufferBitmapTmp == null || tileBox.getPixHeight() != bufferBitmapTmp.getHeight()
-				|| tileBox.getPixWidth() != bufferBitmapTmp.getWidth()) {
-			bufferBitmapTmp = Bitmap.createBitmap(tileBox.getPixWidth(), tileBox.getPixHeight(), Config.ARGB_8888);
+		bufferTime = SystemClock.uptimeMillis();
+		int margin = bufferMarginFailed || BatterySaver.isOn() ? 0
+				: Math.min(tileBox.getPixWidth(), tileBox.getPixHeight()) / BUFFER_MARGIN_PART;
+		try {
+			prepareBufferBitmap(tileBox.getPixWidth() + 2 * margin, tileBox.getPixHeight() + 2 * margin);
+		} catch (OutOfMemoryError e) {
+			LOG.error("No memory for a map buffer larger than the screen", e);
+			bufferMarginFailed = true;
+			margin = 0;
+			prepareBufferBitmap(tileBox.getPixWidth(), tileBox.getPixHeight());
 		}
+		tileBox.increasePixelDimensions(margin, margin);
 		long start = SystemClock.elapsedRealtime();
 		QuadPoint c = tileBox.getCenterPixelPoint();
 		Canvas canvas = new Canvas(bufferBitmapTmp);
-		fillCanvas(canvas, drawSettings);
+		int background = fillCanvas(canvas, drawSettings);
+		bufferBitmapTmp.setHasAlpha(Color.alpha(background) != 255);
 		List<OsmandMapLayer> layers = getLayers();
 		for (int i = 0; i < layers.size(); i++) {
 			final int saveCount = canvas.getSaveCount();
@@ -1145,6 +1205,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		if (view == null) {
 			return;
 		}
+		lastFrameTime = SystemClock.uptimeMillis();
 		PointF ratio = mapViewTrackingUtilities.getMapDisplayPositionManager().getMapRatio();
 		int cy = (int) (ratio.y * view.getHeight());
 		int cx = (int) (ratio.x * view.getWidth());
@@ -1223,7 +1284,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		}
 	}
 
-	private void fillCanvas(Canvas canvas, DrawSettings drawSettings) {
+	private int fillCanvas(Canvas canvas, DrawSettings drawSettings) {
 		int color = MAP_DEFAULT_COLOR;
 		CanvasColors canvasColors = this.canvasColors;
 		if (canvasColors == null) {
@@ -1234,6 +1295,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 			color = drawSettings.isNightMode() ? canvasColors.colorNight : canvasColors.colorDay;
 		}
 		canvas.drawColor(color);
+		return color;
 	}
 
 	public void resetDefaultColor() {
@@ -1300,23 +1362,16 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		if (DISABLE_MAP_LAYERS) {
 			return;
 		}
-		if (mapRenderer == null) {
-			fillCanvas(canvas, drawSettings);
-		}
 		QuadPoint c = tileBox.getCenterPixelPoint();
-		synchronized (this) {
-			if (bufferBitmap != null && !bufferBitmap.isRecycled() && mapRenderer == null) {
-				canvas.save();
-				canvas.rotate(tileBox.getRotate(), c.x, c.y);
-				drawBasemap(canvas);
-				canvas.restore();
-			}
+		if (mapRenderer == null) {
+			drawBasemap(canvas, tileBox, drawSettings);
 		}
 
 		if (onDrawMapListener != null) {
 			onDrawMapListener.onDrawOverMap();
 		}
 
+		updateAACanvasOffset();
 		List<OsmandMapLayer> layers = getLayers();
 		for (int i = 0; i < layers.size(); i++) {
 			final int saveCount = canvas.getSaveCount();
@@ -1330,7 +1385,6 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 				if (mapRenderer != null) {
 					layer.onPrepareBufferImage(canvas, tileBox, drawSettings);
 				}
-				updateAACanvasOffset();
 				layer.onDraw(canvas, tileBox, drawSettings);
 			} catch (IndexOutOfBoundsException e) {
 				// skip it
@@ -1399,14 +1453,14 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 					}
 					param.mapRefreshTimestamp = System.currentTimeMillis();
 					refreshBaseMapInternal(currentViewport.copy(), param);
-					sendRefreshMapMsg(param, 0);
+					sendRefreshMapMsg(param, isMapMoving() ? getFrameDelay() : 0);
 				} catch (Exception e) {
 					LOG.error(e.getMessage(), e);
 				}
 			});
 			msg.what = drawSettings.isUpdateVectorRendering() ? MAP_FORCE_REFRESH_MESSAGE : BASE_REFRESH_MESSAGE;
-			// baseHandler.sendMessageDelayed(msg, 0);
-			baseHandler.sendMessage(msg);
+			long wait = BatterySaver.isOn() && isMapMoving() ? bufferTime + SAVER_FRAME_INTERVAL - SystemClock.uptimeMillis() : 0;
+			baseHandler.sendMessageDelayed(msg, Math.max(0, wait));
 		}
 	}
 
@@ -1426,9 +1480,74 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 			}
 			this.nightMode = nightMode;
 			DrawSettings drawSettings = new DrawSettings(nightMode, updateVectorRendering || forceUpdateVectorDrawing);
-			sendRefreshMapMsg(drawSettings, 20);
+			sendRefreshMapMsg(drawSettings, isMapMoving() ? getFrameDelay() : REFRESH_DELAY);
 			refreshBufferImage(drawSettings);
 		}
+	}
+
+	/**
+	 * The view moved, nothing else changed: the buffer is drawn in the new place and made again only when it is too small
+	 * or too old. What was left out comes with a full refresh after the last step.
+	 */
+	private void refreshMovedMap() {
+		RotatedTileBox box = currentViewport;
+		RotatedTileBox lastBox = lastMovedBox;
+		if (lastBox != null && lastBox.getLatitude() == box.getLatitude() && lastBox.getLongitude() == box.getLongitude()
+				&& lastBox.getRotate() == box.getRotate() && MapPicturePlan.isSameSize(lastBox, box)) {
+			refreshMap();
+			return;
+		}
+		lastMovedBox = box.copy();
+		lastMoveTime = SystemClock.uptimeMillis();
+		if (view == null || !view.isShown()) {
+			return;
+		}
+		if (!handler.hasMessages(MOVE_ENDED_MESSAGE)) {
+			sendMoveEndedMsg();
+		}
+		Boolean nightMode = this.nightMode;
+		if (mapRenderer == null && nightMode != null && isBufferEnough()) {
+			refreshSkipped = true;
+			sendRefreshMapMsg(new DrawSettings(nightMode, false), getFrameDelay());
+		} else {
+			refreshMap();
+		}
+	}
+
+	private void sendMoveEndedMsg() {
+		Message msg = Message.obtain(handler, () -> {
+			if (isMapMoving()) {
+				sendMoveEndedMsg();
+			} else if (refreshSkipped) {
+				refreshSkipped = false;
+				refreshMap();
+			}
+		});
+		msg.what = MOVE_ENDED_MESSAGE;
+		handler.sendMessageDelayed(msg, MOVE_TIMEOUT + REFRESH_DELAY);
+	}
+
+	/** Whether a finger or an animation moves, turns or zooms the map right now. */
+	public boolean isMapMoving() {
+		return SystemClock.uptimeMillis() - lastMoveTime < MOVE_TIMEOUT;
+	}
+
+	/** Buttons need not follow every frame of a moving map: after the last step they are updated once more. */
+	public boolean isControlsUpdateNeeded(long lastUpdateTime) {
+		if (!isMapMoving() || SystemClock.uptimeMillis() - lastUpdateTime >= CONTROLS_INTERVAL) {
+			return true;
+		}
+		refreshSkipped = true;
+		return false;
+	}
+
+	private int getFrameDelay() {
+		boolean saver = BatterySaver.isOn();
+		if (mapRenderer != null) {
+			return saver ? SAVER_FRAME_INTERVAL : REFRESH_DELAY;
+		}
+		long next = lastFrameTime + (saver ? SAVER_FRAME_INTERVAL : FRAME_INTERVAL);
+		return (int) Math.max(0, next - SystemClock.uptimeMillis());
 	}
 
 	public void refreshMapComplete() {
@@ -1511,18 +1630,18 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	public void rotateToAnimate(float rotate) {
 		this.rotate = MapUtils.unifyRotationTo360(rotate);
 		setRotateImpl(this.rotate);
-		refreshMap();
+		refreshMovedMap();
 	}
 
 	public void rotateToAnimate(float rotate, int centerX, int centerY) {
 		this.rotate = MapUtils.unifyRotationTo360(rotate);
 		setRotateImpl(this.rotate, centerX, centerY);
-		refreshMap();
+		refreshMovedMap();
 	}
 
 	protected void setLatLonAnimate(double latitude, double longitude, boolean notify) {
 		setLatLonImpl(latitude, longitude);
-		refreshMap();
+		refreshMovedMap();
 		if (notify) {
 			notifyLocationListeners(latitude, longitude);
 		}
@@ -1688,7 +1807,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		if (mainLayer != null && getMaxZoom() >= zoom && getMinZoom() <= zoom) {
 			setZoomAndAnimationImpl(zoom, zoomToAnimate, centerX, centerY);
 			setRotateImpl(rotate, centerX, centerY);
-			refreshMap();
+			refreshMovedMap();
 			if (notify) {
 				notifyLocationListeners(getLatitude(), getLongitude());
 			}
@@ -1755,7 +1874,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 			PointI target31 = mapRenderer.getState().getTarget31();
 			currentViewport.setLatLonCenter(MapUtils.get31LatitudeY(target31.getY()), MapUtils.get31LongitudeX(target31.getX()));
             setCurrentZoom(currentViewport.getZoomAnimation());
-			refreshMap();
+			refreshMovedMap();
 			notifyLocationListeners(getLatitude(), getLongitude());
 		}
 	}
@@ -1791,7 +1910,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 			LatLon latlon = currentViewport.getLatLonFromPixel(cp.x + dx, cp.y + dy);
 			setLatLonImpl(latlon.getLatitude(), latlon.getLongitude());
 		}
-		refreshMap();
+		refreshMovedMap();
 		if (notify) {
 			notifyLocationListeners(getLatitude(), getLongitude());
 		}
@@ -1815,7 +1934,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 			LatLon latlon = currentViewport.getLatLonFromPixel(cp.x + dx, cp.y + dy);
 			setLatLonImpl(latlon.getLatitude(), latlon.getLongitude());
 		}
-		refreshMap();
+		refreshMovedMap();
 		if (notify) {
 			notifyLocationListeners(getLatitude(), getLongitude());
 		}
@@ -1823,7 +1942,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 
 	public void moveTo(int toX31, int toY31, boolean notify) {
 		setTarget31Impl(toX31, toY31);
-		refreshMap();
+		refreshMovedMap();
 		if (notify) {
 			notifyLocationListeners(getLatitude(), getLongitude());
 		}
@@ -2904,7 +3023,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 					mapRenderer.setMapTarget(touchPoint, new PointI(firstTouchLocationX, firstTouchLocationY));
 					LatLon latLon = NativeUtilities.getLatLonFromElevatedPixel(mapRenderer, currentViewport, targetPixelX, targetPixelY);
 					currentViewport.setLatLonCenter(latLon.getLatitude(), latLon.getLongitude());
-					refreshMap();
+					refreshMovedMap();
 					notifyLocationListeners(getLatitude(), getLongitude());
 				} else
 					dragToAnimate(e2.getX() + distanceX, e2.getY() + distanceY, e2.getX(), e2.getY(), true);
@@ -2956,6 +3075,8 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		int frameRate;
 		if (settings.BATTERY_SAVING_MODE.get()) {
 			frameRate = LIMITED_MAX_FRAME_RATE;
+		} else if (BatterySaver.isOn()) {
+			frameRate = SAVER_MAX_FRAME_RATE;
 		} else {
 			frameRate = isUserMapInteractionActive() ? USER_INTERACTION_MAX_FRAME_RATE : ANIMATION_MAX_FRAME_RATE;
 		}

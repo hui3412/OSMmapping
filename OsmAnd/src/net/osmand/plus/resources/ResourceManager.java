@@ -897,6 +897,10 @@ public class ResourceManager {
 		asyncLoadingThread.requestToLoadMap(new MapLoadRequest(tileBox, listener, forceLoadMap));
 	}
 
+	public boolean isLoadingMap() {
+		return asyncLoadingThread.isLoadingMap();
+	}
+
 	public void interruptRendering() {
 		renderer.interruptLoadingMap();
 	}

@@ -1,6 +1,8 @@
 package net.osmand.plus.resources;
 
 
+import android.os.SystemClock;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -17,12 +19,15 @@ import java.util.Stack;
  */
 public class AsyncLoadingThread extends Thread {
 
+	private static final int TILES_INTERVAL_MS = 50;
 	private static final int CACHE_LAYER_SIZE_EXPIRE_TIME_MS = 30 * 1000;
 
 	private static final Log log = PlatformUtil.getLog(AsyncLoadingThread.class);
 
 	private final Stack<Object> requests = new Stack<>();
 	private final ResourceManager resourceManger;
+	private boolean mapRequested;
+	private volatile int mapRequests;
 
 	public AsyncLoadingThread(ResourceManager resourceManger) {
 		super("Loader map objects (synchronizer)");
@@ -47,13 +52,19 @@ public class AsyncLoadingThread extends Thread {
 					if (req instanceof TileLoadDownloadRequest request) {
 						tileLoaded |= resourceManger.hasRequestedTile(request);
 					} else if (req instanceof MapLoadRequest request) {
-						if (!mapLoaded || request.forceLoadMap) {
-							resourceManger.getRenderer().loadMap(request.tileBox, resourceManger.getMapTileDownloader());
-							mapLoaded = !resourceManger.getRenderer().wasInterrupted();
-
-							if (request.listener != null) {
-								request.listener.onMapLoaded(!mapLoaded);
+						boolean load = !mapLoaded || request.forceLoadMap;
+						try {
+							if (load) {
+								resourceManger.getRenderer().loadMap(request.tileBox, resourceManger.getMapTileDownloader());
+								mapLoaded = !resourceManger.getRenderer().wasInterrupted();
 							}
+						} finally {
+							synchronized (requests) {
+								mapRequests--;
+							}
+						}
+						if (load && request.listener != null) {
+							request.listener.onMapLoaded(!mapLoaded);
 						}
 					}
 					if (cacheCounter == 10) {
@@ -66,19 +77,47 @@ public class AsyncLoadingThread extends Thread {
 					// use downloader callback
 					resourceManger.getMapTileDownloader().fireLoadCallback(null);
 				}
-				sleep(50);
+				waitForRequests(lastRequestTimestamp == 0);
 			} catch (InterruptedException | RuntimeException e) {
 				log.error(e, e);
 			}
 		}
 	}
 
+	/** Tiles are collected for a moment, a map is drawn at once. Without requests the thread sleeps. */
+	private void waitForRequests(boolean sleep) throws InterruptedException {
+		synchronized (requests) {
+			long end = SystemClock.uptimeMillis() + TILES_INTERVAL_MS;
+			long left;
+			while (!mapRequested && (left = end - SystemClock.uptimeMillis()) > 0) {
+				requests.wait(left);
+			}
+			while (sleep && requests.isEmpty()) {
+				requests.wait();
+			}
+			mapRequested = false;
+		}
+	}
+
 	public void requestToLoadTile(TileLoadDownloadRequest req) {
-		requests.push(req);
+		synchronized (requests) {
+			requests.push(req);
+			requests.notifyAll();
+		}
 	}
 
 	public void requestToLoadMap(MapLoadRequest req) {
-		requests.push(req);
+		synchronized (requests) {
+			requests.push(req);
+			mapRequests++;
+			mapRequested = true;
+			requests.notifyAll();
+		}
+	}
+
+	/** Whether a map is being drawn or waits for it. */
+	public boolean isLoadingMap() {
+		return mapRequests > 0;
 	}
 
 	public boolean isFilePendingToDownload(File fileToSave) {
