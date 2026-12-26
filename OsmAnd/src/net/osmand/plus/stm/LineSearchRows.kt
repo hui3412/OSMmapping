@@ -31,6 +31,8 @@ class LineSearchRows(context: Context, private val night: Boolean) : LinearLayou
 		val here = listOfNotNull(app.locationProvider.lastKnownLocation?.let { LatLon(it.latitude, it.longitude) }, center)
 			.firstOrNull { StopMatch.covers(it.latitude, it.longitude) }?.let { StmRouter.Point(it.latitude, it.longitude) }
 		if (activity == null || search == null || here == null) return removeAllViews()
+		// Those for "2" are wrong for "24", which takes a moment to find
+		for (i in childCount - 1 downTo 0) if (!search.mayFit(getChildAt(i).tag as StmBoard.Line)) removeViewAt(i)
 		val wanted = { asked == question && isAttachedToWindow }
 		StmTimetable.ask(app, { board, now -> Triple(board.day, now, search.find(board, here, now)) }, { result ->
 			if (wanted()) {
@@ -61,6 +63,7 @@ class LineSearchRows(context: Context, private val night: Boolean) : LinearLayou
 	private fun add(activity: MapActivity, day: LocalDate, found: LineSearch.Found, next: String, at: Int = -1) {
 		val line = found.line.run { StmBoard.Line(agency, type, this.line, ref, found.ends, departures) }
 		addView(StmStyle.row(context, night, line, next, found.stop.orEmpty()).apply {
+			tag = line
 			setBackgroundResource(R.drawable.bg_list_card_round)
 			foreground = context.getDrawable(AndroidUtils.resolveAttribute(context, android.R.attr.selectableItemBackground))
 			setOnClickListener {

@@ -16,9 +16,16 @@ internal class LineSearch private constructor(private val type: String?, private
 	fun rank(pattern: StmRouter.Pattern): Int? {
 		if (type != null && pattern.type != type) return null
 		if (rest.isNotEmpty() && !words(StmBoard.shortHead(pattern.head)).let { if (ref == null) " $rest" in " $it" else it.startsWith(rest) }) return null
-		val line = words(pattern.line)
-		return if (ref == null || line == ref) 0 else if (pattern.type == "bus" && line.startsWith(ref)) line.length else null
+		return rank(pattern.type, pattern.line)
 	}
+
+	private fun rank(type: String, name: String): Int? {
+		val line = words(name)
+		return if (ref == null || line == ref) 0 else if (type == "bus" && line.startsWith(ref)) line.length else null
+	}
+
+	/** Whether a line that was found for an earlier text may still be one for this. */
+	fun mayFit(line: StmBoard.Line) = (type == null || line.type == type) && rank(line.type, line.line) != null
 
 	/** The next departure of each line, the best fit first. [here] is where the user is. */
 	fun find(board: StmBoard, here: StmRouter.Point?, now: Int): List<Found> {
