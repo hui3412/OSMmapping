@@ -2440,10 +2440,11 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		int limit = settings.MAX_RENDERING_THREADS.get();
 		if (limit <= 0) {
 			// Map squares are drawn by these threads. Leave one free for touch and animation.
-			limit = smooth && !settings.BATTERY_SAVING_MODE.get() ? Math.max(available - 1, available / 2) : available / 2;
+			limit = smooth && !settings.BATTERY_SAVING_MODE.get() && !BatterySaver.isOn() ? Math.max(available - 1, available / 2) : available / 2;
 		}
 		mapRenderer.setResourceWorkerThreadsLimit(Math.max(1, limit));
 		mapRenderer.setSymbolsUpdateInterval(smooth ? SMOOTH_SYMBOLS_UPDATE_INTERVAL : MapViewWithLayers.SYMBOLS_UPDATE_INTERVAL);
+		applyMaximumFrameRate(mapRenderer);
 	}
 
 	public void detachMapRenderer() {
