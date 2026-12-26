@@ -57,7 +57,7 @@ class WeeklyBackup private constructor(private val app: OsmandApplication) {
 		if (old != null && old != tree) AndroidUtils.releasePersistableUriPermission(app, old, ACCESS)
 		val editor = prefs.edit().putString(FOLDER, tree.toString()).putString(FOLDER_NAME, nameOf(tree)).remove(PROBLEM)
 		// The files in the old folder are left alone from now on
-		if (old != tree) editor.remove(BACKUPS).remove(HISTORIES).remove(UNFINISHED).remove(LAST).remove(TRIED)
+		if (old != tree) editor.remove(BACKUPS).remove(HISTORIES).remove(UNFINISHED).remove(LAST).remove(TRIED).remove(HISTORY_OWED)
 		editor.apply()
 		return true
 	}
@@ -78,7 +78,9 @@ class WeeklyBackup private constructor(private val app: OsmandApplication) {
 	private fun isDue(now: Long): Boolean {
 		if (!settings.WEEKLY_BACKUP.get() || folder == null) return false
 		// After a problem it tries again the next day. A clock that was turned back must not stop it.
-		return BackupRules.isDue(last, prefs.getLong(TRIED, 0), now)
+		// A history copy that didn't get there is still owed, though the settings did
+		val from = if (settings.WEEKLY_BACKUP_HISTORY.get() && prefs.getBoolean(HISTORY_OWED, false)) 0 else last
+		return BackupRules.isDue(from, prefs.getLong(TRIED, 0), now)
 	}
 
 	private fun isNavigating(): Boolean {
@@ -117,7 +119,7 @@ class WeeklyBackup private constructor(private val app: OsmandApplication) {
 			Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
 			var problem: Problem? = Problem.NONE
 			try {
-				save(tree)
+				save(tree, asked)
 			} catch (e: Interrupted) {
 				// Navigation started. It is tried again the next time the app is opened.
 				problem = null
@@ -161,7 +163,7 @@ class WeeklyBackup private constructor(private val app: OsmandApplication) {
 
 	private fun workFolder() = File(app.cacheDir, "weekly_backup")
 
-	private fun save(tree: Uri) {
+	private fun save(tree: Uri, asked: Boolean) {
 		if (!isFolderThere(tree)) throw FileNotFoundException("The backup folder is gone")
 		// A file that was cut off because the app was closed
 		prefs.getString(UNFINISHED, null)?.let { delete(it) }
@@ -171,14 +173,21 @@ class WeeklyBackup private constructor(private val app: OsmandApplication) {
 		Algorithms.removeAllFiles(work)
 		if (!work.mkdirs()) throw IOException("No room for the backup")
 		val today = LocalDate.now()
-		val backup = File(work, "Local Map backup $today.osf")
-		export(backup)
-		copy(backup, tree, BACKUPS, "application/octet-stream")
-		prefs.edit().putLong(LAST, System.currentTimeMillis()).commit()
+		// Otherwise only the history copy is still owed. More of these would push out the older weeks.
+		if (asked || BackupRules.isDue(last, 0, System.currentTimeMillis())) {
+			val backup = File(work, "Local Map backup $today.osf")
+			export(backup)
+			copy(backup, tree, BACKUPS, "application/octet-stream")
+			prefs.edit().putLong(LAST, System.currentTimeMillis())
+				.putBoolean(HISTORY_OWED, settings.WEEKLY_BACKUP_HISTORY.get()).commit()
+		}
 
 		if (settings.WEEKLY_BACKUP_HISTORY.get()) {
 			val history = File(work, "Backtrack copy $today.json")
+			// False also when there is no history yet
 			if (BacktrackExport.write(app, history) { !isNavigating() }) copy(history, tree, HISTORIES, "application/json")
+			else if (isNavigating()) throw Interrupted()
+			prefs.edit().remove(HISTORY_OWED).commit()
 		}
 	}
 
@@ -253,6 +262,7 @@ class WeeklyBackup private constructor(private val app: OsmandApplication) {
 		private const val BACKUPS = "backups"
 		private const val HISTORIES = "histories"
 		private const val UNFINISHED = "unfinished"
+		private const val HISTORY_OWED = "history_owed"
 
 		/** Everything here is small and the user's own. No maps, voices or map sources. */
 		private val TYPES = listOf(ExportType.PROFILE, ExportType.GLOBAL, ExportType.QUICK_ACTIONS, ExportType.FAVORITES,
