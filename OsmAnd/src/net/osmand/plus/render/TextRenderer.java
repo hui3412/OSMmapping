@@ -305,7 +305,7 @@ public class TextRenderer {
 							render.getIntPropertyValue(render.ALL.R_TEXT_ON_PATH, 0) != 0);
 				}
 				if (display) {
-					text.shape = createShape(text, bs);
+					text.shape = createShape(rc, text, bs);
 				}
 				if (display) {
 					rc.textToDraw.add(text);
@@ -315,7 +315,7 @@ public class TextRenderer {
 	}
 
 	@NonNull
-	private LabelShape createShape(@NonNull TextDrawInfo text, @NonNull Rect measured) {
+	private LabelShape createShape(@NonNull RenderingContext rc, @NonNull TextDrawInfo text, @NonNull Rect measured) {
 		if (text.drawOnPath != null) {
 			return LabelShape.onLine(text.line, measured.width(), measured.height(), text.vOffset);
 		}
