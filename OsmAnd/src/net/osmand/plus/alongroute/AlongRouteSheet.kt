@@ -11,10 +11,12 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -71,7 +73,6 @@ class AlongRouteSheet : BottomSheetDialogFragment() {
 			inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
 			imeOptions = EditorInfo.IME_ACTION_SEARCH
 			setBackgroundResource(if (night) R.drawable.bg_search_field_dark else R.drawable.bg_search_field_light)
-			setPaddingRelative(dp(12), dp(10), dp(12), dp(10))
 			compoundDrawablePadding = dp(8)
 			setCompoundDrawablesRelativeWithIntrinsicBounds(app.uiUtilities.getPaintedIcon(R.drawable.ic_action_search_dark, secondary()), null, null, null)
 			setOnEditorActionListener { _, action, _ ->
@@ -82,7 +83,17 @@ class AlongRouteSheet : BottomSheetDialogFragment() {
 				action == EditorInfo.IME_ACTION_SEARCH
 			}
 		}
-		content.addView(field, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+		field.setPaddingRelative(dp(12), dp(10), dp(48), dp(10))
+		val clear = ImageView(requireContext()).apply {
+			scaleType = ImageView.ScaleType.CENTER
+			setImageDrawable(app.uiUtilities.getPaintedIcon(R.drawable.ic_action_cancel, secondary()))
+			contentDescription = getString(R.string.shared_string_clear)
+			setOnClickListener { field.setText("") }
+		}
+		content.addView(FrameLayout(requireContext()).apply {
+			addView(field, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+			addView(clear, FrameLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END))
+		}, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
 			.apply { setMargins(dp(16), 0, dp(16), dp(8)) })
 		body = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
 		content.addView(body)
@@ -93,7 +104,9 @@ class AlongRouteSheet : BottomSheetDialogFragment() {
 		})
 		var before = savedInstanceState?.getString(TYPED).orEmpty()
 		field.setText(before)
+		clear.isVisible = before.isNotEmpty()
 		field.doAfterTextChanged {
+			clear.isVisible = !it.isNullOrEmpty()
 			// Putting the text back after the screen turned is no typing
 			if (before != it.toString()) {
 				before = it.toString()
