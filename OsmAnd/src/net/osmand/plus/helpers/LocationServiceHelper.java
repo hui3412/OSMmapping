@@ -61,7 +61,7 @@ public abstract class LocationServiceHelper {
 		return location == null ? null : OsmAndLocationProvider.convertLocation(location, app);
 	}
 
-	protected void removeNetworkLocationUpdates() {
+	public void removeNetworkLocationUpdates() {
 		LocationManager locationManager = (LocationManager) app.getSystemService(LOCATION_SERVICE);
 		while (!networkListeners.isEmpty()) {
 			LocationListener listener = networkListeners.poll();

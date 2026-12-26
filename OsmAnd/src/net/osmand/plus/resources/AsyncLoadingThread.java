@@ -19,6 +19,8 @@ public class AsyncLoadingThread extends Thread {
 
 	private static final int CACHE_LAYER_SIZE_EXPIRE_TIME_MS = 30 * 1000;
 
+	private static final int CACHE_UPDATE_DELAY_MS = 750;
+
 	private static final Log log = PlatformUtil.getLog(AsyncLoadingThread.class);
 
 	private final Stack<Object> requests = new Stack<>();
@@ -35,7 +37,7 @@ public class AsyncLoadingThread extends Thread {
 		long lastRequestTimestamp = 0;
 		while (true) {
 			try {
-				if (lastRequestTimestamp != 0 && System.currentTimeMillis() - lastRequestTimestamp > 750) {
+				if (lastRequestTimestamp != 0 && System.currentTimeMillis() - lastRequestTimestamp > CACHE_UPDATE_DELAY_MS) {
 					lastRequestTimestamp = 0;
 					updateBitmapTilesCache();
 				}
@@ -67,18 +69,35 @@ public class AsyncLoadingThread extends Thread {
 					resourceManger.getMapTileDownloader().fireLoadCallback(null);
 				}
 				sleep(50);
+				waitForRequest(lastRequestTimestamp != 0);
 			} catch (InterruptedException | RuntimeException e) {
 				log.error(e, e);
 			}
 		}
 	}
 
+	// Looking for requests all the time would keep the processor busy, also with the map closed
+	private void waitForRequest(boolean cacheUpdateNeeded) throws InterruptedException {
+		synchronized (requests) {
+			if (requests.isEmpty()) {
+				requests.wait(cacheUpdateNeeded ? CACHE_UPDATE_DELAY_MS : 0);
+			}
+		}
+	}
+
+	private void addRequest(@NonNull Object req) {
+		synchronized (requests) {
+			requests.push(req);
+			requests.notifyAll();
+		}
+	}
+
 	public void requestToLoadTile(TileLoadDownloadRequest req) {
-		requests.push(req);
+		addRequest(req);
 	}
 
 	public void requestToLoadMap(MapLoadRequest req) {
-		requests.push(req);
+		addRequest(req);
 	}
 
 	public boolean isFilePendingToDownload(File fileToSave) {

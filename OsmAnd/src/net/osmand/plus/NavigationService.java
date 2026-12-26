@@ -61,6 +61,7 @@ public class NavigationService extends Service {
 	private LocationServiceHelper locationServiceHelper;
 	private StateChangedListener<LocationSource> locationSourceListener;
 	private long lastTimeGPSLocationFixed;
+	private boolean networkUpdatesRequested;
 
 	@Override
 	public IBinder onBind(Intent intent) {
@@ -108,6 +109,7 @@ public class NavigationService extends Service {
 	public void addUsageIntent(int usageIntent) {
 		usedBy.updateAndGet(value -> value | usageIntent);
 		onServiceChanged(true);
+		getApp().runInUIThread(this::updateNetworkLocationUpdates);
 	}
 
 	public void stopIfNeeded(@NonNull Context context, int usageIntent) {
@@ -118,6 +120,7 @@ public class NavigationService extends Service {
 		if (usedBy.get() == 0) {
 			context.stopService(new Intent(context, NavigationService.class));
 		} else {
+			app.runInUIThread(this::updateNetworkLocationUpdates);
 			app.getNotificationHelper().updateTopNotification();
 			app.runInUIThread(() -> app.getNotificationHelper().refreshNotifications(), 500);
 		}
@@ -274,23 +277,35 @@ public class NavigationService extends Service {
 					}
 				}
 			});
-			// try to always ask for network provide : it is faster way to find location
-			if (locationServiceHelper.isNetworkLocationUpdatesSupported()) {
-				locationServiceHelper.requestNetworkLocationUpdates(new LocationCallback() {
-					@Override
-					public void onLocationResult(@NonNull List<net.osmand.Location> locations) {
-						NavigationCarAppService navigationCarAppService = getApp().getNavigationCarAppService();
-						if (!settings.MAP_ACTIVITY_ENABLED && navigationCarAppService == null && !locations.isEmpty() && !useOnlyGPS()) {
-							locationProvider.setLocationFromService(locations.get(locations.size() - 1));
-						}
-					}
-				});
-			}
+			updateNetworkLocationUpdates();
 		} catch (SecurityException e) {
 			getApp().showToastMessage(R.string.no_location_permission);
 		} catch (IllegalArgumentException e) {
 			getApp().showToastMessage(R.string.gps_not_available);
 		}
+	}
+
+	// Navigation takes no network positions, see useOnlyGPS(), so it need not search for Wi-Fi every few seconds
+	private void updateNetworkLocationUpdates() {
+		boolean needed = isUsed() && !routingHelper.isFollowingMode();
+		if (needed == networkUpdatesRequested || locationServiceHelper == null
+				|| !locationServiceHelper.isNetworkLocationUpdatesSupported()) {
+			return;
+		}
+		networkUpdatesRequested = needed;
+		if (!needed) {
+			locationServiceHelper.removeNetworkLocationUpdates();
+			return;
+		}
+		locationServiceHelper.requestNetworkLocationUpdates(new LocationCallback() {
+			@Override
+			public void onLocationResult(@NonNull List<net.osmand.Location> locations) {
+				NavigationCarAppService navigationCarAppService = getApp().getNavigationCarAppService();
+				if (!settings.MAP_ACTIVITY_ENABLED && navigationCarAppService == null && !locations.isEmpty() && !useOnlyGPS()) {
+					locationProvider.setLocationFromService(locations.get(locations.size() - 1));
+				}
+			}
+		});
 	}
 
 	private void removeLocationUpdates() {
@@ -302,6 +317,7 @@ public class NavigationService extends Service {
 				// Location service permission not granted
 			} finally {
 				lastTimeGPSLocationFixed = 0;
+				networkUpdatesRequested = false;
 			}
 		}
 	}
