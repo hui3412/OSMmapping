@@ -14,6 +14,10 @@ public class TextDrawInfo {
 	String text;
 	Path drawOnPath;
 	QuadRect bounds;
+	/** The points of drawOnPath, x and y, in the direction of the text. */
+	float[] line;
+	/** Where it is drawn. */
+	LabelShape shape;
 	float vOffset;
 	float centerX;
 	float pathRotate;

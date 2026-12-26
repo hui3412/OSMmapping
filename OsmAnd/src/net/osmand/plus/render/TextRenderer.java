@@ -12,7 +12,6 @@ import android.graphics.Paint.Style;
 import android.graphics.Path;
 import android.graphics.PointF;
 import android.graphics.Rect;
-import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 
@@ -50,7 +49,6 @@ public class TextRenderer {
 	private final OsmandApplication app;
 
 	private final Paint paintText = new Paint();
-	private final Paint paintIcon = new Paint();
 
 	private final Typeface defaultTypeface;
 	private final Typeface boldItalicTypeface;
@@ -72,96 +70,47 @@ public class TextRenderer {
 		paintText.setTextAlign(Align.CENTER);
 		paintText.setTypeface(defaultTypeface);
 		paintText.setAntiAlias(true);
-		paintIcon.setStyle(Style.STROKE);
 	}
 
 	public Paint getPaintText() {
 		return paintText;
 	}
 
-	private double sqr(double a) {
-		return a * a;
-	}
-
 	private float fsqr(float a) {
 		return a * a;
 	}
 
-	boolean intersects(QuadRect tRect, float tRot, QuadRect sRect, float sRot) {
-		if (Math.abs(tRot) < Math.PI / 15 && Math.abs(sRot) < Math.PI / 15) {
-			return QuadRect.intersects(tRect, sRect);
-		}
-		double dist = Math.sqrt(sqr(tRect.centerX() - sRect.centerX()) + sqr(tRect.centerY() - sRect.centerY()));
-		if (dist < 3) {
-			return true;
-		}
+	private final List<TextDrawInfo> tempSearch = new ArrayList<>();
 
-		// difference close to 90/270 degrees
-		if (Math.abs(Math.cos(tRot - sRot)) < 0.3) {
-			// rotate one rectangle to 90 degrees
-			tRot += Math.PI / 2;
-			double l = tRect.centerX() - tRect.height() / 2;
-			double t = tRect.centerY() - tRect.width() / 2;
-			tRect = new QuadRect(l, t, l + tRect.height(), t + tRect.width());
-		}
-
-		// determine difference close to 180/0 degrees
-		if (Math.abs(Math.sin(tRot - sRot)) < 0.3) {
-			// rotate t box
-			// (calculate offset for t center suppose we rotate around s center)
-			float diff = (float) (-Math.atan2(tRect.centerX() - sRect.centerX(), tRect.centerY() - sRect.centerY()) + Math.PI / 2);
-			diff -= sRot;
-			double left = sRect.centerX() + dist * Math.cos(diff) - tRect.width() / 2;
-			double top = sRect.centerY() - dist * Math.sin(diff) - tRect.height() / 2;
-			QuadRect nRect = new QuadRect(left, top, left + tRect.width(), top + tRect.height());
-			return QuadRect.intersects(nRect, sRect);
-		}
-
-		// TODO other cases not covered
-		return QuadRect.intersects(tRect, sRect);
-	}
-
-	void drawTestBox(Canvas cv, RectF r, float rot, String text) {
-		cv.save();
-		cv.translate(r.centerX(), r.centerY());
-		cv.rotate((float) (rot * 180 / Math.PI));
-		RectF rs = new RectF(-r.width() / 2, -r.height() / 2, r.width() / 2, r.height() / 2);
-		cv.drawRect(rs, paintIcon);
-		if (text != null) {
-			paintText.setTextSize(paintText.getTextSize() - 4);
-			cv.drawText(text, rs.centerX(), rs.centerY(), paintText);
-			paintText.setTextSize(paintText.getTextSize() + 4);
-		}
-		cv.restore();
-	}
-
-	List<TextDrawInfo> tempSearch = new ArrayList<TextDrawInfo>();
-
-	private boolean findTextIntersection(Canvas cv, RenderingContext rc, QuadTree<TextDrawInfo> boundIntersections, TextDrawInfo text) {
-		// for test purposes
-//		drawTestBox(cv, text.bounds, text.pathRotate, text.text);
-		boundIntersections.queryInBox(text.bounds, tempSearch);
-		for (int i = 0; i < tempSearch.size(); i++) {
-			TextDrawInfo t = tempSearch.get(i);
-			if (intersects(text.bounds, text.pathRotate, t.bounds, t.pathRotate)) {
+	private boolean findTextIntersection(RenderingContext rc, QuadTree<TextDrawInfo> drawn, TextDrawInfo text) {
+		LabelShape shape = text.shape;
+		float gapX = rc.getDensityValue(6);
+		float gapY = rc.getDensityValue(20);
+		drawn.queryInBox(around(shape, gapX, gapY), tempSearch);
+		for (TextDrawInfo t : tempSearch) {
+			if (shape.overlaps(t.shape, gapX, gapY, rc.getDensityValue(3))) {
 				return true;
 			}
 		}
 		if (text.minDistance > 0) {
-			QuadRect boundsSearch = new QuadRect(text.bounds);
-			boundsSearch.inset(-Math.max(rc.getDensityValue(5.0f), text.minDistance), -rc.getDensityValue(15));
-			boundIntersections.queryInBox(boundsSearch, tempSearch);
-			// drawTestBox(cv, &boundsSearch, text.pathRotate, paintIcon, text.text, NULL/*paintText*/);
-			for (int i = 0; i < tempSearch.size(); i++) {
-				TextDrawInfo t = tempSearch.get(i);
-				if (t.minDistance > 0 && t.text.equals(text.text) &&
-						intersects(boundsSearch, text.pathRotate, t.bounds, t.pathRotate)) {
+			float along = Math.max(rc.getDensityValue(5), text.minDistance) + gapX;
+			float beside = rc.getDensityValue(35);
+			float reach = Math.max(along, beside);
+			drawn.queryInBox(around(shape, reach, reach), tempSearch);
+			for (TextDrawInfo t : tempSearch) {
+				if (t.minDistance > 0 && t.text.equals(text.text) && shape.repeats(t.shape, along, beside)) {
 					return true;
 				}
 			}
 		}
-		boundIntersections.insert(text, text.bounds);
+		drawn.insert(text, shape.bounds);
 		return false;
+	}
+
+	private static QuadRect around(LabelShape shape, float x, float y) {
+		QuadRect rect = new QuadRect(shape.bounds);
+		rect.inset(-x, -y);
+		return rect;
 	}
 
 	private void drawTextOnCanvas(Canvas cv, String text, float centerX, float centerY, Paint paint,
@@ -197,13 +146,11 @@ public class TextRenderer {
 		for (int i = 0; i < size; i++) {
 			TextDrawInfo text = rc.textToDraw.get(i);
 			if (text.text != null && text.text.length() > 0) {
-				updateTextPaint(text, rc);
-				// align center y
-				text.centerY += (-paintText.ascent());
-
-				// calculate if there is intersection
-				boolean intersects = findTextIntersection(cv, rc, nonIntersectedBounds, text);
+				boolean intersects = findTextIntersection(rc, nonIntersectedBounds, text);
 				if (!intersects) {
+					updateTextPaint(text, rc);
+					// align center y
+					text.centerY += (-paintText.ascent());
 					if (text.drawOnPath != null) {
 						if (text.textShadow > 0) {
 							paintText.setColor(text.textShadowColor);
@@ -285,20 +232,27 @@ public class TextRenderer {
 	}
 
 	public void drawWrappedText(Canvas cv, TextDrawInfo text, float textSize) {
+		List<String> lines = getLines(text);
+		for (int line = 0; line < lines.size(); line++) {
+			drawTextOnCanvas(cv, lines.get(line), text.centerX, text.centerY + line * (textSize + 2),
+					paintText, text.textShadowColor, text.textShadow);
+		}
+	}
+
+	@NonNull
+	private List<String> getLines(@NonNull TextDrawInfo text) {
 		if (text.textWrap == 0) {
 			// set maximum for all text
 			text.textWrap = 40;
 		}
-
+		List<String> lines = new ArrayList<>();
 		if (text.text.length() > text.textWrap) {
 			int start = 0;
 			int end = text.text.length();
-			int lastSpace = -1;
-			int line = 0;
 			int pos = 0;
 			int limit = 0;
 			while (pos < end) {
-				lastSpace = -1;
+				int lastSpace = -1;
 				limit += text.textWrap;
 				while (pos < limit && pos < end) {
 					if (!Character.isLetterOrDigit(text.text.charAt(pos))) {
@@ -306,23 +260,19 @@ public class TextRenderer {
 					}
 					pos++;
 				}
-				float centerY = text.centerY + line * (textSize + 2);
 				if (lastSpace == -1 || pos == end) {
-					drawTextOnCanvas(cv, text.text.substring(start, pos), text.centerX, centerY,
-							paintText, text.textShadowColor, text.textShadow);
+					lines.add(text.text.substring(start, pos));
 					start = pos;
 				} else {
-					drawTextOnCanvas(cv, text.text.substring(start, lastSpace), text.centerX, centerY,
-							paintText, text.textShadowColor, text.textShadow);
+					lines.add(text.text.substring(start, lastSpace));
 					start = lastSpace + 1;
 					limit += (start - pos) - 1;
 				}
-				line++;
-
 			}
 		} else {
-			drawTextOnCanvas(cv, text.text, text.centerX, text.centerY, paintText, text.textShadowColor, text.textShadow);
+			lines.add(text.text);
 		}
+		return lines;
 	}
 
 	private void createTextDrawInfo(BinaryMapDataObject o, RenderingRuleSearchRequest render,
@@ -342,9 +292,10 @@ public class TextRenderer {
 						text.text += " (" + extraName + ")";
 					}
 				}
-				paintText.setTextSize(text.textSize);
+				// As it is drawn later, or a bigger text would be cut at the end of its road
+				updateTextPaint(text, rc);
 				Rect bs = new Rect();
-				paintText.getTextBounds(name, 0, name.length(), bs);
+				paintText.getTextBounds(text.text, 0, text.text.length(), bs);
 				text.bounds = new QuadRect(bs.left, bs.top, bs.right, bs.bottom);
 				text.bounds.inset(-rc.getDensityValue(3), -rc.getDensityValue(10));
 				boolean display = true;
@@ -353,18 +304,33 @@ public class TextRenderer {
 					display = calculatePathToRotate(rc, text, points,
 							render.getIntPropertyValue(render.ALL.R_TEXT_ON_PATH, 0) != 0);
 				}
-				if (text.drawOnPath == null) {
-					text.bounds.offset(text.centerX, text.centerY);
-					// shift to match alignment
-					text.bounds.offset(-text.bounds.width() / 2, 0);
-				} else {
-					text.bounds.offset(text.centerX - text.bounds.width() / 2, text.centerY - text.bounds.height() / 2);
+				if (display) {
+					text.shape = createShape(text, bs);
 				}
 				if (display) {
 					rc.textToDraw.add(text);
 				}
 			}
 		}
+	}
+
+	@NonNull
+	private LabelShape createShape(@NonNull TextDrawInfo text, @NonNull Rect measured) {
+		if (text.drawOnPath != null) {
+			return LabelShape.onLine(text.line, measured.width(), measured.height(), text.vOffset);
+		}
+		List<String> lines = getLines(text);
+		float width = measured.width();
+		float height = measured.height();
+		if (lines.size() > 1) {
+			width = 0;
+			for (String line : lines) {
+				width = Math.max(width, paintText.measureText(line));
+			}
+			height += (lines.size() - 1) * (paintText.getTextSize() + 2);
+		}
+		float top = text.centerY - paintText.ascent() + measured.top;
+		return LabelShape.box(text.centerX - width / 2, top, text.centerX + width / 2, top + height, text.pathRotate);
 	}
 
 	public void renderText(BinaryMapDataObject obj, RenderingRuleSearchRequest render,
@@ -540,7 +506,12 @@ public class TextRenderer {
 
 		p.centerX = points[startInd].x + scale * px + ox;
 		p.centerY = points[startInd].y + scale * py + oy;
-//		p.hOffset = 0;
+		p.line = new float[(endInd - startInd) * 2];
+		for (int i = startInd; i < endInd; i++) {
+			int k = inverse ? endInd - 1 - i : i - startInd;
+			p.line[k * 2] = points[i].x;
+			p.line[k * 2 + 1] = points[i].y;
+		}
 
 		if (inverse) {
 			Path path = new Path();
