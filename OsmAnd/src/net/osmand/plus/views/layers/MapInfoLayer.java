@@ -67,6 +67,7 @@ import kotlin.Unit;
 public class MapInfoLayer extends OsmandMapLayer implements ICoveredScreenRectProvider {
 
 	private static final long WIDGETS_UPDATE_INTERVAL_MS = 500L;
+	private static final long ANIMATION_WIDGETS_UPDATE_INTERVAL_MS = 100L;
 
 	private final RouteLayer routeLayer;
 	private final OsmandApplication app;
@@ -126,6 +127,7 @@ public class MapInfoLayer extends OsmandMapLayer implements ICoveredScreenRectPr
 
 	private long lastWidgetsUpdateTime;
 	private boolean widgetsUpdateScheduled;
+	private boolean widgetsUpdateSkipped;
 
 	private final Runnable widgetsUpdateRunnable = () -> {
 		widgetsUpdateScheduled = false;
@@ -135,7 +137,7 @@ public class MapInfoLayer extends OsmandMapLayer implements ICoveredScreenRectPr
 			if (activity.isMapVisible()) {
 				long currentTime = SystemClock.uptimeMillis();
 				long elapsedTime = currentTime - lastWidgetsUpdateTime;
-				if (elapsedTime >= WIDGETS_UPDATE_INTERVAL_MS) {
+				if (elapsedTime >= getWidgetsUpdateInterval()) {
 					updateWidgetsInternal(view.getCurrentRotatedTileBox(), drawSettings);
 				}
 			}
@@ -719,7 +721,19 @@ public class MapInfoLayer extends OsmandMapLayer implements ICoveredScreenRectPr
 	public void onDraw(Canvas canvas, RotatedTileBox tileBox, DrawSettings drawSettings) {
 		this.drawSettings = drawSettings;
 		if (getMapActivity() != null) {
-			updateWidgetsInternal(tileBox, drawSettings);
+			// While the map glides to a new position it is drawn up to 60 times a second, with the same values
+			if (view.getAnimatedDraggingThread().isAnimating()
+					&& SystemClock.uptimeMillis() - lastWidgetsUpdateTime < ANIMATION_WIDGETS_UPDATE_INTERVAL_MS) {
+				for (RulerWidget widget : rulerWidgets) {
+					widget.updateInfo(tileBox);
+				}
+				if (!widgetsUpdateSkipped) {
+					widgetsUpdateSkipped = true;
+					cancelWidgetsUpdate();
+				}
+			} else {
+				updateWidgetsInternal(tileBox, drawSettings);
+			}
 			scheduleWidgetsUpdate();
 		}
 	}
@@ -743,6 +757,11 @@ public class MapInfoLayer extends OsmandMapLayer implements ICoveredScreenRectPr
 			container.update(drawSettings);
 		}
 		lastWidgetsUpdateTime = SystemClock.uptimeMillis();
+		widgetsUpdateSkipped = false;
+	}
+
+	private long getWidgetsUpdateInterval() {
+		return widgetsUpdateSkipped ? ANIMATION_WIDGETS_UPDATE_INTERVAL_MS : WIDGETS_UPDATE_INTERVAL_MS;
 	}
 
 	private void scheduleWidgetsUpdate() {
@@ -752,7 +771,7 @@ public class MapInfoLayer extends OsmandMapLayer implements ICoveredScreenRectPr
 			long delay = WIDGETS_UPDATE_INTERVAL_MS;
 			if (activity != null && activity.isMapVisible()) {
 				long elapsedTime = SystemClock.uptimeMillis() - lastWidgetsUpdateTime;
-				delay = Math.max(0, WIDGETS_UPDATE_INTERVAL_MS - elapsedTime);
+				delay = Math.max(0, getWidgetsUpdateInterval() - elapsedTime);
 			}
 			widgetsUpdateScheduled = true;
 			if (!hudLayout.postDelayed(widgetsUpdateRunnable, delay)) {
@@ -761,11 +780,16 @@ public class MapInfoLayer extends OsmandMapLayer implements ICoveredScreenRectPr
 		}
 	}
 
-	private void resetWidgetsUpdateState() {
+	private void cancelWidgetsUpdate() {
 		if (mapHudLayout != null) {
 			mapHudLayout.removeCallbacks(widgetsUpdateRunnable);
 		}
 		widgetsUpdateScheduled = false;
+	}
+
+	private void resetWidgetsUpdateState() {
+		cancelWidgetsUpdate();
+		widgetsUpdateSkipped = false;
 		lastWidgetsUpdateTime = 0;
 	}
 
