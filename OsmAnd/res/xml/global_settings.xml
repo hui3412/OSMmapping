@@ -25,11 +25,18 @@
 		tools:icon="@drawable/ic_map" />
 
 	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="battery_saver"
+		android:layout="@layout/preference_with_descr_dialog_and_switch"
+		android:summary="@string/battery_saver_descr"
+		android:title="@string/battery_saver"
+		tools:icon="@drawable/ic_action_battery" />
+
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
 		android:key="battery_saving"
 		android:layout="@layout/preference_with_descr_dialog_and_switch"
 		android:summaryOff="@string/shared_string_off"
 		android:summaryOn="@string/shared_string_on"
-		android:title="@string/battery_saving_mode"
+		android:title="@string/battery_limit_frames"
 		tools:icon="@drawable/ic_action_battery" />
 
 	<Preference

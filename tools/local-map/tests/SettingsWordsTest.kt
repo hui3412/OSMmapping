@@ -14,6 +14,8 @@ fun main() {
 		"turn off beeps", "noise")) finds(query, "driving_tones", beeps)
 	for (query in listOf("beep", "stop sign", "sound", "volume")) finds(query, "main_voice", "Sounds and warnings")
 	finds("stop sign", "beep_volume_stop", "Stop sign beep volume")
+	finds("battery saver", "battery_saver", "Battery saver")
+	finds("battery saving mode", "battery_saving", "Always limit the map to 20 frames per second")
 	finds("dark", "osmand_theme", "App theme")
 	finds("dark mode", "osmand_theme", "App theme")
 	finds("km", "default_metric_system", "Length")

@@ -20,6 +20,7 @@ import net.osmand.plus.OsmAndLocationProvider.OsmAndLocationListener
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
+import net.osmand.plus.batterysaver.BatterySaver
 import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.ColorUtilities
@@ -209,7 +210,7 @@ class NearbySection(context: Context) : LinearLayout(context), OsmAndLocationLis
 	private fun refresh() {
 		removeCallbacks(refresh)
 		if (!running) return
-		postDelayed(refresh, REFRESH)
+		postDelayed(refresh, if (BatterySaver.isOn()) 2 * REFRESH else REFRESH)
 		val location = app.locationProvider.lastKnownLocation ?: app.locationProvider.lastStaleKnownLocation
 		askedAt = location
 		if (location == null) {

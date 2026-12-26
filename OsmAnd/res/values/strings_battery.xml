@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="battery_saver">Battery saver</string>
+	<string name="battery_saver_descr">Draws the map less often and loads less ahead. Turns off by itself above 30%.</string>
+	<string name="battery_saver_question">Battery is at %1$d%%. Turn on battery saver?</string>
+	<string name="battery_saver_turn_on">Turn on</string>
+	<string name="battery_saver_not_now">Not now</string>
+	<string name="battery_limit_frames">Always limit the map to 20 frames per second</string>
+</resources>
