@@ -21,6 +21,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import net.osmand.PlatformUtil
+import net.osmand.plus.tripend.TripEnd
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
@@ -162,6 +163,11 @@ class BacktrackService : Service(), LocationListener {
 	override fun onProviderDisabled(provider: String) = Unit
 	@Deprecated("Deprecated in Java")
 	override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+
+	override fun onTaskRemoved(rootIntent: Intent?) {
+		TripEnd.onTaskRemoved(app)
+		super.onTaskRemoved(rootIntent)
+	}
 
 	override fun onDestroy() {
 		if (running && instance === this) {

@@ -25,6 +25,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.core.app.NotificationCompat
 import net.osmand.PlatformUtil
+import net.osmand.plus.tripend.TripEnd
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
@@ -140,6 +141,11 @@ class GetOffService : Service(), LocationListener {
 	override fun onProviderDisabled(provider: String) = Unit
 	@Deprecated("Deprecated in Java")
 	override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+
+	override fun onTaskRemoved(rootIntent: Intent?) {
+		TripEnd.onTaskRemoved(app)
+		super.onTaskRemoved(rootIntent)
+	}
 
 	override fun onDestroy() {
 		handler.removeCallbacks(tick)

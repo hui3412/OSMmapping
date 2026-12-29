@@ -30,6 +30,7 @@ public class AsyncLoadingThread extends Thread {
 	private final ResourceManager resourceManger;
 	private boolean mapRequested;
 	private volatile int mapRequests;
+	private int mapNumber;
 
 	public AsyncLoadingThread(ResourceManager resourceManger) {
 		super("Loader map objects (synchronizer)");
@@ -40,6 +41,7 @@ public class AsyncLoadingThread extends Thread {
 	public void run() {
 		int cacheCounter = 0;
 		long lastRequestTimestamp = 0;
+		int lastMap = 0;
 		while (true) {
 			try {
 				if (lastRequestTimestamp != 0 && System.currentTimeMillis() - lastRequestTimestamp > CACHE_UPDATE_DELAY_MS) {
@@ -54,7 +56,9 @@ public class AsyncLoadingThread extends Thread {
 					if (req instanceof TileLoadDownloadRequest request) {
 						tileLoaded |= resourceManger.hasRequestedTile(request);
 					} else if (req instanceof MapLoadRequest request) {
-						boolean load = !mapLoaded || request.forceLoadMap;
+						// the newest comes first, an older one is of no use after it
+						boolean load = request.number > lastMap || request.forceLoadMap;
+						lastMap = Math.max(lastMap, request.number);
 						try {
 							if (load) {
 								resourceManger.getRenderer().loadMap(request.tileBox, resourceManger.getMapTileDownloader());
@@ -105,7 +109,8 @@ public class AsyncLoadingThread extends Thread {
 	private void addRequest(@NonNull Object req) {
 		synchronized (requests) {
 			requests.push(req);
-			if (req instanceof MapLoadRequest) {
+			if (req instanceof MapLoadRequest map) {
+				map.number = ++mapNumber;
 				mapRequests++;
 				mapRequested = true;
 			}
@@ -170,6 +175,7 @@ public class AsyncLoadingThread extends Thread {
 		public final RotatedTileBox tileBox;
 		public final OnMapLoadedListener listener;
 		public final boolean forceLoadMap;
+		private int number;
 
 		public MapLoadRequest(@NonNull RotatedTileBox tileBox) {
 			this(tileBox, null, false);

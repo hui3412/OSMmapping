@@ -220,6 +220,7 @@ public class RoutingHelper {
 		} else {
 			app.startNavigationService(NavigationService.USED_BY_NAVIGATION);
 		}
+		net.osmand.plus.tripend.TripEnd.onChanged(app);
 	}
 
 	public boolean isPauseNavigation() {
@@ -249,6 +250,7 @@ public class RoutingHelper {
 		} else {
 			app.startNavigationService(NavigationService.USED_BY_NAVIGATION);
 		}
+		net.osmand.plus.tripend.TripEnd.onChanged(app);
 	}
 
 	public long getTripStartTime() {

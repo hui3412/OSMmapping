@@ -81,6 +81,7 @@ import net.osmand.plus.settings.backend.backup.FileSettingsHelper;
 import net.osmand.plus.settings.backend.backup.SettingsHelper.ImportListener;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
 import net.osmand.plus.track.clickable.ClickableWayHelper;
+import net.osmand.plus.tripend.TripEnd;
 import net.osmand.plus.track.helpers.GpsFilterHelper;
 import net.osmand.plus.track.helpers.GpxDisplayHelper;
 import net.osmand.plus.track.helpers.GpxSelectionHelper;
@@ -320,6 +321,7 @@ public class AppInitializer implements IProgress {
 	public void onCreateApplication() {
 		// always update application mode to default
 		OsmandSettings settings = app.getSettings();
+		TripEnd.onAppStart(app);
 		if (settings.FOLLOW_THE_ROUTE.get()) {
 			ApplicationMode savedMode = settings.readApplicationMode();
 			if (!settings.APPLICATION_MODE.get().getStringKey().equals(savedMode.getStringKey())) {

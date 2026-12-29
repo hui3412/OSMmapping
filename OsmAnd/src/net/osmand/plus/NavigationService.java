@@ -241,6 +241,7 @@ public class NavigationService extends Service {
 		LOG.info(">>>> NavigationService onTaskRemoved");
 		OsmandApplication app = getApp();
 		app.getNotificationHelper().removeNotifications(false);
+		net.osmand.plus.tripend.TripEnd.onTaskRemoved(app);
 		if (app.getNavigationService() != null && app.getSettings().DISABLE_RECORDING_ONCE_APP_KILLED.get()) {
 			stopSelf();
 		}

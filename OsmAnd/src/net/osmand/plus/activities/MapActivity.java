@@ -1137,6 +1137,7 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 		stopped = false;
 		lockHelper.onStart();
 		BatterySaver.start(app);
+		net.osmand.plus.tripend.TripEnd.onMapShown(app);
 		app.getNotificationHelper().showNotifications();
 		extendedMapActivity.onStart(this);
 	}
@@ -1149,6 +1150,7 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 		}
 		stopped = true;
 		BatterySaver.stop(app);
+		net.osmand.plus.tripend.TripEnd.onMapHidden(app);
 		lockHelper.onStop(this);
 		extendedMapActivity.onStop(this);
 

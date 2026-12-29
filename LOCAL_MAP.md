@@ -95,6 +95,16 @@ How the map itself is drawn has been left alone so far.
   must use `ColorUtilities.getAppBarContentColor()` or `?attr/app_bar_primary_item_color`, never white.
   `osmand_orange` keeps its name but is now the blue accent.
 
+- **End of a trip:** `tripend/TripEnd.kt` ends navigation when the app is swiped away or stopped, after an hour in one place
+  in the background (15 minutes after arrival, 3 hours with the map open, 4 hours paused), and never brings back an old trip.
+
+## Speed
+
+`OsmAnd/libs/arm64-v8a/libosmand.so` is OsmAnd's own C++ engine (source: github.com/osmandapp/OsmAnd-core-legacy). The software map
+("Version 1") and all route calculation use it. Without it both silently run in Java, many times slower: versions up to 5675 did.
+It comes from the official nightly APK (`https://download.osmand.net/latest-night-build/OsmAnd-default.apk`, `lib/arm64-v8a`). When you update OsmAnd's
+sources, take the library of the same week too. "Version 2" in Settings > General draws with the graphics chip and scrolls smoothest.
+
 ## Build
 
 Linux, JDK 21, about 15 GB of free disk and 12 GB of memory (the build runs `-Xmx8g`).

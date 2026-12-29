@@ -102,6 +102,8 @@ public class MapRenderRepositories {
 
 	// location of rendered bitmap
 	private RotatedTileBox bmpLocation;
+	// the same, but null while the picture is only partly drawn: then it has to be drawn again
+	private RotatedTileBox completeBox;
 	// already rendered bitmap
 	private Bitmap bmp;
 	private volatile Picture[] pictures = new Picture[0];
@@ -318,7 +320,7 @@ public class MapRenderRepositories {
 
 	private boolean checkWhetherInterrupted() {
 		if (interrupted || (currentRenderingContext != null && currentRenderingContext.interrupted)) {
-			requestedBox = bmpLocation;
+			requestedBox = completeBox;
 			return true;
 		}
 		return false;
@@ -827,6 +829,8 @@ public class MapRenderRepositories {
 			bmp.eraseColor(currentRenderingContext.defaultColor);
 			this.bmp = bmp;
 			this.bmpLocation = tileRect;
+			RotatedTileBox previousBox = completeBox;
+			completeBox = null;
 			opaque = currentRenderingContext.defaultColor >>> 24 == 0xff;
 			// copied to the screen without blending
 			bmp.setHasAlpha(!opaque);
@@ -851,11 +855,14 @@ public class MapRenderRepositories {
 					opaque = prevOpaque;
 					this.prevBmp = reuse;
 					this.prevBmpLocation = null;
+					completeBox = previousBox;
 					updatePictures();
 				}
+				requestedBox = completeBox;
 				currentRenderingContext = null;
 				return;
 			} else {
+				completeBox = this.bmpLocation;
 				visibleRenderingContext = currentRenderingContext;
 				this.checkedRenderedState = renderedState;
 				this.checkedBox = this.bmpLocation;
@@ -970,7 +977,7 @@ public class MapRenderRepositories {
 		cObjects = new ArrayList<BinaryMapDataObject>();
 		cObjectsBox = new QuadRect();
 
-		requestedBox = prevBmpLocation = null;
+		requestedBox = prevBmpLocation = completeBox = null;
 		updatePictures();
 		// Do not clear main bitmap to not cause a screen refresh
 //		prevBmp = null;
