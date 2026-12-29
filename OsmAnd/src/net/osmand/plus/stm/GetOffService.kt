@@ -46,6 +46,8 @@ class GetOffService : Service(), LocationListener {
 	private val tick = object : Runnable {
 		override fun run() {
 			val current = rules ?: return
+			// Turned off in Settings during the ride
+			if (!app.settings.GET_OFF_REMINDER.get()) return stopSelf()
 			handler.postDelayed(this, TICK)
 			current.onTime(System.currentTimeMillis() / 1000)?.let { alert(it) }
 			after(current)
