@@ -713,6 +713,10 @@ public class GeoPointParserUtil {
 		if (schemeSpecific == null) {
 			return null;
 		}
+		// "q=Marks+%26+Spencer": that "&" is part of what is searched, not the next parameter
+		if (uri.getRawSchemeSpecificPart().contains("%26")) {
+			schemeSpecific = URLDecoder.decode(uri.getRawSchemeSpecificPart().replace("+", "%2B").replace("%26", "%2526"));
+		}
 		if (uri.getRawSchemeSpecificPart().contains("%2B")) {
 			schemeSpecific = schemeSpecific.replace("+", "%2B");
 		}

@@ -167,6 +167,9 @@ class UpdateService : Service() {
 				(listOf(text) + news.flatMap { it.changes }.map { "• $it" }).joinToString("\n"), UPDATED_ID)
 		}
 
+		/** "Ready" or "stopped", once that is no longer so. */
+		fun hideResult(app: OsmandApplication) = NotificationManagerCompat.from(app).cancel(RESULT_ID)
+
 		/** The app was opened, maybe not by tapping the notification. */
 		fun hideUpdated(app: OsmandApplication) = NotificationManagerCompat.from(app).cancel(UPDATED_ID)
 
