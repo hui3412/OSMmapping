@@ -31,8 +31,10 @@ internal class BestOrder(private val activity: MapActivity, private val freeEnd:
 	fun show() {
 		val points = app.targetPointsHelper
 		val targets = points.intermediatePointsNavigation + listOfNotNull(points.pointToNavigate)
-		val start = net.osmand.plus.stm.OnBoard.startPoint() ?: points.pointToStart?.latLon
-			?: app.locationProvider.lastStaleKnownLocation?.let { LatLon(it.latitude, it.longitude) }
+		val here = app.locationProvider.lastStaleKnownLocation?.let { LatLon(it.latitude, it.longitude) }
+		// On the way the route starts where you are, not at the start that was chosen before leaving
+		val chosen = points.pointToStart?.latLon?.takeUnless { app.routingHelper.isFollowingMode && here != null }
+		val start = net.osmand.plus.stm.OnBoard.startPoint() ?: chosen ?: here
 		if (start == null) {
 			app.showShortToastMessage(R.string.stops_order_no_start)
 			return
