@@ -730,6 +730,7 @@ public class MapRenderRepositories {
 					dataBox.bottom -= hi;
 				}
 				validateLatLonBox(dataBox);
+				int stateOfObjects = renderedState;
 				renderedState = 0;
 				boolean loaded;
 				if (nativeLib != null) {
@@ -743,6 +744,9 @@ public class MapRenderRepositories {
 				if (loaded) {
 					cObjectsFiles = dataFiles;
 					cObjectsRequest = renderingReq;
+				} else {
+					// the objects read before are still the ones in use
+					renderedState = stateOfObjects;
 				}
 				if (!loaded || checkWhetherInterrupted()) {
 					return;
@@ -811,7 +815,6 @@ public class MapRenderRepositories {
 			if (reuse != null && reuse.getWidth() == currentRenderingContext.width && reuse.getHeight() == currentRenderingContext.height &&
 					cfg == reuse.getConfig()) {
 				bmp = reuse;
-				bmp.eraseColor(currentRenderingContext.defaultColor);
 			} else {
 				if (reuse != null) {
 					log.warn(String.format("Create new image ? %d != %d (w) %d != %d (h) ", currentRenderingContext.width, reuse.getWidth(), currentRenderingContext.height, reuse.getHeight()));
@@ -820,6 +823,8 @@ public class MapRenderRepositories {
 				}
 				bmp = Bitmap.createBitmap(currentRenderingContext.width, currentRenderingContext.height, cfg);
 			}
+			// it is shown while it is drawn, and a new one would be black
+			bmp.eraseColor(currentRenderingContext.defaultColor);
 			this.bmp = bmp;
 			this.bmpLocation = tileRect;
 			opaque = currentRenderingContext.defaultColor >>> 24 == 0xff;
