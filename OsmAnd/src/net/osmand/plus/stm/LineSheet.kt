@@ -12,6 +12,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.os.Bundle
 import android.text.TextUtils
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -26,6 +27,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
+import androidx.core.widget.TextViewCompat
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -432,6 +434,8 @@ class LineSheet : BottomSheetDialogFragment() {
 					model.came = null
 					select(other)
 				}
+				// A third of a narrow screen: with large letters the time would not show at all
+				TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 11, 15, 1, TypedValue.COMPLEX_UNIT_SP)
 			}
 		}
 		addView(part(calls.getOrNull(at - 1), "‹  ", "", R.string.line_previous_run), LinearLayout.LayoutParams(0, MATCH, 1f))

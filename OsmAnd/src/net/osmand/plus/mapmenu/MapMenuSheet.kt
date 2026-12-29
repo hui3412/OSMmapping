@@ -270,7 +270,8 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 					// The line is there from the start, so nothing moves when the time comes in
 					val time = text("", 13f, ColorUtilities.getSecondaryTextColor(context, night)).apply {
 						gravity = Gravity.CENTER
-						maxLines = 1
+						// With large letters "1 h 25 min" takes two lines, and one would drop the "min"
+						maxLines = 2
 						importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
 					}
 					addView(time)
