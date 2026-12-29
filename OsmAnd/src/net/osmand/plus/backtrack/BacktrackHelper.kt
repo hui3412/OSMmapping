@@ -58,6 +58,9 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 	private val stays = StayDetector()
 	private val parking = ParkingDetector()
 	private val jumps = JumpFilter()
+	private val gate = DotGate()
+	private var drawnStay = 0L
+	private var gated = 0L
 	private var lastDot: BacktrackDot? = null
 	private var lastFix: Fix? = null
 	private var lastSaved = 0L
@@ -93,6 +96,8 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		background {
 			store.state(STAYS)?.let { stays.load(it) }
 			store.state(PARKING)?.let { parking.load(it) }
+			store.state(PLACE)?.let { gate.load(it) }
+			gated = store.state(GATED)?.toLongOrNull() ?: System.currentTimeMillis().also { store.saveState(mapOf(GATED to "$it")) }
 			lastDot = store.lastDot()
 			car = store.parked(false)
 			bike = store.parked(true)
@@ -160,18 +165,21 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		lastFix = fix
 		// The stays have their own rule for positions that are wrong
 		val done = stays.next(fix, stayTime())
+		done.lastOrNull()?.let { if (it.open) gate.rest(it.lat, it.lon) }
+		// The dot of a new place is drawn at once
+		val arrived = done.lastOrNull()?.takeIf { it.open && it.arrival != drawnStay }
 		val find = settings.BACKTRACK_PARKING.get()
 		// Turned on again later, half a drive would look like one that has just ended
 		if (!find) parking.forget()
 		parking.interval = settings.BACKTRACK_INTERVAL_SEC.get() * 1000L
 		var parked: ParkedCar? = null
 		for (good in jumps.next(fix)) {
-			if (good.accuracy <= MAX_ERROR) addDot(good)
+			if (good.accuracy <= MAX_ERROR) gate.next(good).forEach { addDot(it) }
 			if (find) parked = parking.next(good, travel()) ?: parked
 		}
 		if (parked != null) park(parked)
 		// Writing every position would keep the disk busy
-		if (done.any { !it.open } || parked != null || Math.abs(fix.time - lastSaved) >= SAVE_EVERY) save(done, fix.time)
+		if (done.any { !it.open } || arrived != null || parked != null || Math.abs(fix.time - lastSaved) >= SAVE_EVERY) save(done, fix.time)
 		if (Math.abs(fix.time - lastCleaned) > DateUtils.DAY_IN_MILLIS) clean()
 	}
 
@@ -191,7 +199,14 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 	private fun save(done: List<Stay>, time: Long) {
 		lastSaved = time
 		done.forEach { store.save(it) }
-		store.saveState(mapOf(STAYS to stays.save(), PARKING to parking.save()))
+		store.saveState(mapOf(STAYS to stays.save(), PARKING to parking.save(), PLACE to gate.save()))
+		done.lastOrNull()?.let {
+			val drawn = if (it.open) it.arrival else 0L
+			if (drawn != drawnStay) {
+				drawnStay = drawn
+				changed()
+			}
+		}
 	}
 
 	private fun travel(): ParkingDetector.Travel {
@@ -288,6 +303,8 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		parking.load(ParkingDetector().save())
 		parking.car = null
 		jumps.reset()
+		gate.reset()
+		drawnStay = 0L
 		car = null
 		bike = null
 		meters.plan(false, null)
@@ -296,7 +313,7 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		lastFix = null
 		BacktrackExport.deleteFiles(app)
 		store.clear()
-		store.saveState(mapOf(ParkingLink.JOINED to "1"))
+		store.saveState(mapOf(ParkingLink.JOINED to "1", GATED to "$gated"))
 		app.runInUIThread {
 			link.onHistoryCleared()
 			showDay(null)
@@ -424,12 +441,15 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		val across = (view.right - view.left) / 2
 		val up = (view.top - view.bottom) / 2
 		val area = limited(view.left - across, view.top + up, view.right + across, view.bottom - up)
-		val dots = if (day != null) store.dots(day.from, day.to).asReversed() else {
-			val days = settings.BACKTRACK_SHOW_DAYS.get()
-			val since = if (days > 0) System.currentTimeMillis() - days * DateUtils.DAY_IN_MILLIS else 0L
-			store.dotsIn(area.left, area.top, area.right, area.bottom, zoom, since)
-		}
-		return ShownDots(area, zoom, version, thin(dots, area, zoom), if (day != null) store.stays(day.from, day.to) else emptyList())
+		val days = settings.BACKTRACK_SHOW_DAYS.get()
+		val since = if (days > 0) System.currentTimeMillis() - days * DateUtils.DAY_IN_MILLIS else 0L
+		val dots = if (day != null) store.dots(day.from, day.to).asReversed()
+			else store.dotsIn(area.left, area.top, area.right, area.bottom, zoom, since)
+		// A place outside the area can still have wandering dots in it
+		val stays = if (day != null) store.stays(day.from, day.to)
+			else store.staysIn(area.left - NEAR, area.top + NEAR, area.right + NEAR, area.bottom - NEAR).filter { it.departure >= since }
+		val places = StayDots.of(stays, gated) { from, to -> store.dots(from, to) }
+		return ShownDots(area, zoom, version, thin(dots.filterNot { places.covers(it) }, area, zoom), places.places(since = 0))
 	}
 
 	/** Leaves out dots that would cover a newer one. */
@@ -451,6 +471,8 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		private val log = PlatformUtil.getLog(BacktrackHelper::class.java)
 		private const val STAYS = "stays"
 		private const val PARKING = "parking"
+		private const val PLACE = "dot_place"
+		private const val GATED = "dots_gated_since"
 		private const val MAX_ERROR = 150f
 		private const val MAX_AGE = 10 * DateUtils.MINUTE_IN_MILLIS
 		private const val MIN_GAP = 5000L
@@ -458,6 +480,8 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		/** Longer than it takes to decide that the car was parked. */
 		private const val STILL_AFTER = 7 * DateUtils.MINUTE_IN_MILLIS
 		private const val MAX_DOTS = 4000
+		/** Degrees, about a kilometre. */
+		private const val NEAR = 0.01
 
 		private val notCars = listOf(ApplicationMode.PUBLIC_TRANSPORT, ApplicationMode.BICYCLE, ApplicationMode.EBIKE,
 			ApplicationMode.TRAIN, ApplicationMode.BOAT, ApplicationMode.AIRCRAFT)

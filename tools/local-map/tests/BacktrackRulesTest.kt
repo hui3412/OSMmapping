@@ -353,7 +353,77 @@ private fun restore(text: String, stay: Stay) {
 	check("empty history read back", !refused(empty.toString()))
 }
 
+/** The dots as BacktrackHelper makes them, and what of it the map shows. */
+private class Drawn(trip: Trip, held: Boolean = true) {
+	val dots = ArrayList<BacktrackDot>()
+	private val saved = java.util.TreeMap<Long, Stay>()
+	val shown: List<BacktrackDot>
+	val places: List<Stay>
+
+	init {
+		val detector = StayDetector()
+		val filter = JumpFilter()
+		var gate = DotGate()
+		for (fix in trip.fixes) {
+			val done = detector.next(fix, NEEDED)
+			for (stay in done) saved[stay.arrival] = stay
+			done.lastOrNull()?.let { if (it.open && held) gate.rest(it.lat, it.lon) }
+			for (good in filter.next(fix)) for (out in gate.next(good)) {
+				if (dots.lastOrNull()?.let { out.distanceTo(it.lat, it.lon) >= maxOf(50.0, out.accuracy.toDouble()) } != false) {
+					dots.add(BacktrackDot(out.time, out.lat, out.lon))
+				}
+			}
+		}
+		for (stay in detector.finish(NEEDED)) saved[stay.arrival] = stay
+		val all = StayDots.of(saved.values.toList(), if (held) 0L else Long.MAX_VALUE) { from, to -> dots.filter { it.time in from until to } }
+		shown = dots.filterNot { all.covers(it) }
+		places = all.places(0)
+	}
+}
+
+/** Indoors: the position wanders up to about 130 m away, for minutes at a time, and says it is quite precise. */
+private fun Trip.wander(hours: Int, seed: Long) = apply {
+	val random = Random(seed)
+	repeat(hours * 6) {
+		stay(300 + random.nextInt(300))
+		val dx = 60 + random.nextDouble() * 60
+		repeat(1 + random.nextInt(6)) { time += step; fix(dx = dx, accuracy = 15f) }
+	}
+	stay(600)
+}
+
+private fun stayDots() {
+	for (seed in 1L..20L) {
+		val home = Trip().go(900, 1.4).also { it.stay(900) }.wander(8, seed)
+		val door = home.x
+		fun atHome(dot: BacktrackDot) = Geo.distance(dot.lat, dot.lon, lat(0.0), lon(door)) < 160 && dot.time > T0 + 16 * MIN
+		check("no patch at home $seed", Drawn(home).shown.none(::atHome) && Drawn(home).dots.count(::atHome) <= 2, Drawn(home).dots.count(::atHome))
+		check("one place $seed", Drawn(home).places.size == 1, Drawn(home).places.size)
+		check("an old patch is hidden $seed", Drawn(home, held = false).shown.none(::atHome), Drawn(home, held = false).shown.count(::atHome))
+		check("the way home is still there $seed", Drawn(home).shown.count { it.lon < lon(door - 160) } > 10)
+	}
+	for (speeds in listOf(true, false)) for (speed in listOf(1.3, 5.0, 12.0)) {
+		val left = Trip(withSpeed = speeds).stay(3600).go(900, speed)
+		val gap = Drawn(left).shown.minOf { Geo.distance(it.lat, it.lon, LAT, LON) }
+		check("the way out from the start, $speed m/s, speed $speeds", gap < 110 + 30 * speed, gap)
+		check("and all of it", Drawn(left).shown.size >= Drawn(left, held = false).shown.size - 1)
+	}
+	val block = Trip().stay(3600).go(120, 1.3).go(120, 1.3, Math.PI / 2).go(120, 1.3, Math.PI).go(120, 1.3, -Math.PI / 2).stay(3600)
+	check("a walk around the block", Drawn(block).shown.isNotEmpty() && Drawn(block).places.size == 1, Drawn(block).shown.size)
+	// The same street, 40 times there and back within a few hours, without a long stop
+	val street = Trip().also { trip -> repeat(40) { trip.go(300, 1.4).go(300, 1.4, Math.PI) } }
+	check("a street used often stays red", Drawn(street).places.isEmpty() && Drawn(street).shown.size == Drawn(street, held = false).dots.size)
+	check("nor at red lights", Drawn(Trip().drive(60)).places.isEmpty())
+	val two = Trip().stay(1200).go(600, 1.4).stay(1200).go(600, 1.4, Math.PI).stay(1200)
+	check("two places, home once", Drawn(two).places.size == 2, Drawn(two).places.size)
+	val gate = DotGate().also { it.rest(LAT, LON) }
+	check("gate kept over a restart", DotGate().also { it.load(gate.save()) }.next(Fix(T0, LAT, LON, 8f)).isEmpty() &&
+		DotGate().also { it.load("") }.next(Fix(T0, LAT, LON, 8f)).size == 1)
+	check("far away after no position for hours", Drawn(Trip().stay(3600).skip(7200, 9000.0).go(600, 1.4)).shown.size >= 9)
+}
+
 fun main() {
+	stayDots()
 	parking()
 	jumps()
 	transit()

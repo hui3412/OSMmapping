@@ -1,5 +1,8 @@
 # What is shown under Settings > About > What's new. Newest version first: the version number on its own line,
 # then one short line for each change. Lines that start with # are not shown.
+5677
+Backtrack: one dark red dot where you stay, instead of a patch of dots around your home
+Backtrack dots and your parked car stay fixed to the map while you scroll
 5676
 The map is drawn by a faster engine
 Roads no longer go missing when zoomed in
