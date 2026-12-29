@@ -108,9 +108,8 @@ object TripInfo {
 				take, links(app))
 		}
 		val now = ZonedDateTime.now(ZoneId.of("America/Toronto"))
-		val midnight = route.day.atStartOfDay(now.zone)
-		val toGo = Duration.between(now, midnight.plusSeconds(route.finish.toLong())).seconds
-		val moving = toGo > 0 && now.isAfter(midnight.plusSeconds(route.leave + 60L))
+		val toGo = Duration.between(now, StmPlanner.dateTime(route.day, route.finish.toLong())).seconds
+		val moving = toGo > 0 && now.isAfter(StmPlanner.dateTime(route.day, route.leave + 60L))
 		val day = if (route.day == now.toLocalDate()) "" else " (" + StmPlanner.dayLabel(route.day) + ")"
 		return join(
 			going(app, moving),

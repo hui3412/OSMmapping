@@ -137,11 +137,14 @@ object StmPlanner {
 	private fun chosen(): Search? {
 		val search = selected ?: return null
 		if (search.live) return search
-		val end = search.date.atStartOfDay(zone).plusSeconds(if (search.efficient) NIGHT_END else search.seconds + OVER_AFTER)
+		val end = dateTime(search.date, if (search.efficient) NIGHT_END else search.seconds + OVER_AFTER)
 		if (selectedAt?.isBefore(end) != true || ZonedDateTime.now(zone).isBefore(end)) return search
 		selected = null
 		return null
 	}
+
+	/** The clock time of timetable seconds. Adding them to midnight as real time is an hour off when the clocks change. */
+	internal fun dateTime(day: LocalDate, seconds: Long): ZonedDateTime = day.atStartOfDay().plusSeconds(seconds).atZone(zone)
 
 	/** The chosen time for trips with stops. */
 	internal class Moment(val date: LocalDate, val seconds: Int, val arrive: Boolean, val daily: Boolean) {
