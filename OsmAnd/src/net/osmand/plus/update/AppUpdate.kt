@@ -398,6 +398,8 @@ class AppUpdate private constructor(private val app: OsmandApplication) {
 	}
 
 	private fun abandonSessions() {
+		// A notification saying it is ready would now only fail
+		if (prefs.contains(SESSION)) UpdateService.hideResult(app)
 		prefs.edit().remove(SESSION).remove(SESSION_SHA).commit()
 		installer.mySessions.forEach { abandon(it.sessionId) }
 	}
