@@ -453,7 +453,7 @@ public class MapRenderRepositories {
 
 					@Override
 					public boolean isCancelled() {
-						return !interrupted;
+						return interrupted;
 					}
 				});
 			}

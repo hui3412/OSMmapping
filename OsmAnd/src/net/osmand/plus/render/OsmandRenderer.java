@@ -942,7 +942,9 @@ public class OsmandRenderer {
 				}
 				path.lineTo(p.x, p.y);
 			}
-			prev = p;
+			// a copy: calcPoint() always answers with the same object, and a straight road
+			// that crosses the picture without a point in it would not be drawn
+			prev = new PointF(p.x, p.y);
 		}
 		if (!intersect) {
 //			System.err.println("Not intersect ");
