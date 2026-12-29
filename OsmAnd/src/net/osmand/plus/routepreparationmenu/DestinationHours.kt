@@ -5,10 +5,13 @@ import android.widget.TextView
 import net.osmand.PlatformUtil
 import net.osmand.data.Amenity
 import net.osmand.data.FavouritePoint
+import net.osmand.data.LatLon
+import net.osmand.data.PointDescription
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.helpers.AmenityExtensionsHelper
 import net.osmand.plus.helpers.TargetPoint
+import net.osmand.plus.parkwalk.ParkWalk
 import net.osmand.plus.stm.ScheduledResult
 import net.osmand.plus.stm.StmPlanner
 import net.osmand.plus.utils.OsmAndFormatter
@@ -20,7 +23,8 @@ import java.util.concurrent.Executors
 
 /**
  * "Closes 21:00 · you arrive 21:10" on the route screen. The hours come from the maps on the phone, by the position and
- * name of the destination. So it does not matter where the destination was chosen.
+ * name of the destination. So it does not matter where the destination was chosen. With a parking near it, the
+ * question is about the place itself, after the walk.
  */
 object DestinationHours {
 
@@ -38,10 +42,13 @@ object DestinationHours {
 
 	/** For a car, bike or walking route, [seconds] from now. [changed] runs when the line appears later. */
 	@JvmStatic
-	fun show(view: TextView, seconds: Int, changed: Runnable) =
-		show(view, System.currentTimeMillis() + seconds * 1000L, TimeZone.getDefault(), changed) {
+	fun show(view: TextView, seconds: Int, changed: Runnable) {
+		val app = view.context.applicationContext as OsmandApplication
+		val walk = ParkWalk.atEnd(app)?.seconds ?: 0
+		show(view, System.currentTimeMillis() + (seconds + walk) * 1000L, TimeZone.getDefault(), changed) {
 			OsmAndFormatter.getFormattedTimeShort(it.timeInMillis / 1000, false)
 		}
+	}
 
 	/** For a trip with a timetable. */
 	@JvmStatic
@@ -73,7 +80,10 @@ object DestinationHours {
 	}
 
 	private fun find(app: OsmandApplication, done: (String?) -> Unit) {
-		val target = app.targetPointsHelper.pointToNavigate
+		val walk = ParkWalk.atEnd(app)
+		val target = if (walk == null) app.targetPointsHelper.pointToNavigate else LatLon(walk.lat, walk.lon).let {
+			TargetPoint(it, PointDescription.deserializeFromString(walk.name, it))
+		}
 		// While the app starts the maps are not ready
 		if (target == null || app.isApplicationInitializing) return
 		val key = "${target.latitude},${target.longitude},${target.onlyName}"
