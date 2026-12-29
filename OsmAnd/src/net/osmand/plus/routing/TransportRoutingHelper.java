@@ -870,7 +870,9 @@ public class TransportRoutingHelper {
 				return;
 			}
 			synchronized (transportRoutingHelper) {
-				if (transportRoutingHelper.lastTask != this) return;
+				// Also stopped since the check above, by a cleared route
+				if (transportRoutingHelper.lastTask != this || (params.calculationProgress.isCancelled
+						&& !params.calculationProgress.memoryLimitExceeded)) return;
 				transportRoutingHelper.routes = res;
 				transportRoutingHelper.walkingRouteSegments = walkingRouteSegments;
 				if (res != null) {
