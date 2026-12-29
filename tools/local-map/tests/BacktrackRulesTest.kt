@@ -412,8 +412,9 @@ private fun stayDots() {
 	check("a walk around the block", Drawn(block).shown.isNotEmpty() && Drawn(block).places.size == 1, Drawn(block).shown.size)
 	// The same street, 40 times there and back within a few hours, without a long stop
 	val street = Trip().also { trip -> repeat(40) { trip.go(300, 1.4).go(300, 1.4, Math.PI) } }
-	check("a street used often stays red", Drawn(street).places.isEmpty() && Drawn(street).shown.size >= 0.9 * Drawn(street, held = false).dots.size,
-		"${Drawn(street).places.size} places, ${Drawn(street).shown.size} of ${Drawn(street, held = false).dots.size}")
+	val red = Drawn(street)
+	val blank = (0..420 step 10).filter { x -> red.shown.none { Geo.distance(it.lat, it.lon, lat(0.0), lon(x.toDouble())) < 50 } }
+	check("a street used often stays red, all of it", red.places.isEmpty() && red.shown.size > 250 && blank.isEmpty(), "$blank ${red.shown.size}")
 	check("nor at red lights", Drawn(Trip().drive(60)).places.isEmpty())
 	val two = Trip().stay(1200).go(600, 1.4).stay(1200).go(600, 1.4, Math.PI).stay(1200)
 	check("two places, home once", Drawn(two).places.size == 2, Drawn(two).places.size)
