@@ -93,6 +93,10 @@ android {
 	//}
 
 	sourceSets {
+		main {
+			// the code Android compiles ahead of time after an install
+			baselineProfiles.srcDir "baseline-profile"
+		}
 		debug {
 			manifest.srcFile "AndroidManifest-debug.xml"
 		}

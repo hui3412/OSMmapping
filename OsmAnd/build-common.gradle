@@ -105,7 +105,9 @@ android {
 
 	buildTypes {
 		debug {
-			debuggable true
+			// this is the variant that is released: Android runs debuggable apps without its optimisations, and
+			// with checks on every call from C++. For a debugger: ./gradlew ... -Pdebuggable
+			debuggable project.hasProperty("debuggable")
 		}
 		release {
 			debuggable false

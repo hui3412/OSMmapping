@@ -108,6 +108,10 @@ outside the maps on the phone are left out (`HHRoutePlanner.excludePointsOutside
 It comes from the official nightly APK (`https://download.osmand.net/latest-night-build/OsmAnd-default.apk`, `lib/arm64-v8a`). When you update OsmAnd's
 sources, take the library of the same week too. "Version 2" in Settings > General draws with the graphics chip and scrolls smoothest.
 
+The released variant is called Debug but must not be *debuggable* (`OsmAnd/build-common.gradle`): Android runs a debuggable app without
+its optimisations and checks every JNI call. Versions up to 5675 were. `OsmAnd/baseline-profile` lists the code that is compiled ahead of
+time.
+
 ## Build
 
 Linux, JDK 21, about 15 GB of free disk and 12 GB of memory (the build runs `-Xmx8g`).
