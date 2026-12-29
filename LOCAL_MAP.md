@@ -110,7 +110,7 @@ sources, take the library of the same week too. "Version 2" in Settings > Genera
 
 The released variant is called Debug but must not be *debuggable* (`OsmAnd/build-common.gradle`): Android runs a debuggable app without
 its optimisations and checks every JNI call. Versions up to 5675 were. `OsmAnd/baseline-profile` lists the code that is compiled ahead of
-time.
+time (`tools/local-map/make_profile.py` writes it from a built app).
 
 ## Build
 

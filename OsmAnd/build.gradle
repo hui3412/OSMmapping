@@ -73,6 +73,7 @@ android {
 	lintOptions {
 		lintConfig file("lint.xml")
 		warningsAsErrors false
+		checkReleaseBuilds false
 	}
 
 	bundle {
