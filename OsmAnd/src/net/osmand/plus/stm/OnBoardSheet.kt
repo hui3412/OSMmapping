@@ -46,6 +46,8 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 	internal class Kept : ViewModel() {
 		internal var page: (OnBoardSheet.() -> Unit)? = null
 		internal var guesses: List<OnBoardRide> = emptyList()
+		/** In the field of [chooseLine]. */
+		internal var typed = ""
 	}
 
 	private val kept by lazy { ViewModelProvider(this)[Kept::class.java] }
@@ -298,7 +300,8 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 				groups.add(Triple(name, card, views))
 			}
 			field.doAfterTextChanged { typed ->
-				val wanted = typed.toString().trim()
+				kept.typed = typed.toString()
+				val wanted = kept.typed.trim()
 				for ((ref, view) in rows) view.visibility = if (ref.contains(wanted, true)) View.VISIBLE else View.GONE
 				for ((name, card, views) in groups) {
 					val shown = if (views.any { it.visibility == View.VISIBLE }) View.VISIBLE else View.GONE
@@ -306,6 +309,7 @@ class OnBoardSheet : BottomSheetDialogFragment(), OsmAndLocationListener {
 					card.visibility = shown
 				}
 			}
+			field.setText(kept.typed)
 		}
 	}
 

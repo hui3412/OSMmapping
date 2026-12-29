@@ -49,6 +49,8 @@ class AlongRouteSheet : BottomSheetDialogFragment() {
 	private var search: AlongSearch? = null
 	private var results: List<Result> = emptyList()
 	private val searchTyped = Runnable { find(null) }
+	/** For a new view without a new sheet, as when the phone changes to dark. */
+	private var kept: Bundle? = null
 
 	override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
 		night = app.daynightHelper.isNightMode(ThemeUsageContext.OVER_MAP)
@@ -102,7 +104,8 @@ class AlongRouteSheet : BottomSheetDialogFragment() {
 			isFillViewport = true
 			minimumHeight = dialog.behavior.peekHeight
 		})
-		var before = savedInstanceState?.getString(TYPED).orEmpty()
+		val saved = savedInstanceState ?: kept
+		var before = saved?.getString(TYPED).orEmpty()
 		field.setText(before)
 		clear.isVisible = before.isNotEmpty()
 		field.doAfterTextChanged {
@@ -113,8 +116,8 @@ class AlongRouteSheet : BottomSheetDialogFragment() {
 				onTyped()
 			}
 		}
-		chosen = savedInstanceState?.getString(KIND)
-		val searched = savedInstanceState?.getBoolean(SEARCHED) == true
+		chosen = saved?.getString(KIND)
+		val searched = saved?.getBoolean(SEARCHED) == true
 		kinds = KINDS.mapNotNull { PlaceCatalog.button(app, it) }
 		// Also a name of one or two letters, which is only searched when asked for
 		if (chosen != null || searched) find(chosen) else onTyped()
@@ -127,12 +130,17 @@ class AlongRouteSheet : BottomSheetDialogFragment() {
 
 	override fun onSaveInstanceState(outState: Bundle) {
 		super.onSaveInstanceState(outState)
+		save(outState)
+	}
+
+	private fun save(outState: Bundle) {
 		outState.putString(TYPED, field.text.toString())
 		outState.putString(KIND, chosen)
 		outState.putBoolean(SEARCHED, search != null)
 	}
 
 	override fun onDestroyView() {
+		kept = Bundle().also { save(it) }
 		field.removeCallbacks(searchTyped)
 		search?.cancel()
 		super.onDestroyView()
