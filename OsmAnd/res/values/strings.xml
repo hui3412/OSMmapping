@@ -29,7 +29,7 @@
 	<string name="map_menu_directions">Directions</string>
 	<string name="map_menu_transit">Transit</string>
 	<string name="map_menu_voice">Voice</string>
-	<string name="map_menu_dark_map">Dark map</string>
+	<string name="map_menu_dark_map">Dark mode</string>
 	<string name="map_search_panel">Search bar on the map</string>
 	<string name="map_search_panel_descr">Search, directions and the menu in one card. Turn off to use separate buttons.</string>
 	<string name="hours_holiday_today">holiday today</string>

@@ -45,6 +45,8 @@ class BacktrackFragment : BaseSettingsFragment() {
 		listOf(
 			Choice(settings.BACKTRACK_DISTANCE, R.string.backtrack_distance, R.string.backtrack_distance_hint,
 				listOf(20, 30, 50, 75, 100, 150, 200, 300, 500, 1000)) { OsmAndFormatter.getFormattedDistance(it.toFloat(), app) },
+			Choice(settings.BACKTRACK_IGNORE, R.string.backtrack_ignore, R.string.backtrack_ignore_hint,
+				listOf(20, 50, 100)) { OsmAndFormatter.getFormattedDistance(it.toFloat(), app) },
 			Choice(settings.BACKTRACK_INTERVAL_SEC, R.string.backtrack_interval, R.string.backtrack_interval_hint,
 				listOf(10, 20, 30, 60, 120, 300, 600)) {
 				if (it < 60) getString(R.string.backtrack_seconds, it) else getString(R.string.backtrack_minutes, it / 60)

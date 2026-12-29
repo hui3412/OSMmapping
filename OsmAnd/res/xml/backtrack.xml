@@ -181,6 +181,12 @@
 		android:title="@string/backtrack_distance" />
 
 	<Preference
+		android:key="backtrack_ignore"
+		android:layout="@layout/backtrack_value_row"
+		android:persistent="false"
+		android:title="@string/backtrack_ignore" />
+
+	<Preference
 		android:key="backtrack_interval"
 		android:layout="@layout/backtrack_value_row"
 		android:persistent="false"

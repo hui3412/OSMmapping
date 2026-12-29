@@ -121,7 +121,7 @@ class NearbyPlacesAdapter(
 			val osmanPoiType = item.osmandPoiKey
 			val itemType = osmanPoiType ?: item.subType
 			val subType = poiTypes.getPoiTypeByKey(itemType)
-			val nightMode = app.daynightHelper.isNightMode(app.settings.applicationMode, ThemeUsageContext.MAP)
+			val nightMode = app.daynightHelper.isNightMode(app.settings.applicationMode, ThemeUsageContext.APP)
 			val poiIcon = QuickSearchListItem.getAmenityTypeIcon(
 				app,
 				item,

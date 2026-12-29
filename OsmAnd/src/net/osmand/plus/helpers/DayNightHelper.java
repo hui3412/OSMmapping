@@ -139,14 +139,10 @@ public class DayNightHelper implements SensorEventListener {
 			}
 		}
 		boolean appNightMode = !settings.isLightContentForMode(appMode);
-		if (usageContext == ThemeUsageContext.APP) {
-			return appNightMode;
-		}
-
-		if (usageContext == ThemeUsageContext.OVER_MAP && appNightMode) {
-			// Use Dark theme for UI over map if App Theme is Dark
+		if (usageContext != ThemeUsageContext.MAP && appNightMode) {
 			return true;
 		}
+		// Otherwise all screens are as dark or light as the map
 
 		DayNightMode dayNightMode = settings.DAYNIGHT_MODE.getModeValue(appMode);
 		if (externalMapThemeProvider != null) {
@@ -187,6 +183,19 @@ public class DayNightHelper implements SensorEventListener {
 			return appNightMode;
 		}
 		return false;
+	}
+
+	/** Turns the map and all screens dark or light. */
+	public void setNightMode(boolean night) {
+		ApplicationMode appMode = settings.getApplicationMode();
+		// Back to following the sun where that is normal for this mode, unless that would not be right now
+		settings.DAYNIGHT_MODE.resetModeToDefault(appMode);
+		if (isNightMode(appMode, ThemeUsageContext.MAP) != night) {
+			settings.DAYNIGHT_MODE.setModeValue(appMode, night ? DayNightMode.NIGHT : DayNightMode.DAY);
+		}
+		if (!night && !settings.isLightContentForMode(appMode)) {
+			settings.OSMAND_THEME.setModeValue(appMode, OsmandSettings.OSMAND_LIGHT_THEME);
+		}
 	}
 
 	public boolean isNightModeForCar(@NotNull CarContext carContext) {

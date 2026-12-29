@@ -666,6 +666,8 @@ public class MapInfoLayer extends OsmandMapLayer implements ICoveredScreenRectPr
 				container.applyPanelAppearance(topAppearance);
 			}
 			androidAutoMapPlaceholderView.updateNightMode(nightMode);
+			// Screens opened from here on follow the map
+			app.applyTheme(mapActivity);
 		}
 		if (updateSystemBars) {
 			systemBarsInitialized = true;

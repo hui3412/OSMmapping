@@ -15,6 +15,7 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.settings.enums.DayNightMode;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.helpers.DayNightHelper;
 import net.osmand.plus.quickaction.QuickAction;
 import net.osmand.plus.quickaction.QuickActionType;
 import net.osmand.plus.settings.enums.ThemeUsageContext;
@@ -33,11 +34,8 @@ public class DayNightModeAction extends QuickAction {
 
 	@Override
 	public void execute(@NonNull MapActivity mapActivity, @Nullable Bundle params) {
-		if (mapActivity.getApp().getDaynightHelper().isNightMode(ThemeUsageContext.MAP)) {
-			mapActivity.getSettings().DAYNIGHT_MODE.set(DayNightMode.DAY);
-		} else {
-			mapActivity.getSettings().DAYNIGHT_MODE.set(DayNightMode.NIGHT);
-		}
+		DayNightHelper helper = mapActivity.getApp().getDaynightHelper();
+		helper.setNightMode(!helper.isNightMode(ThemeUsageContext.MAP));
 	}
 
 	@Override

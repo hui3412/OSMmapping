@@ -165,7 +165,8 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		lastFix = fix
 		// The stays have their own rule for positions that are wrong
 		val done = stays.next(fix, stayTime())
-		done.lastOrNull()?.let { if (it.open) gate.rest(it.lat, it.lon) }
+		val radius = settings.BACKTRACK_IGNORE.get()
+		if (stays.restingSince.let { it > 0 && fix.time - it >= SETTLED }) gate.rest(stays.centerLat, stays.centerLon, fix, radius)
 		// The dot of a new place is drawn at once
 		val arrived = done.lastOrNull()?.takeIf { it.open && it.arrival != drawnStay }
 		val find = settings.BACKTRACK_PARKING.get()
@@ -174,7 +175,7 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		parking.interval = settings.BACKTRACK_INTERVAL_SEC.get() * 1000L
 		var parked: ParkedCar? = null
 		for (good in jumps.next(fix)) {
-			if (good.accuracy <= MAX_ERROR) gate.next(good).forEach { addDot(it) }
+			if (good.accuracy <= MAX_ERROR) gate.next(good, radius).forEach { addDot(it) }
 			if (find) parked = parking.next(good, travel()) ?: parked
 		}
 		if (parked != null) park(parked)
@@ -476,6 +477,8 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		private const val MAX_ERROR = 150f
 		private const val MAX_AGE = 10 * DateUtils.MINUTE_IN_MILLIS
 		private const val MIN_GAP = 5000L
+		/** Longer than a red light. */
+		private const val SETTLED = 3 * DateUtils.MINUTE_IN_MILLIS
 		private const val SAVE_EVERY = DateUtils.MINUTE_IN_MILLIS
 		/** Longer than it takes to decide that the car was parked. */
 		private const val STILL_AFTER = 7 * DateUtils.MINUTE_IN_MILLIS

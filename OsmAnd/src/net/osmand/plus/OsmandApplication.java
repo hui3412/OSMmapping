@@ -94,6 +94,7 @@ import net.osmand.plus.plugins.osmedit.oauth.OsmOAuthHelper;
 import net.osmand.plus.plugins.rastermaps.DownloadTilesHelper;
 import net.osmand.plus.plugins.weather.OfflineForecastHelper;
 import net.osmand.plus.plugins.weather.WeatherHelper;
+import net.osmand.plus.settings.enums.ThemeUsageContext;
 import net.osmand.plus.settings.coordinates.CoordinateFormatHelper;
 import net.osmand.plus.poi.PoiFiltersHelper;
 import net.osmand.plus.quickaction.MapButtonsHelper;
@@ -1073,7 +1074,7 @@ public class OsmandApplication extends MultiDexApplication {
 	public void applyTheme(@NonNull Context context) {
 		int themeId;
 		boolean noAnimation = settings.DO_NOT_USE_ANIMATIONS.get();
-		if (!settings.isLightContent()) {
+		if (daynightHelper != null ? daynightHelper.isNightMode(ThemeUsageContext.APP) : !settings.isLightContent()) {
 			themeId = noAnimation ? R.style.OsmandDarkTheme_NoAnimation : R.style.OsmandDarkTheme;
 		} else {
 			themeId = noAnimation ? R.style.OsmandLightTheme_NoAnimation : R.style.OsmandLightTheme;

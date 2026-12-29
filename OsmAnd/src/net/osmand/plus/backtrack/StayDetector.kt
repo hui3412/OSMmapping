@@ -21,6 +21,9 @@ class StayDetector {
 	/** Since when the user has been in one place, or 0 when moving. */
 	val restingSince get() = if (outside.isEmpty()) start else 0L
 
+	val centerLat get() = lat
+	val centerLon get() = lon
+
 	/** Returns the stays to save. One with an arrival that was saved before replaces it. */
 	fun next(fix: Fix, needed: Long): List<Stay> {
 		if (fix.accuracy > MAX_ERROR) return emptyList()

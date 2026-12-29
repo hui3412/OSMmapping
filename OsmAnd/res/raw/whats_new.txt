@@ -2,7 +2,9 @@
 # then one short line for each change. Lines that start with # are not shown.
 5677
 Backtrack: one dark red dot where you stay, instead of a patch of dots around your home
+A position that jumps away and back is left out, a short walk is kept. Ignore small moves of 20, 50 or 100 m in Spacing and history
 Backtrack dots and your parked car stay fixed to the map while you scroll
+Dark mode now covers Search and all other pages, not only the map
 5676
 The map is drawn by a faster engine
 Roads no longer go missing when zoomed in

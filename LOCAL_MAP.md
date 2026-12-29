@@ -95,6 +95,9 @@ How the map itself is drawn has been left alone so far.
   must use `ColorUtilities.getAppBarContentColor()` or `?attr/app_bar_primary_item_color`, never white.
   `osmand_orange` keeps its name but is now the blue accent.
 
+- **Dark mode:** one rule in `helpers/DayNightHelper.isNightMode`: all screens are dark when the map or the app theme is. The moon button and
+  the quick action use `setNightMode`.
+
 - **End of a trip:** `tripend/TripEnd.kt` ends navigation when the app is swiped away or stopped, after an hour in one place
   in the background (15 minutes after arrival, 3 hours with the map open, 4 hours paused), and never brings back an old trip.
 

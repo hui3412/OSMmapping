@@ -64,7 +64,7 @@ public class QuickSearchWikiItem extends QuickSearchListItem {
 
 	@NonNull
 	private Drawable getPoiTypeIcon(@NonNull OsmandApplication app, @NonNull Amenity amenity) {
-		boolean nightMode = app.getDaynightHelper().isNightMode(ThemeUsageContext.MAP);
+		boolean nightMode = app.getDaynightHelper().isNightMode(ThemeUsageContext.APP);
 		Drawable drawable = app.getUIUtilities().getIcon(R.drawable.ic_action_info_dark, nightMode);
 		Drawable iconDrawable = getAmenityTypeIcon(app, amenity, ColorUtilities.getSecondaryIconColorId(nightMode), true);
 		if (iconDrawable != null) {

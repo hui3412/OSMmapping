@@ -41,7 +41,6 @@ import net.osmand.plus.routepreparationmenu.AddPointBottomSheetDialog
 import net.osmand.plus.routepreparationmenu.data.PointType
 import net.osmand.plus.search.ShowQuickSearchMode
 import net.osmand.plus.settings.backend.ApplicationMode
-import net.osmand.plus.settings.enums.DayNightMode
 import net.osmand.plus.settings.enums.ThemeUsageContext
 import net.osmand.plus.settings.fragments.BaseSettingsFragment
 import net.osmand.plus.settings.fragments.SettingsCards
@@ -349,11 +348,7 @@ class MapMenuSheet : BottomSheetDialogFragment() {
 		}, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(6) })
 		val darkMap = app.daynightHelper.isNightMode(ThemeUsageContext.MAP)
 		row.addView(toggle(getString(R.string.map_menu_dark_map), R.drawable.ic_action_map_night, darkMap) {
-			// Back to following the sun where that is normal for this mode, unless it would not change anything now
-			settings.DAYNIGHT_MODE.resetModeToDefault(settings.applicationMode)
-			if (app.daynightHelper.isNightMode(ThemeUsageContext.MAP) == darkMap) {
-				settings.DAYNIGHT_MODE.set(if (darkMap) DayNightMode.DAY else DayNightMode.NIGHT)
-			}
+			app.daynightHelper.setNightMode(!darkMap)
 			activity.refreshMapComplete()
 			render(scroll)
 		}, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(4) })

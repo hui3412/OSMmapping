@@ -412,7 +412,8 @@ public class MapControlsLayer extends OsmandMapLayer {
 		boolean showSearchPanel = settings.MAP_SEARCH_PANEL.get() && showBottomMenuButtons && !isRouteDialogOpened
 				&& !isRoutePlanningMode && !app.getRoutingHelper().isFollowingMode()
 				&& !app.getRoutingHelper().isPauseNavigation() && mapActivity.isDrawerAvailable();
-		searchPanelVisible = searchPanel != null && searchPanel.update(showSearchPanel, nightMode);
+		searchPanelVisible = searchPanel != null && searchPanel.update(showSearchPanel,
+				app.getDaynightHelper().isNightMode(ThemeUsageContext.OVER_MAP)); // as the menu and Search that rise from it
 		BatterySaverCard.update(mapActivity, showBottomMenuButtons && !isRouteDialogOpened && !isRoutePlanningMode, nightMode);
 
 		for (MapButton mapButton : getAllMapButtons()) {
