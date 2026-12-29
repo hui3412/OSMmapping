@@ -1,8 +1,8 @@
 package net.osmand.plus.backtrack
 
 /**
- * Lets no dots through while the user stays in one place. Indoors the position jumps over to the neighbours' houses and back:
- * that is left out. When it goes there step by step, the user walked, and the dots follow, also those of the first steps.
+ * Lets no dots through while the user stays in one place, where the position wanders over the neighbours' houses. Only when
+ * the user is farther away than the limit are there dots again, and then also those of the way from the door.
  * No Android in it, so it can be tested on a computer.
  */
 class DotGate {
@@ -10,54 +10,40 @@ class DotGate {
 	private var lat = 0.0
 	private var lon = 0.0
 	private var resting = false
-	private var lastInside: Fix? = null
-	/** Positions outside the place that may turn out to be a way. */
+	/** The positions since the user was last at the place itself: the way out, if it becomes one. */
 	private val waiting = ArrayDeque<Fix>()
 
 	/** The user has been here for a few minutes, and [fix] is the newest position. */
-	fun rest(lat: Double, lon: Double, fix: Fix, radius: Int) {
+	fun rest(lat: Double, lon: Double, fix: Fix, limit: Int) {
 		// The position can also jump and stay there. That is still the first place.
-		if (resting && Geo.distance(lat, lon, this.lat, this.lon) <= LEFT) return
-		// On the way out already
-		if (fix.distanceTo(lat, lon) > radius + fix.accuracy) return
+		if (resting && Geo.distance(lat, lon, this.lat, this.lon) <= limit) return
+		// Someone who walks slowly is always at the edge
+		if (fix.distanceTo(lat, lon) > DOOR + fix.accuracy) return
 		reset()
 		this.lat = lat
 		this.lon = lon
 		resting = true
 	}
 
-	/** Returns the positions that may become dots now, oldest first. Moves within [radius] metres are ignored. */
-	fun next(fix: Fix, radius: Int): List<Fix> {
+	/** Returns the positions that may become dots now, oldest first. [limit] is how far away the user has left, in metres. */
+	fun next(fix: Fix, limit: Int): List<Fix> {
 		if (!resting) return listOf(fix)
-		if (fix.time < (waiting.lastOrNull() ?: lastInside ?: fix).time) { // The clock was set back
+		if (fix.time < (waiting.lastOrNull() ?: fix).time) waiting.clear() // The clock was set back
+		if (fix.distanceTo(lat, lon) <= DOOR + fix.accuracy) {
 			waiting.clear()
-			lastInside = null
-		}
-		if (fix.distanceTo(lat, lon) <= radius + fix.accuracy) {
-			val walk = if (waiting.size >= 2 && isStepByStep(listOfNotNull(lastInside) + waiting + fix)) waiting.toList() else emptyList()
-			waiting.clear()
-			lastInside = fix
-			return walk
+			return emptyList()
 		}
 		waiting.add(fix)
 		while (fix.time - waiting.first().time > WAY_OUT) waiting.removeFirst()
-		val far = waiting.takeLast(2).count { it.distanceTo(lat, lon) > LEFT + it.accuracy } == 2
-		if (!far && (waiting.size < 3 || !isStepByStep(listOfNotNull(lastInside) + waiting))) return emptyList()
+		// One alone may be an error
+		if (waiting.size < 2 || waiting.takeLast(2).any { it.distanceTo(lat, lon) <= limit + it.accuracy }) return emptyList()
 		val out = waiting.toList()
 		reset()
 		return out
 	}
 
-	/** A wrong position comes with one large step, and then stays where it is until it jumps back. */
-	private fun isStepByStep(way: List<Fix>) = way.zipWithNext().all { (from, to) ->
-		val step = from.distanceTo(to)
-		val speed = step / maxOf(1L, to.time - from.time) * 1000
-		step >= MIN_STEP && (step <= MAX_STEP && speed <= WALKING || to.speed >= speed / 2)
-	}
-
 	fun reset() {
 		resting = false
-		lastInside = null
 		waiting.clear()
 	}
 
@@ -73,11 +59,7 @@ class DotGate {
 	}
 
 	private companion object {
-		/** Metres from the place that no wrong position reaches twice in a row. */
-		const val LEFT = 200.0
-		const val WALKING = 2.0
-		const val MIN_STEP = 8.0
-		const val MAX_STEP = 60.0
+		const val DOOR = 50.0
 		const val WAY_OUT = 10 * 60_000L
 	}
 }
@@ -86,7 +68,7 @@ class DotGate {
  * The places on the map: one dot where the user stayed, instead of the dots that were made there in that time. Only time
  * counts, so a street that is used often keeps its dots.
  */
-class StayDots private constructor(private val visits: List<Visit>, private val gated: Long) {
+class StayDots private constructor(private val visits: List<Visit>) {
 
 	private class Visit(var place: Stay, val from: Long, var to: Long)
 
@@ -94,9 +76,40 @@ class StayDots private constructor(private val visits: List<Visit>, private val 
 	fun covers(dot: BacktrackDot): Boolean {
 		val index = visits.binarySearchBy(dot.time) { it.from }
 		val visit = visits.getOrNull(if (index >= 0) index else -index - 2) ?: return false
-		// A short walk belongs to the stay, but its dots are real: DotGate let them through
-		val near = if (dot.time < gated) NEAR else NEAR_GATED
-		return dot.time <= visit.to && Geo.distance(dot.lat, dot.lon, visit.place.lat, visit.place.lon) <= near
+		return dot.time <= visit.to && Geo.distance(dot.lat, dot.lon, visit.place.lat, visit.place.lon) <= HERE
+	}
+
+	/** Dots from before there was a [DotGate] that it would have held back. [dots] are oldest first. */
+	fun drift(dots: List<BacktrackDot>, limit: Int): List<BacktrackDot> {
+		val drift = ArrayList<BacktrackDot>()
+		var index = 0
+		for ((number, visit) in visits.withIndex()) {
+			val end = visits.getOrNull(number + 1)?.from ?: Long.MAX_VALUE
+			while (index < dots.size && dots[index].time < visit.from + SETTLED) index++
+			val waiting = ArrayList<BacktrackDot>()
+			fun away(dot: BacktrackDot) = Geo.distance(dot.lat, dot.lon, visit.place.lat, visit.place.lon)
+			var left = false
+			while (index < dots.size && dots[index].time < end) {
+				val dot = dots[index]
+				if (dot.time > visit.to && (left || waiting.isEmpty())) break
+				index++
+				if (away(dot) <= HERE) {
+					drift.addAll(waiting)
+					drift.add(dot)
+					waiting.clear()
+					left = false
+				} else if (!left) {
+					waiting.add(dot)
+					if (waiting.size >= 2 && waiting.takeLast(2).all { away(it) > limit }) {
+						drift.addAll(waiting.filter { dot.time - it.time > WAY_OUT })
+						waiting.clear()
+						left = true
+					}
+				}
+			}
+			drift.addAll(waiting.filter { it.time <= visit.to })
+		}
+		return drift
 	}
 
 	/** One for each place, with the times of the last visit since then. Newest first. */
@@ -114,12 +127,14 @@ class StayDots private constructor(private val visits: List<Visit>, private val 
 	companion object {
 		/** A wandering position gets this far. */
 		private const val WANDER = 150.0
-		private const val NEAR = 200.0
-		private const val NEAR_GATED = 60.0
+		private const val HERE = 60.0
+		/** The dots of the arrival stay. */
+		private const val SETTLED = 3 * 60_000L
+		private const val WAY_OUT = 10 * 60_000L
 		private const val MAX_GAP = 60 * 60_000L
 
-		/** [stays] are oldest first. [gated] is since when a [DotGate] is used. [dots] returns the ones made between two times. */
-		fun of(stays: List<Stay>, gated: Long, dots: (Long, Long) -> List<BacktrackDot>): StayDots {
+		/** [stays] are oldest first. [dots] returns the ones made between two times. */
+		fun of(stays: List<Stay>, dots: (Long, Long) -> List<BacktrackDot>): StayDots {
 			val visits = ArrayList<Visit>()
 			for (stay in stays) {
 				val last = visits.lastOrNull()
@@ -134,7 +149,7 @@ class StayDots private constructor(private val visits: List<Visit>, private val 
 					visits.add(Visit(stay, maxOf(stay.arrival, last?.let { it.to + 1 } ?: 0L), stay.departure))
 				}
 			}
-			return StayDots(visits, gated)
+			return StayDots(visits)
 		}
 	}
 }

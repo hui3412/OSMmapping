@@ -22,8 +22,8 @@
 	<string name="backtrack_details">Spacing and history</string>
 	<string name="backtrack_distance">Distance between dots</string>
 	<string name="backtrack_distance_hint">A new dot appears after you have moved this far.</string>
-	<string name="backtrack_ignore">Ignore small moves</string>
-	<string name="backtrack_ignore_hint">While you stay somewhere, moves shorter than this add no dots.</string>
+	<string name="backtrack_ignore">Ignore moves around a place</string>
+	<string name="backtrack_ignore_hint">After a few minutes in one place, no dots are added until you are this far away. Then the way from the door is filled in.</string>
 	<string name="backtrack_interval">Check position</string>
 	<string name="backtrack_interval_hint">How often to look. Less often saves battery, but fast trips get fewer dots.</string>
 	<string name="backtrack_seconds">Every %1$d sec</string>

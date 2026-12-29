@@ -60,7 +60,6 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 	private val jumps = JumpFilter()
 	private val gate = DotGate()
 	private var drawnStay = 0L
-	private var gated = 0L
 	private var lastDot: BacktrackDot? = null
 	private var lastFix: Fix? = null
 	private var lastSaved = 0L
@@ -97,7 +96,7 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 			store.state(STAYS)?.let { stays.load(it) }
 			store.state(PARKING)?.let { parking.load(it) }
 			store.state(PLACE)?.let { gate.load(it) }
-			gated = store.state(GATED)?.toLongOrNull() ?: System.currentTimeMillis().also { store.saveState(mapOf(GATED to "$it")) }
+			if (store.state(TIDIED) == null) tidy()
 			lastDot = store.lastDot()
 			car = store.parked(false)
 			bike = store.parked(true)
@@ -135,6 +134,14 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		changed()
 	}
 
+	/** Takes the dots out of the way that were only made because the position wandered while the user stayed somewhere. */
+	private fun tidy() {
+		val dots = store.dots(0, Long.MAX_VALUE)
+		val drift = StayDots.of(store.stays()) { from, to -> store.dots(from, to) }.drift(dots, settings.BACKTRACK_IGNORE.get())
+		store.putAside(drift, mapOf(TIDIED to "1"))
+		log.info("Backtrack: ${drift.size} of ${dots.size} dots put aside")
+	}
+
 	private fun clean() {
 		lastCleaned = System.currentTimeMillis()
 		val days = settings.BACKTRACK_KEEP_DAYS.get()
@@ -165,8 +172,8 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		lastFix = fix
 		// The stays have their own rule for positions that are wrong
 		val done = stays.next(fix, stayTime())
-		val radius = settings.BACKTRACK_IGNORE.get()
-		if (stays.restingSince.let { it > 0 && fix.time - it >= SETTLED }) gate.rest(stays.centerLat, stays.centerLon, fix, radius)
+		val limit = settings.BACKTRACK_IGNORE.get()
+		if (stays.restingSince.let { it > 0 && fix.time - it >= SETTLED }) gate.rest(stays.centerLat, stays.centerLon, fix, limit)
 		// The dot of a new place is drawn at once
 		val arrived = done.lastOrNull()?.takeIf { it.open && it.arrival != drawnStay }
 		val find = settings.BACKTRACK_PARKING.get()
@@ -175,7 +182,7 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		parking.interval = settings.BACKTRACK_INTERVAL_SEC.get() * 1000L
 		var parked: ParkedCar? = null
 		for (good in jumps.next(fix)) {
-			if (good.accuracy <= MAX_ERROR) gate.next(good, radius).forEach { addDot(it) }
+			if (good.accuracy <= MAX_ERROR) gate.next(good, limit).forEach { addDot(it) }
 			if (find) parked = parking.next(good, travel()) ?: parked
 		}
 		if (parked != null) park(parked)
@@ -314,7 +321,7 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		lastFix = null
 		BacktrackExport.deleteFiles(app)
 		store.clear()
-		store.saveState(mapOf(ParkingLink.JOINED to "1", GATED to "$gated"))
+		store.saveState(mapOf(ParkingLink.JOINED to "1", TIDIED to "1"))
 		app.runInUIThread {
 			link.onHistoryCleared()
 			showDay(null)
@@ -329,6 +336,8 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		try {
 			val input = open() ?: throw IOException("Cannot open the file")
 			added = input.bufferedReader().use { file -> store.restore { BacktrackReader(it).read(file) } }
+			// The file may be from an older version
+			if (added != 0) tidy()
 			lastDot = store.lastDot()
 			changed()
 		} finally {
@@ -449,7 +458,7 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		// A place outside the area can still have wandering dots in it
 		val stays = if (day != null) store.stays(day.from, day.to)
 			else store.staysIn(area.left - NEAR, area.top + NEAR, area.right + NEAR, area.bottom - NEAR).filter { it.departure >= since }
-		val places = StayDots.of(stays, gated) { from, to -> store.dots(from, to) }
+		val places = StayDots.of(stays) { from, to -> store.dots(from, to) }
 		return ShownDots(area, zoom, version, thin(dots.filterNot { places.covers(it) }, area, zoom), places.places(since = 0))
 	}
 
@@ -473,7 +482,7 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		private const val STAYS = "stays"
 		private const val PARKING = "parking"
 		private const val PLACE = "dot_place"
-		private const val GATED = "dots_gated_since"
+		private const val TIDIED = "dots_tidied"
 		private const val MAX_ERROR = 150f
 		private const val MAX_AGE = 10 * DateUtils.MINUTE_IN_MILLIS
 		private const val MIN_GAP = 5000L

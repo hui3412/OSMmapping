@@ -354,7 +354,7 @@ private fun restore(text: String, stay: Stay) {
 }
 
 /** The dots as BacktrackHelper makes them, and what of it the map shows. */
-private class Drawn(trip: Trip, held: Boolean = true, radius: Int = 50) {
+private class Drawn(trip: Trip, held: Boolean = true, limit: Int = 200) {
 	val dots = ArrayList<BacktrackDot>()
 	private val saved = java.util.TreeMap<Long, Stay>()
 	val shown: List<BacktrackDot>
@@ -367,15 +367,16 @@ private class Drawn(trip: Trip, held: Boolean = true, radius: Int = 50) {
 		for (fix in trip.fixes) {
 			val done = detector.next(fix, NEEDED)
 			for (stay in done) saved[stay.arrival] = stay
-			if (held && detector.restingSince.let { it > 0 && fix.time - it >= 3 * MIN }) gate.rest(detector.centerLat, detector.centerLon, fix, radius)
-			for (good in filter.next(fix)) for (out in gate.next(good, radius)) {
+			if (held && detector.restingSince.let { it > 0 && fix.time - it >= 3 * MIN }) gate.rest(detector.centerLat, detector.centerLon, fix, limit)
+			for (good in filter.next(fix)) for (out in gate.next(good, limit)) {
 				if (dots.lastOrNull()?.let { out.distanceTo(it.lat, it.lon) >= maxOf(50.0, out.accuracy.toDouble()) } != false) {
 					dots.add(BacktrackDot(out.time, out.lat, out.lon))
 				}
 			}
 		}
 		for (stay in detector.finish(NEEDED)) saved[stay.arrival] = stay
-		val all = StayDots.of(saved.values.toList(), if (held) 0L else Long.MAX_VALUE) { from, to -> dots.filter { it.time in from until to } }
+		val all = StayDots.of(saved.values.toList()) { from, to -> dots.filter { it.time in from until to } }
+		if (!held) dots.removeAll(all.drift(dots, limit).toSet())
 		shown = dots.filterNot { all.covers(it) }
 		places = all.places(0)
 	}
@@ -408,8 +409,9 @@ private fun stayDots() {
 		check("the way out from the start, $speed m/s, speed $speeds", gap < 110 + 30 * speed, gap)
 		check("and all of it", Drawn(left).shown.size >= Drawn(left, held = false).shown.size - 1)
 	}
-	val block = Trip().stay(3600).go(120, 1.3).go(120, 1.3, Math.PI / 2).go(120, 1.3, Math.PI).go(120, 1.3, -Math.PI / 2).stay(3600)
-	check("a walk around the block", Drawn(block).shown.isNotEmpty() && Drawn(block).places.size == 1, Drawn(block).shown.size)
+	val block = Trip().stay(3600).go(180, 1.3).go(180, 1.3, Math.PI / 2).go(180, 1.3, Math.PI).go(180, 1.3, -Math.PI / 2).stay(3600)
+	val round = Drawn(block)
+	check("a walk around large blocks", round.shown.size >= 7 && round.places.size == 1, round.shown.size)
 	// The same street, 40 times there and back within a few hours, without a long stop
 	val street = Trip().also { trip -> repeat(40) { trip.go(300, 1.4).go(300, 1.4, Math.PI) } }
 	val red = Drawn(street)
@@ -418,18 +420,33 @@ private fun stayDots() {
 	check("nor at red lights", Drawn(Trip().drive(60)).places.isEmpty())
 	val two = Trip().stay(1200).go(600, 1.4).stay(1200).go(600, 1.4, Math.PI).stay(1200)
 	check("two places, home once", Drawn(two).places.size == 2, Drawn(two).places.size)
+	// Dots of an older version, cleaned up
+	for (seconds in listOf(150, 400)) {
+		val old = Drawn(Trip().go(900, 1.4).stay(3600).go(seconds, 1.4).go(seconds, 1.4, Math.PI).stay(3600).go(900, 1.4), held = false)
+		val home = lon(Trip().go(900, 1.4).x)
+		val during = old.shown.filter { it.time in T0 + 20 * MIN..T0 + 100 * MIN }
+		check("old dots: out for $seconds s", if (seconds < 200) during.isEmpty() else during.size in 9..15, during.size)
+		check("old dots: way there and on", old.shown.count { it.time < T0 + 16 * MIN } >= 12 && old.shown.count { it.time > T0 + 120 * MIN } >= 10,
+			old.shown.minOf { Geo.distance(it.lat, it.lon, LAT, home) })
+	}
 	for (speeds in listOf(true, false)) {
 		fun trip() = Trip(withSpeed = speeds).stay(3600)
-		fun made(trip: Trip, radius: Int = 50) = Drawn(trip, radius = radius).shown.size
-		val slow = trip().go(120, 1.2).go(120, 1.2, Math.PI).stay(3600)
-		check("walked away and back is kept, speed $speeds", made(slow) >= 1, made(slow))
-		check("unless such moves are ignored, speed $speeds", made(trip().go(60, 1.2).go(60, 1.2, Math.PI).stay(3600), 100) == 0)
+		fun made(trip: Trip, limit: Int = 200) = Drawn(trip, limit = limit).shown.size
+		fun walk(seconds: Int) = trip().go(seconds, 1.2).go(seconds, 1.2, Math.PI).stay(3600)
+		check("back within 200 m: nothing, speed $speeds", made(walk(150)) == 0)
+		check("farther: the whole way, speed $speeds", made(walk(300)) >= 6, made(walk(300)))
+		check("with a smaller limit, speed $speeds", made(walk(150), 100) >= 2, made(walk(150), 100))
 		val jump = trip().also { t -> repeat(5) { t.time += 30_000; t.fix(dx = 144.0) } }.stay(3600)
-		check("jumped there and back is left out, speed $speeds", made(jump) == 0, made(jump))
+		check("jumped there and back, speed $speeds", made(jump) == 0)
+		val arriving = Trip(withSpeed = speeds).stay(3600).go(1200, 1.3).stay(3600)
+		val end = lon(arriving.x)
+		val last = Drawn(arriving).shown.minOf { Geo.distance(it.lat, it.lon, LAT, end) }
+		check("dots up to the new place, speed $speeds", last < 130 && Drawn(arriving).places.size == 2, last)
 	}
-	val gate = DotGate().also { it.rest(LAT, LON, Fix(T0, LAT, LON, 8f), 50) }
-	check("gate kept over a restart", DotGate().also { it.load(gate.save()) }.next(Fix(T0, LAT, LON, 8f), 50).isEmpty() &&
-		DotGate().also { it.load("") }.next(Fix(T0, LAT, LON, 8f), 50).size == 1)
+	check("a slow stroll", Drawn(Trip().go(3600, 0.9)).shown.size > 25, Drawn(Trip().go(3600, 0.9)).shown.size)
+	val gate = DotGate().also { it.rest(LAT, LON, Fix(T0, LAT, LON, 8f), 200) }
+	check("gate kept over a restart", DotGate().also { it.load(gate.save()) }.next(Fix(T0, LAT, LON, 8f), 200).isEmpty() &&
+		DotGate().also { it.load("") }.next(Fix(T0, LAT, LON, 8f), 200).size == 1)
 	check("far away after no position for hours", Drawn(Trip().stay(3600).skip(7200, 9000.0).go(600, 1.4)).shown.size >= 9)
 }
 

@@ -18,7 +18,7 @@ import java.io.File
  *
  * To draw years of dots quickly, "cells" keeps only the newest dot of each map tile at a few zoom levels.
  */
-class BacktrackStore(private val context: Context, onDamaged: () -> Unit) : SQLiteOpenHelper(context, "backtrack.db", null, 3,
+class BacktrackStore(private val context: Context, onDamaged: () -> Unit) : SQLiteOpenHelper(context, "backtrack.db", null, 4,
 	// Android's own handler deletes a damaged file
 	DatabaseErrorHandler { db ->
 		putAside(context, db)
@@ -34,6 +34,7 @@ class BacktrackStore(private val context: Context, onDamaged: () -> Unit) : SQLi
 		db.execSQL("CREATE TABLE dots (time INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL)")
 		createVersion2(db)
 		createVersion3(db)
+		createVersion4(db)
 	}
 
 	override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -45,6 +46,7 @@ class BacktrackStore(private val context: Context, onDamaged: () -> Unit) : SQLi
 			}
 		}
 		if (oldVersion < 3) createVersion3(db)
+		if (oldVersion < 4) createVersion4(db)
 	}
 
 	private fun createVersion2(db: SQLiteDatabase) {
@@ -63,6 +65,11 @@ class BacktrackStore(private val context: Context, onDamaged: () -> Unit) : SQLi
 		db.execSQL("ALTER TABLE cars ADD COLUMN meter INTEGER NOT NULL DEFAULT 0")
 		db.execSQL("CREATE TABLE bikes (time INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL, " +
 			"manual INTEGER NOT NULL, gone INTEGER NOT NULL, meter INTEGER NOT NULL DEFAULT 0)")
+	}
+
+	/** Dots that are neither shown nor counted: the position was wrong. Kept in case that was a mistake. */
+	private fun createVersion4(db: SQLiteDatabase) {
+		db.execSQL("CREATE TABLE drift (time INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL)")
 	}
 
 	// Dots
@@ -97,6 +104,28 @@ class BacktrackStore(private val context: Context, onDamaged: () -> Unit) : SQLi
 			put("lon", dot.lon)
 		}, SQLiteDatabase.CONFLICT_REPLACE)
 		db.compileStatement(ADD_CELL).use { addCells(it, dot) }
+	}
+
+	/** Moves dots to the table "drift". All of it is done, or nothing. */
+	fun putAside(dots: List<BacktrackDot>, state: Map<String, String>) = change { db ->
+		if (dots.isNotEmpty()) {
+			db.compileStatement("INSERT OR REPLACE INTO drift SELECT time, lat, lon FROM dots WHERE time = ?").use { copy ->
+				db.compileStatement("DELETE FROM dots WHERE time = ?").use { delete ->
+					for (dot in dots) {
+						copy.bindLong(1, dot.time)
+						copy.execute()
+						delete.bindLong(1, dot.time)
+						delete.execute()
+					}
+				}
+			}
+			// A cell may have shown one of them instead of another dot
+			db.delete("cells", null, null)
+			db.compileStatement(ADD_CELL).use { insert ->
+				db.rawQuery("SELECT time, lat, lon FROM dots ORDER BY time", null).use { while (it.moveToNext()) addCells(insert, dot(it)) }
+			}
+		}
+		put(db, state)
 	}
 
 	fun lastDot(): BacktrackDot? = dots("SELECT time, lat, lon FROM dots ORDER BY time DESC LIMIT 1").firstOrNull()
@@ -209,7 +238,9 @@ class BacktrackStore(private val context: Context, onDamaged: () -> Unit) : SQLi
 		if (it.moveToFirst()) it.getString(0) else null
 	}
 
-	fun saveState(values: Map<String, String>) = change { db ->
+	fun saveState(values: Map<String, String>) = change { put(it, values) }
+
+	private fun put(db: SQLiteDatabase, values: Map<String, String>) {
 		for ((name, value) in values) {
 			db.execSQL("INSERT OR REPLACE INTO state (name, value) VALUES (?, ?)", arrayOf(name, value))
 		}
@@ -271,13 +302,14 @@ class BacktrackStore(private val context: Context, onDamaged: () -> Unit) : SQLi
 		val limit = arrayOf("$time")
 		db.delete("dots", "time < ?", limit)
 		db.delete("cells", "time < ?", limit)
+		db.delete("drift", "time < ?", limit)
 		db.delete("stays", "departure < ?", limit)
 		// The car or bike may have been parked for a long time
 		for (table in listOf("cars", "bikes")) db.delete(table, "time < ? AND gone = 1", limit)
 	}
 
 	fun clear() {
-		change { db -> for (table in listOf("dots", "cells", "stays", "cars", "bikes", "state")) db.delete(table, null, null) }
+		change { db -> for (table in listOf("dots", "drift", "cells", "stays", "cars", "bikes", "state")) db.delete(table, null, null) }
 		damagedFolder(context).listFiles()?.forEach { it.delete() }
 		// Gives the space back, so that nothing stays behind in the file
 		try {
