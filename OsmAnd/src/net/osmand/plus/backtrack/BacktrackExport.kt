@@ -17,19 +17,25 @@ import java.time.LocalDate
 import kotlin.concurrent.thread
 
 /** Puts the whole history in one file and opens Android's share sheet, which can also save it. */
-class BacktrackExport(private val activity: MapActivity, private val night: Boolean) {
+class BacktrackExport(activity: MapActivity, private var night: Boolean) {
 
 	private val app = activity.app
+	/** Null while the screen is made again, e.g. when the phone is turned. */
+	private var activity: MapActivity? = activity
 	private val helper = BacktrackHelper.get(app)
 	private var dialog: AlertDialog? = null
 	private var bar: ProgressBar? = null
 	private var writing = false
+	private var percent = 0
+	/** A file that was finished while there was no screen to share it from. */
+	private var waiting: Pair<File, Boolean>? = null
 
 	@Volatile
 	private var cancelled = false
 
 	/** Warns first: the file tells where the user lives. */
 	fun ask() {
+		val activity = activity ?: return
 		dialog = AlertDialog.Builder(UiUtilities.getThemedContext(activity, night)).setTitle(R.string.backtrack_export)
 			.setMessage(R.string.backtrack_export_warning)
 			.setNegativeButton(R.string.shared_string_cancel, null)
@@ -38,14 +44,43 @@ class BacktrackExport(private val activity: MapActivity, private val night: Bool
 
 	fun cancel() {
 		cancelled = true
+		if (running === this) running = null
+		detach()
+	}
+
+	/** The screen goes away. The writing goes on. */
+	fun detach() {
 		dialog?.dismiss()
 		dialog = null
+		bar = null
+		activity = null
+	}
+
+	/** Shows it on the new screen. */
+	fun attach(activity: MapActivity, night: Boolean) {
+		if (this.activity != null) return
+		this.activity = activity
+		this.night = night
+		showProgress()
+		waiting?.let { finish(it.first, it.second) }
 	}
 
 	private fun start() {
+		running = this
+		showProgress()
+		// Addresses that are still missing, but don't wait for long
+		helper.names.lookUp { write() }
+		app.runInUIThread({ write() }, 15_000)
+	}
+
+	private fun showProgress() {
+		val activity = activity ?: return
 		val themed = UiUtilities.getThemedContext(activity, night)
 		fun dp(size: Int) = AndroidUtils.dpToPx(themed, size.toFloat())
-		val progress = ProgressBar(themed, null, android.R.attr.progressBarStyleHorizontal).apply { isIndeterminate = true }
+		val progress = ProgressBar(themed, null, android.R.attr.progressBarStyleHorizontal).apply {
+			isIndeterminate = !writing
+			progress = percent
+		}
 		bar = progress
 		dialog = AlertDialog.Builder(themed).setTitle(R.string.backtrack_export)
 			.setView(LinearLayout(themed).apply {
@@ -59,10 +94,7 @@ class BacktrackExport(private val activity: MapActivity, private val night: Bool
 				addView(progress, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(40)))
 			})
 			.setCancelable(false)
-			.setNegativeButton(R.string.shared_string_cancel) { _, _ -> cancelled = true }.show()
-		// Addresses that are still missing, but don't wait for long
-		helper.names.lookUp { write() }
-		app.runInUIThread({ write() }, 15_000)
+			.setNegativeButton(R.string.shared_string_cancel) { _, _ -> cancel() }.show()
 	}
 
 	private fun write() {
@@ -77,10 +109,13 @@ class BacktrackExport(private val activity: MapActivity, private val night: Bool
 				folder(app).mkdirs()
 				file.bufferedWriter().use { out ->
 					var shown = -1
-					done = BacktrackJson(out).write(source(helper), System.currentTimeMillis()) { percent ->
-						if (percent != shown) {
-							shown = percent
-							app.runInUIThread { bar?.progress = percent }
+					done = BacktrackJson(out).write(source(helper), System.currentTimeMillis()) { value ->
+						if (value != shown) {
+							shown = value
+							app.runInUIThread {
+								percent = value
+								bar?.progress = value
+							}
 						}
 						!cancelled
 					}
@@ -99,6 +134,12 @@ class BacktrackExport(private val activity: MapActivity, private val night: Bool
 			file.delete()
 			return
 		}
+		val activity = activity
+		if (activity == null) {
+			waiting = file to done
+			return
+		}
+		running = null
 		dialog?.dismiss()
 		dialog = null
 		if (!done) return app.showToastMessage(R.string.backtrack_export_failed)
@@ -113,6 +154,10 @@ class BacktrackExport(private val activity: MapActivity, private val night: Bool
 
 	companion object {
 		private val log = PlatformUtil.getLog(BacktrackExport::class.java)
+
+		/** The export that is being written, so that a new screen can show it. */
+		var running: BacktrackExport? = null
+			private set
 
 		private fun folder(app: OsmandApplication) = File(File(app.cacheDir, "share"), "backtrack")
 

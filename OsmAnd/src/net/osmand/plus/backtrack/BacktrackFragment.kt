@@ -64,10 +64,12 @@ class BacktrackFragment : BaseSettingsFragment() {
 		// May have been turned off in the notification
 		findPreference<TwoStatePreference>(settings.BACKTRACK_ON.id)?.isChecked = settings.BACKTRACK_ON.get()
 		helper.names.lookUp { }
+		mapActivity?.let { activity -> BacktrackExport.running?.also { export = it }?.attach(activity, isNightMode) }
 	}
 
 	override fun onDestroyView() {
-		export?.cancel()
+		// Only leaving the page cancels it, not turning the phone
+		export?.let { if (isRemoving) it.cancel() else it.detach() }
 		export = null
 		super.onDestroyView()
 	}

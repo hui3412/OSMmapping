@@ -19,6 +19,7 @@ import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.stm.AccessMode
 import net.osmand.plus.stm.GetOffReminder
 import net.osmand.plus.stm.OnBoard
+import net.osmand.plus.weeklybackup.WeeklyBackup
 import net.osmand.shared.gpx.GpxFile
 import net.osmand.shared.gpx.primitives.Track
 import net.osmand.shared.gpx.primitives.TrkSegment
@@ -42,7 +43,11 @@ class ShownDay(val from: Long, val to: Long)
 class BacktrackHelper private constructor(private val app: OsmandApplication) {
 
 	private val settings = app.settings
-	val store = BacktrackStore(app)
+	val store = BacktrackStore(app) {
+		// The weekly copies from before may be the only whole ones left
+		WeeklyBackup.get(app).keepHistories()
+		BacktrackService.showDamaged(app)
+	}
 	val names = BacktrackNames(app, this)
 
 	private val thread = HandlerThread("Backtrack", Process.THREAD_PRIORITY_BACKGROUND).apply { start() }

@@ -3,12 +3,14 @@ package net.osmand.plus.backtrack
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
+import android.database.DatabaseErrorHandler
 import android.database.SQLException
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.database.sqlite.SQLiteStatement
 import net.osmand.PlatformUtil
 import net.osmand.util.MapUtils
+import java.io.File
 
 /**
  * Where dots, stays and parking spots are kept. They stay on the phone: this file is left out of Android's backup
@@ -16,7 +18,12 @@ import net.osmand.util.MapUtils
  *
  * To draw years of dots quickly, "cells" keeps only the newest dot of each map tile at a few zoom levels.
  */
-class BacktrackStore(context: Context) : SQLiteOpenHelper(context, "backtrack.db", null, 3) {
+class BacktrackStore(private val context: Context, onDamaged: () -> Unit) : SQLiteOpenHelper(context, "backtrack.db", null, 3,
+	// Android's own handler deletes a damaged file
+	DatabaseErrorHandler { db ->
+		putAside(context, db)
+		onDamaged()
+	}) {
 
 	init {
 		// Lets the map read while a position is written
@@ -271,6 +278,7 @@ class BacktrackStore(context: Context) : SQLiteOpenHelper(context, "backtrack.db
 
 	fun clear() {
 		change { db -> for (table in listOf("dots", "cells", "stays", "cars", "bikes", "state")) db.delete(table, null, null) }
+		damagedFolder(context).listFiles()?.forEach { it.delete() }
 		// Gives the space back, so that nothing stays behind in the file
 		try {
 			writableDatabase.execSQL("VACUUM")
@@ -294,6 +302,25 @@ class BacktrackStore(context: Context) : SQLiteOpenHelper(context, "backtrack.db
 
 	companion object {
 		private val log = PlatformUtil.getLog(BacktrackStore::class.java)
+
+		/** Android never backs this folder up by itself. */
+		private fun damagedFolder(context: Context) = File(context.noBackupFilesDir, "backtrack_damaged")
+
+		/** Moves a damaged file out of the way, so that a new one is started and nothing is lost. */
+		private fun putAside(context: Context, db: SQLiteDatabase) {
+			val path = db.path
+			log.error("Backtrack: the history file is damaged")
+			try {
+				// Not yet open when the damage shows while opening; Android then opens it again
+				if (db.isOpen) db.close()
+			} catch (e: RuntimeException) {
+				log.error("Backtrack: cannot close the damaged file", e)
+			}
+			val folder = damagedFolder(context)
+			folder.mkdirs()
+			val name = "backtrack-${System.currentTimeMillis()}.db"
+			for (end in listOf("", "-wal", "-shm", "-journal")) File(path + end).renameTo(File(folder, name + end))
+		}
 		/** Tiles this many levels below the zoom are 8 dp wide on the screen. */
 		const val DETAIL = 5
 		private val LEVELS = intArrayOf(8, 11, 14, 17, 20)

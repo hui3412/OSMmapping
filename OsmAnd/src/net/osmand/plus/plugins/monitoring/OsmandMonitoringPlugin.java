@@ -169,6 +169,11 @@ public class OsmandMonitoringPlugin extends OsmandPlugin {
 	@Override
 	public void mapActivityResume(@NonNull MapActivity activity) {
 		this.mapActivity = activity;
+		// Not started when Android started the app in the background, e.g. after a phone restart
+		NavigationService service = app.getNavigationService();
+		if (isRecordingTrack() && (service == null || !service.isUsedBy(NavigationService.USED_BY_GPX))) {
+			app.startNavigationService(NavigationService.USED_BY_GPX);
+		}
 		if (showDialogWhenActivityResumed) {
 			showDialogWhenActivityResumed = false;
 			askShowTripRecordingDialog(mapActivity);

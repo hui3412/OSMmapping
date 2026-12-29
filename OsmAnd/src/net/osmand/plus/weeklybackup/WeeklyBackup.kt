@@ -159,6 +159,11 @@ class WeeklyBackup private constructor(private val app: OsmandApplication) {
 		}
 	}
 
+	/** The history copies made until now are never deleted. */
+	fun keepHistories() {
+		prefs.edit().remove(HISTORIES).commit()
+	}
+
 	private class Interrupted : IOException("Navigation started")
 
 	private fun workFolder() = File(app.cacheDir, "weekly_backup")

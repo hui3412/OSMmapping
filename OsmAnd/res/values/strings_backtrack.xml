@@ -40,6 +40,8 @@
 	<string name="backtrack_keep_days_confirm">Everything older than %1$s will be deleted now. This cannot be undone.</string>
 	<string name="backtrack_paused">Backtrack is paused</string>
 	<string name="backtrack_paused_descr">Tap to keep recording</string>
+	<string name="backtrack_damaged">Backtrack history was damaged</string>
+	<string name="backtrack_damaged_descr">The file was kept. A weekly copy can be restored in Settings > Backup.</string>
 	<string name="backtrack_restart">Continue after a phone restart</string>
 	<string name="backtrack_restart_descr">Tap and choose “%1$s”. Otherwise a notification reminds you.</string>
 	<string name="backtrack_restart_how">In Android settings, set the location permission to “%1$s”.</string>
