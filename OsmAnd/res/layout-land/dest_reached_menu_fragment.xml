@@ -16,6 +16,10 @@
         android:clickable="true"
         android:orientation="vertical">
 
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -75,6 +79,20 @@
                             app:srcCompat="@drawable/ic_action_remove_dark"/>
 
                     </LinearLayout>
+
+                    <Button
+                        android:id="@+id/walkButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="@dimen/dialog_button_ex_height"
+                        android:drawablePadding="12dp"
+                        android:gravity="start|center_vertical"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="12dp"
+                        android:textAllCaps="false"
+                        android:textColor="?attr/active_color_basic"
+                        android:visibility="gone"
+                        style="@style/Widget.AppCompat.Button.Borderless" />
 
                     <Button
                         android:id="@+id/findParkingButton"
@@ -149,6 +167,8 @@
             </LinearLayout>
 
         </LinearLayout>
+
+        </ScrollView>
 
 
 
