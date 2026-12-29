@@ -1,5 +1,16 @@
 # What is shown under Settings > About > What's new. Newest version first: the version number on its own line,
 # then one short line for each change. Lines that start with # are not shown.
+5676
+The map is drawn by a faster engine
+Roads no longer go missing when zoomed in
+Routes by car, bike and on foot are found about 30% faster
+Navigation ends when you close the app, or after an hour in one place. It keeps going in the background
+Copied addresses with a postal code or province are found, with fewer wrong house numbers
+Public transport: a better first choice when you are on board or pick Arrive by
+Closing time warnings count the walk from your parking
+Parking meter alerts come on time
+Trip recording starts again after the phone restarts
+Fixed a crash on arrival with the phone sideways
 5675
 The search bar at the bottom moves up into Search with your finger, and back down
 Battery saver: below 30% the app asks to turn it on, and above 30% it turns off by itself. Also in Settings > General
