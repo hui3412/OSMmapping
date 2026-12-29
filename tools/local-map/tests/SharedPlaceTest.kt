@@ -45,6 +45,7 @@ fun main() {
 	point("geo:45.5017,-73.5673?q=12+rue+Rachel,+Montréal", 45.5017, -73.5673, "12 rue Rachel, Montréal")
 	search("geo:0,0?q=12+rue+Rachel", "12 rue Rachel")
 	search("geo:45.5017,-73.5673?q=pharmacy", "pharmacy")
+	search("geo:0,0?q=Marks+%26+Spencer", "Marks & Spencer")
 	check(SharedPlace.readLink("geo:0,0") == null && SharedPlace.readLink("geo:45.5,-73.5?z=") !is SharedPlace.Search)
 	check(SharedPlace.readLink("https://maps.apple.com/") == null)
 	// Texts around the link
