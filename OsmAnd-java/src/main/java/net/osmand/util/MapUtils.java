@@ -12,7 +12,6 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
-import gnu.trove.map.hash.TIntObjectHashMap;
 
 
 /**
@@ -689,38 +688,28 @@ public class MapUtils {
 
 
 	// 14 precision, gives 10x speedup, 0.02% error
-	public static int PRECISION_ZOOM = 14; // 16 doesn't fit into tile int
-	private static final TIntObjectHashMap<Double> DIST_CACHE = new TIntObjectHashMap<>();
+	public static final int PRECISION_ZOOM = 14; // 16 doesn't fit into tile int
+	private static final double[] TILE_WIDTHS = new double[(1 << PRECISION_ZOOM) + 1]; // 0 if not known yet
+
 	private static double getTileWidth(int y31) {
 		double y = y31 / 1.0 / (1 << (31 - PRECISION_ZOOM));
 		int tileY = (int) y; // width the same for all x
 		double ry = y - tileY;
-		Double d = null, dp = null;
-		try {
-			d = DIST_CACHE.get(tileY);
-		} catch (RuntimeException e) {
-			// parallel access crash
-		}
-		if (d == null) {
-			synchronized (MapUtils.class) {
-				d = getTileDistanceWidth(MapUtils.get31LatitudeY(tileY << (31 - PRECISION_ZOOM)), PRECISION_ZOOM) / (1 << (31 - PRECISION_ZOOM));
-				DIST_CACHE.put(tileY, d);
-			}
-		}
-		tileY = tileY + 1;
-		try {
-			dp = DIST_CACHE.get(tileY);
-		} catch (RuntimeException e) {
-			// parallel access crash
-		}
-		if (dp == null) {
-			synchronized (MapUtils.class) {
-				dp = getTileDistanceWidth(MapUtils.get31LatitudeY(tileY << (31 - PRECISION_ZOOM)), PRECISION_ZOOM) / (1 << (31 - PRECISION_ZOOM));
-				DIST_CACHE.put(tileY, dp);
-			}
-		}
-		return ry * dp + (1 - ry) * d;
+		return ry * getWidthOfTile(tileY + 1) + (1 - ry) * getWidthOfTile(tileY);
 	}
+
+	private static double getWidthOfTile(int tileY) {
+		boolean known = tileY >= 0 && tileY < TILE_WIDTHS.length;
+		double width = known ? TILE_WIDTHS[tileY] : 0;
+		if (width == 0) {
+			width = getTileDistanceWidth(MapUtils.get31LatitudeY(tileY << (31 - PRECISION_ZOOM)), PRECISION_ZOOM) / (1 << (31 - PRECISION_ZOOM));
+			if (known) {
+				TILE_WIDTHS[tileY] = width;
+			}
+		}
+		return width;
+	}
+
 
 	public static boolean rightSide(double lat, double lon,
 			double aLat, double aLon,

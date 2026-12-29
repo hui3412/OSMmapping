@@ -3,17 +3,21 @@ package net.osmand.router;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map.Entry;
 
 import org.apache.commons.logging.Log;
 
+import gnu.trove.list.array.TIntArrayList;
 import gnu.trove.iterator.TIntObjectIterator;
 import gnu.trove.iterator.TLongIterator;
 import gnu.trove.map.TLongObjectMap;
@@ -37,6 +41,7 @@ import net.osmand.router.BinaryRoutePlanner.RouteSegmentPoint;
 import net.osmand.router.BinaryRoutePlanner.RouteSegmentVisitor;
 import net.osmand.router.RoutePlannerFrontEnd.RouteCalculationMode;
 import net.osmand.router.RoutingConfiguration.DirectionPoint;
+import net.osmand.util.LongIdSet;
 import net.osmand.util.MapUtils;
 
 
@@ -253,13 +258,107 @@ public class RoutingContext {
 		return ind;
 	}
 	
+	/** The roads of a tile as they were read, see {@link #keepRoads()}. */
+	private static class KeptRoads {
+		private final List<RouteDataObject> roads = new ArrayList<>();
+		private final BitSet accepted = new BitSet();
+		private final TIntArrayList sizes = new TIntArrayList();
+	}
+
+	private static final float KEPT_ROADS_MEMORY = 0.25f;
+
+	private Map<RouteSubregion, KeptRoads> keptRoads;
+	private long keptRoadsSize;
+
+	/**
+	 * A calculation of several stages unloads all tiles before each stage, and most stages need the same tiles.
+	 * From here until {@link #forgetRoads()} their roads are not read and checked again. The options of the
+	 * calculation must not change in this time.
+	 */
+	void keepRoads() {
+		keptRoads = new HashMap<>();
+		keptRoadsSize = 0;
+	}
+
+	void forgetRoads() {
+		keptRoads = null;
+	}
+
+	/** Its own copy for each stage: the result of a stage can change its roads. */
+	private static RouteDataObject copyOf(RouteDataObject road) {
+		RouteDataObject copy = new RouteDataObject(road);
+		if (road.pointTypes != null) {
+			copy.pointTypes = road.pointTypes.clone();
+		}
+		copy.routerValues = road.routerValues;
+		return copy;
+	}
+
+	private void addRoads(RoutingSubregionTile ts, KeptRoads tileRoads, List<DirectionPoint> points,
+			List<RoutingSubregionTile> loadedBefore, boolean kept) {
+		boolean addSizes = tileRoads.sizes.isEmpty();
+		for (int i = 0; i < tileRoads.roads.size(); i++) {
+			RouteDataObject road = tileRoads.roads.get(i);
+			boolean accepted = tileRoads.accepted.get(i);
+			if (addSizes) {
+				tileRoads.sizes.add(accepted ? getEstimatedSize(road) : 0);
+			}
+			if (loadedBefore != null) {
+				if (accepted && !RoutingSubregionTile.isExcluded(road.getId(), loadedBefore, loadedBefore.size())
+						&& !ts.excludes(road.getId())) {
+					RouteDataObject ro = kept ? copyOf(road) : road;
+					// don't attach point for route precalculation
+					if (!config.router.attributes.containsKey(GeneralRouter.CHECK_ALLOW_PRIVATE_NEEDED)) {
+						connectPoint(ts, ro, points);
+					}
+					ts.add(ro, ro.getPointsLength() == road.getPointsLength() ? tileRoads.sizes.get(i) : getEstimatedSize(ro));
+				}
+				if (road.getId() > 0) {
+					ts.exclude(road.getId());
+				}
+			}
+		}
+	}
+
+	/** The few roads that meet at one point. */
+	private static class RoadsHere {
+		private long[] ids = new long[16];
+		private RouteDataObject[] roads = new RouteDataObject[16];
+		private int count;
+
+		private int find(long id) {
+			for (int i = 0; i < count; i++) {
+				if (ids[i] == id) {
+					return i;
+				}
+			}
+			return -1;
+		}
+
+		private void set(int found, long id, RouteDataObject road) {
+			if (found >= 0) {
+				roads[found] = road;
+				return;
+			}
+			if (count == ids.length) {
+				ids = Arrays.copyOf(ids, count * 2);
+				roads = Arrays.copyOf(roads, count * 2);
+			}
+			ids[count] = id;
+			roads[count++] = road;
+		}
+	}
+
+	private final RoadsHere roadsHere = new RoadsHere();
+
 	public RouteSegment loadRouteSegment(int x31, int y31, long memoryLimit) {
 		return loadRouteSegment(x31, y31, memoryLimit, false);
 	}
 	
 	public RouteSegment loadRouteSegment(int x31, int y31, long memoryLimit, boolean reverseWaySearch) {
 		long tileId = getRoutingTile(x31, y31, memoryLimit);
-		TLongObjectHashMap<RouteDataObject> excludeDuplications = new TLongObjectHashMap<RouteDataObject>();
+		RoadsHere excludeDuplications = roadsHere;
+		excludeDuplications.count = 0;
 		RouteSegment original = null;
 		List<RoutingSubregionTile> subregions = indexedSubregions.get(tileId);
 		if (subregions != null) {
@@ -271,7 +370,7 @@ public class RoutingContext {
 		return original;
 	}
 	
-	public void loadSubregionTile(final RoutingSubregionTile ts, boolean loadObjectsInMemory, List<RouteDataObject> toLoad, TLongHashSet excludeNotAllowed) {
+	public void loadSubregionTile(final RoutingSubregionTile ts, boolean loadObjectsInMemory, List<RouteDataObject> toLoad, List<RoutingSubregionTile> loadedBefore) {
 		long now = System.nanoTime();
 		boolean wasUnloaded = ts.isUnloaded();
 		int ucount = ts.getUnloadCont();
@@ -296,39 +395,36 @@ public class RoutingContext {
 			}
 
 			try {
-				BinaryMapIndexReader reader = reverseMap.get(ts.subregion.routeReg);
 				ts.setLoadedNonNative();
-				List<RouteDataObject> res = reader.loadRouteIndexData(ts.subregion);
-				
-				if (toLoad != null) {
-					toLoad.addAll(res);
+				KeptRoads tileRoads = keptRoads != null && toLoad == null ? keptRoads.get(ts.subregion) : null;
+				if (tileRoads != null) {
+					addRoads(ts, tileRoads, points, loadedBefore, true);
 				} else {
-					for (RouteDataObject ro : res) {
-						if (ro != null) {
-							if (config.ambiguousConditionalTags != null) {
-								conditionalHelper.resolveAmbiguousConditionalTags(ro, config.ambiguousConditionalTags);
-							}
-							boolean closed = false;
-							if (config.routeCalculationTime != 0) {
-								conditionalHelper.processConditionalTags(ro, config.routeCalculationTime);
-								closed = conditionalHelper.isClosedByOpeningHours(ro, config.routeCalculationTime);
-							}
-							if (!closed && config.router.acceptLine(ro)) {
-								if (excludeNotAllowed != null && !excludeNotAllowed.contains(ro.getId())) {
-									// don't attach point for route precalculation
-									if (!config.router.attributes.containsKey(GeneralRouter.CHECK_ALLOW_PRIVATE_NEEDED)) {
-										connectPoint(ts, ro, points);
-									}
-									ts.add(ro);
+					BinaryMapIndexReader reader = reverseMap.get(ts.subregion.routeReg);
+					List<RouteDataObject> res = reader.loadRouteIndexData(ts.subregion);
+					if (toLoad != null) {
+						toLoad.addAll(res);
+					} else {
+						tileRoads = new KeptRoads();
+						for (RouteDataObject ro : res) {
+							if (ro != null) {
+								if (config.ambiguousConditionalTags != null) {
+									conditionalHelper.resolveAmbiguousConditionalTags(ro, config.ambiguousConditionalTags);
 								}
-							}
-							if (excludeNotAllowed != null && ro.getId() > 0) {
-								excludeNotAllowed.add(ro.getId());
-								if (ts.excludedIds == null) {
-									ts.excludedIds = new TLongHashSet();
+								boolean closed = false;
+								if (config.routeCalculationTime != 0) {
+									conditionalHelper.processConditionalTags(ro, config.routeCalculationTime);
+									closed = conditionalHelper.isClosedByOpeningHours(ro, config.routeCalculationTime);
 								}
-								ts.excludedIds.add(ro.getId());
+								tileRoads.accepted.set(tileRoads.roads.size(), !closed && config.router.acceptLine(ro));
+								tileRoads.roads.add(ro);
 							}
+						}
+						boolean keep = keptRoads != null && keptRoadsSize < KEPT_ROADS_MEMORY * config.memoryLimitation;
+						addRoads(ts, tileRoads, points, loadedBefore, keep);
+						if (keep) {
+							keptRoads.put(ts.subregion, tileRoads);
+							keptRoadsSize += ts.tileStatistics.size;
 						}
 					}
 				}
@@ -528,15 +624,12 @@ public class RoutingContext {
 				}
 			}
 			if (load) {
-				TLongHashSet excludeIds = new TLongHashSet();
+				List<RoutingSubregionTile> loadedBefore = new ArrayList<>(subregions.size());
 				for (RoutingSubregionTile ts : subregions) {
 					if (!ts.isLoaded()) {
-						loadSubregionTile(ts, true, null, excludeIds);
-					} else {
-						if (ts.excludedIds != null) {
-							excludeIds.addAll(ts.excludedIds);
-						}
+						loadSubregionTile(ts, true, null, loadedBefore);
 					}
+					loadedBefore.add(ts);
 				}
 			}
 		}
@@ -546,6 +639,9 @@ public class RoutingContext {
 
 	
 	private void connectPoint(final RoutingSubregionTile ts, RouteDataObject ro, List<DirectionPoint> points) {
+		if (points.isEmpty()) {
+			return;
+		}
 		int createType = ro.region.findOrCreateRouteType(DirectionPoint.TAG, DirectionPoint.CREATE_TYPE);
 		int deleteType = ro.region.findOrCreateRouteType(DirectionPoint.TAG, DirectionPoint.DELETE_TYPE);
 
@@ -677,6 +773,9 @@ public class RoutingContext {
 	}
 	
 	public void unloadUnusedTiles(long memoryLimit) {
+		if (keptRoads != null && checkIfMemoryLimitCritical(memoryLimit)) {
+			keepRoads(); // start anew
+		}
 		float desirableSize = memoryLimit * 0.7f;
 		List<RoutingSubregionTile> list = new ArrayList<RoutingSubregionTile>(subregionTiles.size() / 2);
 		int loaded = 0;
@@ -760,7 +859,23 @@ public class RoutingContext {
 		private NativeRouteSearchResult searchResult = null;
 		private int isLoaded = 0;
 		private TLongObjectMap<RouteSegment> routes = null;
-		private TLongHashSet excludedIds = null;
+		private LongIdSet excludedIds = null;
+		// where the points of the roads are
+		private int left = Integer.MAX_VALUE;
+		private int right = Integer.MIN_VALUE;
+		private int top = Integer.MAX_VALUE;
+		private int bottom = Integer.MIN_VALUE;
+
+		private void exclude(long id) {
+			if (excludedIds == null) {
+				excludedIds = new LongIdSet();
+			}
+			excludedIds.add(id);
+		}
+
+		private boolean excludes(long id) {
+			return excludedIds != null && excludedIds.contains(id);
+		}
 
 		public RoutingSubregionTile(RouteSubregion subregion) {
 			this.subregion = subregion;
@@ -798,18 +913,23 @@ public class RoutingContext {
 		}
 		
 		private RouteSegment loadRouteSegment(int x31, int y31, RoutingContext ctx,
-				TLongObjectHashMap<RouteDataObject> excludeDuplications, RouteSegment original, List<RoutingSubregionTile> subregions, int subregionIndex, 
+				RoadsHere excludeDuplications, RouteSegment original, List<RoutingSubregionTile> subregions, int subregionIndex, 
 				boolean reverseWaySearch) {
 			access++;
 			if (routes != null) {
+				if (x31 < left || x31 > right || y31 < top || y31 > bottom) {
+					// most tiles here have no road at this point
+					return original;
+				}
 				long l = (((long) x31) << 31) + (long) y31;
 				RouteSegment segment = routes.get(l);
 				while (segment != null) {
 					RouteDataObject ro = segment.road;
-					RouteDataObject toCmp = excludeDuplications.get(calcRouteId(ro, segment.getSegmentStart()));
-					if (!isExcluded(ro.id, subregions, subregionIndex)
-							&& (toCmp == null || toCmp.getPointsLength() < ro.getPointsLength())) {
-						excludeDuplications.put(calcRouteId(ro, segment.getSegmentStart()), ro);
+					long roadId = calcRouteId(ro, segment.getSegmentStart());
+					int found = excludeDuplications.find(roadId);
+					if ((found < 0 || excludeDuplications.roads[found].getPointsLength() < ro.getPointsLength())
+							&& !isExcluded(ro.id, subregions, subregionIndex)) {
+						excludeDuplications.set(found, roadId, ro);
 						// RouteSegment s = new RouteSegment(ro, segment.getSegmentStart());
 						// s.next = original;
 						// original = s;
@@ -833,9 +953,9 @@ public class RoutingContext {
 			return original;
 		}
 
-		private static boolean isExcluded(long id, List<RoutingSubregionTile> subregions, int subregionIndex) {
+		static boolean isExcluded(long id, List<RoutingSubregionTile> subregions, int subregionIndex) {
 			for (int i = 0; i < subregionIndex; i++ ) {
-				if (subregions.get(i).excludedIds != null && subregions.get(i).excludedIds.contains(id)) {
+				if (subregions.get(i).excludes(id)) {
 					return true;
 				}
 			}
@@ -875,16 +995,22 @@ public class RoutingContext {
 		}
 		
 		public void add(RouteDataObject ro) {
-			tileStatistics.addObject(ro);
+			add(ro, getEstimatedSize(ro));
+		}
+
+		private void add(RouteDataObject ro, int estimatedSize) {
+			tileStatistics.addObject(ro, estimatedSize);
 			for (int i = 0; i < ro.pointsX.length; i++) {
 				int x31 = ro.getPoint31XTile(i);
 				int y31 = ro.getPoint31YTile(i);
 				long l = (((long) x31) << 31) + (long) y31;
 				RouteSegment segment = new RouteSegment(ro, i);
-				if (!routes.containsKey(l)) {
-					routes.put(l, segment);
-				} else {
-					RouteSegment orig = routes.get(l);
+				left = Math.min(left, x31);
+				right = Math.max(right, x31);
+				top = Math.min(top, y31);
+				bottom = Math.max(bottom, y31);
+				RouteSegment orig = routes.putIfAbsent(l, segment);
+				if (orig != null) {
 					while (orig.nextLoaded != null) {
 						orig = orig.nextLoaded;
 					}
@@ -956,10 +1082,10 @@ public class RoutingContext {
 					+ " ratio routes " + (((float)size) / allRoutes);
 		}
 
-		public void addObject(RouteDataObject o) {
+		public void addObject(RouteDataObject o, int estimatedSize) {
 			allRoutes++;
 			coordinates += o.getPointsLength() * 2;
-			size += getEstimatedSize(o);
+			size += estimatedSize;
 		}
 
 		

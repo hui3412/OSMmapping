@@ -75,7 +75,7 @@ public class GeneralRouter implements VehicleRouter {
 	private String filename = null;
 	private String profileName = "";
 
-	private Map<RouteRegion, Map<Integer, Integer>> regionConvert = new LinkedHashMap<RouteRegion, Map<Integer,Integer>>();
+	private Map<RouteRegion, int[]> regionConvert = new LinkedHashMap<>(); // id of the rule + 1, 0 if not known yet
 	
 	// cached values
 	private boolean restrictionsAware = true;
@@ -96,6 +96,7 @@ public class GeneralRouter implements VehicleRouter {
 	private GeneralRouterProfile profile;
 	
 	Map<RouteRegion, Map<IntHolder, Float>>[] evalCache;
+	private Map<RouteRegion, Map<IntHolder, RoadValues>> roadValues = new HashMap<>();
 
 	public String[] hhNativeFilter = new String[0]; // getFilteredTags() as flat Array (JNI)
 	public String[] hhNativeParameterValues = new String[0]; // parameterValues as flat Array (JNI)
@@ -584,11 +585,46 @@ public class GeneralRouter implements VehicleRouter {
 	}
 
 	private void putCache(RouteDataObjectAttribute attr, RouteDataObject road, Float val) {
-		putCache(attr, road.region, road.types, val, false);
+		putCache(attr, road, val, false);
 	}
 	
 	private void putCache(RouteDataObjectAttribute attr, RouteDataObject road, Float val, boolean extra) {
-		putCache(attr, road.region, road.types, val, extra);
+		if (USE_CACHE) {
+			valuesOf(road).values[attr.ordinal() * 2 + (extra ? 1 : 0)] = val;
+		}
+	}
+
+	/** The values of all roads with the same types. A road keeps them at hand: to compare the types on each use takes long. */
+	private static class RoadValues {
+		private final Object cache;
+		private final int[] types;
+		private final Float[] values = new Float[RouteDataObjectAttribute.values().length * 2];
+
+		private RoadValues(Object cache, int[] types) {
+			this.cache = cache;
+			this.types = types;
+		}
+	}
+
+	private RoadValues valuesOf(RouteDataObject road) {
+		Map<RouteRegion, Map<IntHolder, RoadValues>> cache = roadValues;
+		if (road.routerValues instanceof RoadValues known && known.cache == cache
+				&& (known.types == road.types || Arrays.equals(known.types, road.types))) {
+			return known;
+		}
+		Map<IntHolder, RoadValues> region = cache.get(road.region);
+		if (region == null) {
+			region = new HashMap<>();
+			cache.put(road.region, region);
+		}
+		IntHolder key = new IntHolder(road.types, false);
+		RoadValues values = region.get(key);
+		if (values == null) {
+			values = new RoadValues(cache, road.types);
+			region.put(key, values);
+		}
+		road.routerValues = values;
+		return values;
 	}
 	
 	private void putCache(RouteDataObjectAttribute attr, RouteRegion reg, int[] types, Float val, boolean extra) {
@@ -636,11 +672,11 @@ public class GeneralRouter implements VehicleRouter {
 	}
 
 	private Float getCache(RouteDataObjectAttribute attr, RouteDataObject road) {
-		return getCache(attr, road.region, road.types, false);
+		return getCache(attr, road, false);
 	}
 	
 	private Float getCache(RouteDataObjectAttribute attr, RouteDataObject road, boolean extra) {
-		return getCache(attr, road.region, road.types, extra);
+		return USE_CACHE ? valuesOf(road).values[attr.ordinal() * 2 + (extra ? 1 : 0)] : null;
 	}
 	
 	private Float getCache(RouteDataObjectAttribute attr, RouteRegion reg, int[] types, boolean extra) {
@@ -968,22 +1004,54 @@ public class GeneralRouter implements VehicleRouter {
 
 		private BitSet convert(RouteRegion reg, int[] types) {
 			BitSet b = new BitSet(universalRules.size());
-			Map<Integer, Integer> map = regionConvert.get(reg);
-			if(map == null){
-				map = new HashMap<Integer, Integer>();
+			int[] map = regionConvert.get(reg);
+			if (map == null) {
+				map = new int[256];
 				regionConvert.put(reg, map);
 			}
-			for(int k = 0; k < types.length; k++) {
-				Integer nid = map.get(types[k]);
-				if (nid == null) {
-					RouteTypeRule r = reg.quickGetEncodingRule(types[k]);
+			for (int type : types) {
+				if (type >= map.length) {
+					map = Arrays.copyOf(map, Math.max(type + 1, map.length * 2));
+					regionConvert.put(reg, map);
+				}
+				int nid = map[type] - 1;
+				if (nid < 0) {
+					RouteTypeRule r = reg.quickGetEncodingRule(type);
 					nid = registerTagValueAttribute(r.getTag(), r.getValue());
-					map.put(types[k], nid);
+					map[type] = nid + 1;
 				}
 				b.set(nid);
 			}
 			return b;
 		}
+	}
+
+	/** The rules of a tag, looked up by name only until there are some: afterwards rules are only added to the same set. */
+	private class TagMask {
+		private final String tag;
+		private BitSet mask;
+
+		private TagMask(String tag) {
+			this.tag = tag;
+		}
+
+		private BitSet get() {
+			BitSet b = mask;
+			if (b == null) {
+				b = tagRuleMask.get(tag);
+				mask = b;
+			}
+			return b;
+		}
+	}
+
+	private TagMask[] masksOf(Set<String> tags) {
+		TagMask[] masks = new TagMask[tags.size()];
+		int i = 0;
+		for (String tag : tags) {
+			masks[i++] = new TagMask(tag);
+		}
+		return masks;
 	}
 
 	public class RouteAttributeExpression {
@@ -1103,6 +1171,8 @@ public class GeneralRouter implements VehicleRouter {
 		
 		protected Set<String> onlyTags = new LinkedHashSet<String>();
 		protected Set<String> onlyNotTags = new LinkedHashSet<String>();
+		private TagMask[] onlyMasks = new TagMask[0];
+		private TagMask[] onlyNotMasks = new TagMask[0];
 		protected List<RouteAttributeExpression> conditionExpressions = new ArrayList<RouteAttributeExpression>();
 		
 		
@@ -1298,8 +1368,11 @@ public class GeneralRouter implements VehicleRouter {
 		}
 
 		private boolean checkFreeTags(BitSet types) {
-			for (String ts : onlyTags) {
-				BitSet b = tagRuleMask.get(ts);
+			if (onlyMasks.length != onlyTags.size()) {
+				onlyMasks = masksOf(onlyTags);
+			}
+			for (TagMask ts : onlyMasks) {
+				BitSet b = ts.get();
 				if (b == null || !b.intersects(types)) {
 					return false;
 				}
@@ -1308,8 +1381,11 @@ public class GeneralRouter implements VehicleRouter {
 		}
 		
 		private boolean checkNotFreeTags(BitSet types) {
-			for (String ts : onlyNotTags) {
-				BitSet b = tagRuleMask.get(ts);
+			if (onlyNotMasks.length != onlyNotTags.size()) {
+				onlyNotMasks = masksOf(onlyNotTags);
+			}
+			for (TagMask ts : onlyNotMasks) {
+				BitSet b = ts.get();
 				if (b != null && b.intersects(types)) {
 					return false;
 				}
@@ -1325,14 +1401,10 @@ public class GeneralRouter implements VehicleRouter {
 		}
 
 		private boolean checkAllTypesShouldBePresent(BitSet types) {
-			// Bitset method subset is missing "filterTypes.isSubset(types)"    
-			// reset previous evaluation
-			// evalFilterTypes.clear(); // not needed same as or()
-			evalFilterTypes.or(filterTypes);
-			// evaluate bit intersection and check if filterTypes contained as set in types
-			evalFilterTypes.and(types);
-			if(!evalFilterTypes.equals(filterTypes)) {
-				return false;
+			for (int i = filterTypes.nextSetBit(0); i >= 0; i = filterTypes.nextSetBit(i + 1)) {
+				if (!types.get(i)) {
+					return false;
+				}
 			}
 			return true;
 		}
@@ -1345,6 +1417,8 @@ public class GeneralRouter implements VehicleRouter {
 			for (int i = 0; i < evalCache.length; i++) {
 				evalCache[i].clear();
 			}
+			// a new one: the roads recognise by it what is out of date
+			roadValues = new HashMap<>();
 		}
 	}
 

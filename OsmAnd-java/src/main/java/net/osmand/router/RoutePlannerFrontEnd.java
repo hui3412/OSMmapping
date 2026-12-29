@@ -563,6 +563,16 @@ public class RoutePlannerFrontEnd {
 
 	private HHNetworkRouteRes runHHRoute(RoutingContext ctx, LatLon start, List<LatLon> targets)
 			throws IOException, InterruptedException {
+		ctx.keepRoads();
+		try {
+			return runHHRouteStages(ctx, start, targets);
+		} finally {
+			ctx.forgetRoads();
+		}
+	}
+
+	private HHNetworkRouteRes runHHRouteStages(RoutingContext ctx, LatLon start, List<LatLon> targets)
+			throws IOException, InterruptedException {
 		HHRoutePlanner<NetworkDBPoint> routePlanner = HHRoutePlanner.create(ctx);
 		HHNetworkRouteRes r = null;
 		Double dir = ctx.config.initialDirection;

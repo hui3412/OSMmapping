@@ -38,6 +38,8 @@ public class RouteDataObject {
 	// mixed array [0, height, cumulative_distance height, cumulative_distance, height, ...] - length is length(points)*2
 	public float[] heightDistanceArray = null;
 	public float heightByCurrentLocation = Float.NaN;
+	/** What the router that calculates now has found out about roads of these {@link #types}, see GeneralRouter.valuesOf(). */
+	public Object routerValues;
 
 	public static final String JUNCTION_REF = "junction:ref";
 	public static final String JUNCTION_NAME = "junction:name";
