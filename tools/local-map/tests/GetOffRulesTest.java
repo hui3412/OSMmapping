@@ -67,6 +67,10 @@ public class GetOffRulesTest {
 	}
 
 	public static void main(String[] args) throws Exception {
+		GetOffRules line = rules(Unit.STOPS, 1, leg(false, new long[] {T0, T0 + 100}, 60, 600, 0, 1000));
+		check("riding its line, also near the end", line.isOnLine(at(950), 10) && line.isOnLine(at(500), 10), true);
+		check("away from the line it is another way of moving", !line.isOnLine(at(2000), 10), true);
+
 		// Bus, 5 stops 500 m apart, 10 m/s, departs at T0+300
 		double[] bus = {0, 500, 1000, 1500, 2000};
 		long[] busTimes = {T0 + 300, T0 + 350, T0 + 400, T0 + 450, T0 + 500};

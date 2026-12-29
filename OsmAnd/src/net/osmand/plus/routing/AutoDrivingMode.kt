@@ -6,6 +6,8 @@ import net.osmand.binary.RouteDataObject
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.settings.backend.ApplicationMode
+import net.osmand.plus.stm.GetOffReminder
+import net.osmand.plus.stm.GetOffRules
 
 /**
  * Switches from "Browse map" to "Driving" when the phone moves at driving speed along a road, so that speed limit and
@@ -38,7 +40,8 @@ internal class AutoDrivingMode(private val app: OsmandApplication) {
 		}
 		if (!browsing && !switched) return
 		val fast = location.hasSpeed() && location.speed * 3.6f > settings.AUTO_DRIVING_SPEED.get()
-		val onRoad = fast && browsing && isCarRoad(app.locationProvider.getLastKnownRouteSegment(location))
+		val onRoad = fast && browsing && !isRiding(location) &&
+			isCarRoad(app.locationProvider.getLastKnownRouteSegment(location))
 		when (decision.next(SystemClock.elapsedRealtime(), browsing, fast, onRoad,
 			settings.AUTO_DRIVING_SECONDS.get() * 1000L, settings.AUTO_DRIVING_RETURN_MIN.get() * 60_000L)) {
 			AutoDrivingDecision.Change.DRIVE -> if (ApplicationMode.CAR in ApplicationMode.values(app)) {
@@ -54,6 +57,10 @@ internal class AutoDrivingMode(private val app: OsmandApplication) {
 		settings.setApplicationMode(mode)
 		app.showShortToastMessage(message)
 	}
+
+	/** A bus runs on car roads too: the get-off reminder knows where its line goes. */
+	private fun isRiding(location: Location) = GetOffReminder.rules?.isOnLine(
+		GetOffRules.Point(location.latitude, location.longitude), if (location.hasAccuracy()) location.accuracy else 0f) == true
 
 	private fun isCarRoad(road: RouteDataObject?): Boolean {
 		val type = road?.highway ?: return false

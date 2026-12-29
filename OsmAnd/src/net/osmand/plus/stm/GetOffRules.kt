@@ -245,6 +245,10 @@ class GetOffRules(private val legs: List<Leg>, private val early: Early, private
 			leg.stopAt.count { if (ridden == null) it > track.progress + 20 else leg.rideTime(it) > ridden }.coerceAtLeast(1)
 		}
 
+	/** True when the position is on a line of this trip, so moving fast there is riding and not driving. */
+	fun isOnLine(point: Point, accuracy: Float): Boolean = !finished &&
+		legs.any { it.locate(point, 0.0, it.length, it.tolerance + min(accuracy, 100f)) != null }
+
 	/** True when positions should come often because the stop is near. */
 	fun isClose(now: Long): Boolean {
 		if (finished || current > legs.lastIndex) return false
