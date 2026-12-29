@@ -54,7 +54,7 @@ object DestinationHours {
 	@JvmStatic
 	fun show(view: TextView, trip: ScheduledResult, changed: Runnable) {
 		val zone = ZoneId.of("America/Toronto")
-		val arrival = trip.day.atStartOfDay(zone).plusSeconds(trip.finish.toLong())
+		val arrival = StmPlanner.dateTime(trip.day, trip.finish.toLong())
 		show(view, arrival.toInstant().toEpochMilli(), TimeZone.getTimeZone(zone), changed) {
 			StmPlanner.clock(it.get(Calendar.HOUR_OF_DAY) * 3600 + it.get(Calendar.MINUTE) * 60)
 		}

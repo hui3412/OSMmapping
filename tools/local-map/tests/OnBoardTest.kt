@@ -325,6 +325,20 @@ private fun planning() {
 	show("24 west, but the place is behind (${(System.nanoTime() - begin) / 1000000} ms)", east)
 	east.forEach { verify(late, t, it) }
 
+	// The first way offered costs least, as for trips from a street, see TripCost: no walk to win two minutes
+	val random = Random(1)
+	val pool = router.trips.filter { it.times.first() in 6 * 3600..23 * 3600 && it.pattern.path.size > 5 }
+	repeat(40) {
+		val trip = pool[random.nextInt(pool.size)]
+		val next = 1 + random.nextInt(trip.pattern.path.size - 2)
+		val here = router.stops[trip.pattern.stop(next)].point
+		val there = StmRouter.Point(here.lat + (random.nextDouble() - 0.5) * 0.07, here.lon + (random.nextDouble() - 0.5) * 0.09)
+		val (_, found) = plan(OnBoardRide(trip, next, 0, day), trip.times[2 * next] - 30, there)
+		val costs = found.map { way -> way.last().arrive + way.sumOf { it.trouble } }
+		check(costs.isEmpty() || costs.first() == costs.min()) { "not the cheapest first: $costs" }
+		check(found.all { way -> way.sumOf { it.trouble } >= 240 }) { "a way without its cost" }
+	}
+
 	// Found with yesterday's timetable, planned with the one of the new day
 	val night = checkNotNull(finder.ride(pattern, peel, 86400 + 600)).on(day.plusDays(1))
 	check(night.arrival(peel) in 600..900)

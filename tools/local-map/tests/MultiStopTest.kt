@@ -169,6 +169,21 @@ fun main(args: Array<String>) {
 	val lost = trips(MCGILL, NOWHERE, BERRI)
 	check(lost.trip(order, stays, 9 * 3600) == null && lost.missing(order, stays, 9 * 3600) == 1)
 
+	// Arrive by: an easier ride of one leg does not make the legs before it leave much earlier
+	val places = listOf(StmRouter.Point(45.53925, -73.62710), StmRouter.Point(45.51167, -73.62387), StmRouter.Point(45.52659, -73.53909),
+		StmRouter.Point(45.55630, -73.63072), StmRouter.Point(45.46624, -73.55970))
+	val chained = StmTrips(places, WALK, BUFFER, 25 / 3.6, 16 / 3.6, true, true, 300) { day ->
+		loaded.getOrPut(day) { load(today.plusDays(day.toLong())) }
+	}
+	val four = intArrayOf(1, 2, 3, 4)
+	val waits = intArrayOf(0, 1800, 0, 7200, 0)
+	val by = 11 * 3600 + 49 * 60
+	val chosen = chained.arriving(four, waits, by, 1).first()
+	val later = checkNotNull(chained.trip(four, waits, chosen.first().leave + 600))
+	check(later.last().arrive > by || later.sumOf { it.trouble } - chosen.sumOf { it.trouble } >= later.first().leave - chosen.first().leave) {
+		"leaving at ${clock(later.first().leave)} is in time too, not only ${clock(chosen.first().leave)}"
+	}
+
 	// The size of the largest exact search
 	val random = java.util.Random(5)
 	val many = List(10) { StmRouter.Point(45.46 + random.nextDouble() * 0.1, -73.66 + random.nextDouble() * 0.12) }

@@ -324,6 +324,15 @@ internal class StmTrips(
 	 * same one of [first].
 	 */
 	private fun inTime(order: IntArray, stays: IntArray, deadline: Int, first: List<Step>? = null): List<Step>? {
+		val easy = chain(order, stays, deadline) { first?.get(it)?.leave ?: Int.MIN_VALUE } ?: return null
+		if (order.size == 1) return easy
+		// An easier ride of one leg can make the legs before it leave much earlier
+		val late = chain(order, stays, deadline) { Int.MAX_VALUE } ?: return easy
+		return if (late.first().leave > easy.first().leave && !worse(late, easy)) late else easy
+	}
+
+	/** [earliest] is that of [backward], for each leg. */
+	private fun chain(order: IntArray, stays: IntArray, deadline: Int, earliest: (Int) -> Int): List<Step>? {
 		val latest = arrayOfNulls<Step>(order.size)
 		val by = IntArray(order.size)
 		var time = deadline
@@ -331,7 +340,7 @@ internal class StmTrips(
 			val last = i == order.lastIndex
 			if (!last) time -= stays[order[i]]
 			by[i] = time
-			latest[i] = backward(if (i == 0) 0 else order[i - 1], order[i], last, time, first?.get(i)?.leave ?: Int.MIN_VALUE) ?: return null
+			latest[i] = backward(if (i == 0) 0 else order[i - 1], order[i], last, time, earliest(i)) ?: return null
 			time = latest[i]!!.leave
 		}
 		// Now forwards, so that the time to spare is at the end
