@@ -29,7 +29,8 @@ public class LocationParser {
 
 		private void parse() {
 			if (!Algorithms.isEmpty(text)) {
-				String[] split = text.split(" ");
+				// "GC3H+XX, Montréal" as well as "GC3H+XX Montréal"
+				String[] split = text.split("[\\s,]+", 2);
 				if (split.length > 0) {
 					code = split[0];
 					try {
@@ -40,7 +41,7 @@ public class LocationParser {
 							latLon = new LatLon(codeArea.getCenterLatitude(), codeArea.getCenterLongitude());
 						} else {
 							if (split.length > 1) {
-								placeName = text.substring(code.length() + 1);
+								placeName = split[1];
 							}
 						}
 					} catch (IllegalArgumentException e) {

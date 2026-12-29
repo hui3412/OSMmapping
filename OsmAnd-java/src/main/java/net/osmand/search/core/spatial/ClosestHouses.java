@@ -117,7 +117,20 @@ final class ClosestHouses {
 	}
 
 	private static boolean isExact(SpatialSearchResult r) {
-		return r.surplusWords >= 0 && r.getMainObject() instanceof Building && !hasPlace(r);
+		return r.getMainObject() instanceof Building && !hasPlace(r) && (r.surplusWords >= 0 || !leavesNumber(r));
+	}
+
+	/** Not just a letter is left over, such as the "o" of "845 sherbrooke o". */
+	private static boolean leavesNumber(SpatialSearchResult r) {
+		List<NameIndexAtom> atoms = r.getAtoms();
+		for (int i = 0; i < atoms.size(); i++) {
+			NameIndexAtom atom = atoms.get(i);
+			if (atom.isBuilding() && atom.bldObject == null
+					&& r.parent.tokens[i].wordNoDot.chars().anyMatch(Character::isDigit)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** "32 av l" or "32 rue": no word of the name of a street yet. */

@@ -4,8 +4,11 @@ import net.osmand.data.Building;
 import net.osmand.data.City;
 import net.osmand.data.Street;
 import net.osmand.search.core.ClosestHouse;
+import net.osmand.search.core.PastedAddress;
 import net.osmand.search.rules.SearchModDictionary;
 import net.osmand.search.rules.SearchModRules;
+import net.osmand.util.LocationParser;
+import net.osmand.util.LocationParser.ParsedOpenLocationCode;
 
 /** The closest house when a number is not on the map, and the short words for streets in Québec. */
 public class ClosestHouseTest {
@@ -36,6 +39,18 @@ public class ClosestHouseTest {
 		form(quebec, "st", "Street");
 		form(quebec, "o", "Ouest");
 		form(quebec, "w", "Ouest");
+		pasted("845 Rue Sherbrooke O, Montréal, QC H3A 0G4, Canada", "845 Rue Sherbrooke O, Montréal");
+		pasted("5199 Sherbrooke St E, Montreal, Quebec H1T 3X2", "5199 Sherbrooke St E, Montreal");
+		pasted("3895 boul st-laurent, montreal h2w1x9", "3895 boul st-laurent, montreal");
+		pasted("12 rue Saint-Jean, Québec", "12 rue Saint-Jean, Québec");
+		pasted("1000 rue Sherbrooke\nMontréal QC H3A 3R3\nCanada", "1000 rue Sherbrooke, Montréal");
+		pasted("H2X 1Y4", "H2X 1Y4");
+		pasted("rue du Canada", "rue du Canada");
+		ParsedOpenLocationCode code = LocationParser.parseOpenLocationCode("GC3H+XX, Montréal");
+		if (code == null || !"GC3H+XX".equals(code.getCode()) || !"Montréal".equals(code.getPlaceName())) {
+			failed++;
+			System.out.println("FAIL plus code followed by a comma");
+		}
 		if (failed > 0) {
 			System.exit(1);
 		}
@@ -55,6 +70,13 @@ public class ClosestHouseTest {
 		if (expected == null ? name != null : !expected.equals(name)) {
 			failed++;
 			System.out.println("FAIL " + typed + " of " + List.of(houses) + ": " + name + " instead of " + expected);
+		}
+	}
+
+	private static void pasted(String query, String searched) {
+		if (!searched.equals(PastedAddress.withoutMailParts(query))) {
+			failed++;
+			System.out.println("FAIL " + query + " is searched as " + PastedAddress.withoutMailParts(query));
 		}
 	}
 

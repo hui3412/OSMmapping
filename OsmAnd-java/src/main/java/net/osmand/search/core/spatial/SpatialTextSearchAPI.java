@@ -25,6 +25,7 @@ import net.osmand.osm.MapPoiTypes;
 import net.osmand.osm.PoiAdditionalLabels;
 import net.osmand.search.SearchUICore.SearchResultMatcher;
 import net.osmand.search.core.ObjectType;
+import net.osmand.search.core.PastedAddress;
 import net.osmand.search.core.SearchCoreFactory.SearchBaseAPI;
 import net.osmand.search.core.SearchPhrase;
 import net.osmand.search.core.SearchPhrase.SearchPhraseDataType;
@@ -100,7 +101,8 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		LOG.info("Spatial search setting.SUGGESTED_SEARCH_RADIUS_KM " + context.settings.SUGGESTED_SEARCH_RADIUS_KM);
 
 		LOG.info("Spatial search start call spatialTextSearch.searchAPI");
-		SpatialSearchResults results = spatialTextSearch.searchAPI(phrase.getFullSearchPhrase(), context);
+		SpatialSearchResults results = spatialTextSearch.searchAPI(
+				PastedAddress.withoutMailParts(phrase.getFullSearchPhrase()), context);
 		LOG.info("Spatial search after call spatialTextSearch.searchAPI");
 		if (results.typoSuggestion != null && phrase.isSearchTypeAllowed(ObjectType.SUGGESTION)
 				&& !resultMatcher.isCancelled()) {
