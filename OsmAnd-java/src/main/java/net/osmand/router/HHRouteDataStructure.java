@@ -473,6 +473,8 @@ public class HHRouteDataStructure {
 				p.endX = s.endX;
 				p.endY = s.endY;
 				p.rtExclude = s.rtExclude;
+				p.rtOutsideMaps = s.rtOutsideMaps;
+				p.rtInMaps = s.rtInMaps;
 				p.markSegmentsNotLoaded();
 				byIndex[p.index] = p;
 				c.pointsById.put(it.key(), p);
@@ -852,6 +854,8 @@ public class HHRouteDataStructure {
 		public int endY;
 		
 		boolean rtExclude;
+		boolean rtOutsideMaps; // there is no road here in the detailed maps, stays so
+		boolean rtInMaps; // there is a road here or near in the detailed maps
 		boolean edgesEdited; // edges are changed and can't be unloaded
 		NetworkDBPointRouteInfo rtRev;
 		NetworkDBPointRouteInfo rtPos;

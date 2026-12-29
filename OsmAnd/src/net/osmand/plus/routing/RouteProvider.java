@@ -298,7 +298,7 @@ public class RouteProvider {
 			router.setHHRoutingConfig(null);
 		}
 
-		router.setHHRouteCpp(!settings.SAFE_MODE.get());
+		router.setHHRouteCpp(false);
 		router.setUseOnlyHHRouting(method.isFastRoutingOnly(params.mode) && !params.shortWay);
 
 		ApproximationType approximationType = settings.APPROXIMATION_TYPE.getModeValue(params.mode);
@@ -328,8 +328,8 @@ public class RouteProvider {
 			//cf.planRoadDirection = 1;
 		}
 		// BUILD context
-		// only the Java routing can close a piece of a road
-		NativeOsmandLibrary lib = settings.SAFE_MODE.get() || params.closedRoads != null ? null : NativeOsmandLibrary.getLoadedLibrary();
+		// the Java routing finds the same routes 3 to 4 times faster than the C++ one, and only it can close a piece of a road
+		NativeOsmandLibrary lib = null;
 		// check loaded files
 		int leftX = MapUtils.get31TileNumberX(params.start.getLongitude());
 		int rightX = leftX;

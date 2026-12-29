@@ -101,7 +101,10 @@ How the map itself is drawn has been left alone so far.
 ## Speed
 
 `OsmAnd/libs/arm64-v8a/libosmand.so` is OsmAnd's own C++ engine (source: github.com/osmandapp/OsmAnd-core-legacy). The software map
-("Version 1") and all route calculation use it. Without it both silently run in Java, many times slower: versions up to 5675 did.
+("Version 1") is drawn by it. Without it the map is silently drawn in Java, much slower: versions up to 5675 did.
+Routes stay in Java on purpose (`RouteProvider`, `TransportRoutingHelper`): measured 3 to 4 times faster than the C++ routing with the same
+routes. The roads read are kept between the stages of a calculation (`RoutingContext.keepRoads`), and points for fast routing that lie
+outside the maps on the phone are left out (`HHRoutePlanner.excludePointsOutsideMaps`).
 It comes from the official nightly APK (`https://download.osmand.net/latest-night-build/OsmAnd-default.apk`, `lib/arm64-v8a`). When you update OsmAnd's
 sources, take the library of the same week too. "Version 2" in Settings > General draws with the graphics chip and scrolls smoothest.
 

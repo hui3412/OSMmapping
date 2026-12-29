@@ -5,6 +5,8 @@ import static net.osmand.plus.AppInitEvents.*;
 import static net.osmand.plus.AppVersionUpgradeOnInit.LAST_APP_VERSION;
 import static net.osmand.plus.liveupdates.LiveUpdatesHelper.*;
 
+import android.app.ApplicationExitInfo;
+import android.app.ActivityManager;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlarmManager;
@@ -723,6 +725,9 @@ public class AppInitializer implements IProgress {
 				osmandSettings.SAFE_MODE.set(true);
 				osmandSettings.NATIVE_RENDERING_FAILED.set(false);
 				warnings.add(app.getString(R.string.native_library_not_supported));
+			} else if (!osmandSettings.isOpenGlRendererEnabled() && hasCrashedInNativeCode()) {
+				LOG.info("The app has crashed in native code: the map is drawn in Java until the next start");
+				osmandSettings.SAFE_MODE.set(true);
 			} else {
 				osmandSettings.SAFE_MODE.set(false);
 				osmandSettings.NATIVE_RENDERING_FAILED.set(true);
@@ -747,6 +752,24 @@ public class AppInitializer implements IProgress {
 			app.getResourceManager().initMapBoundariesCacheNative();
 		}
 		notifyEvent(NATIVE_INITIALIZED);
+	}
+
+	/** Whether the app ended this way the last time. */
+	private boolean hasCrashedInNativeCode() {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+			return false;
+		}
+		try {
+			ActivityManager manager = (ActivityManager) app.getSystemService(Context.ACTIVITY_SERVICE);
+			for (ApplicationExitInfo info : manager.getHistoricalProcessExitReasons(null, 0, 5)) {
+				if (app.getPackageName().equals(info.getProcessName())) {
+					return info.getReason() == ApplicationExitInfo.REASON_CRASH_NATIVE;
+				}
+			}
+		} catch (RuntimeException e) {
+			LOG.error("Cannot see how the app ended", e);
+		}
+		return false;
 	}
 
 	private void importBundledSettingsSync() {

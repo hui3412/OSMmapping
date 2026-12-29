@@ -273,11 +273,7 @@ public class TransportRoutingHelper {
 		routingHelper.stopSideCalculation();
 		synchronized (this) {
 			app.getSettings().LAST_ROUTE_APPLICATION_MODE.set(routingHelper.getAppMode());
-			NativeOsmandLibrary library = null;
-			if (!app.getSettings().SAFE_MODE.get()) {
-				library = NativeOsmandLibrary.getLoadedLibrary();
-				initNativeRouteFiles(params);
-			}
+			NativeOsmandLibrary library = null; // Java, as in RouteProvider
 			RouteRecalculationTask newTask = new RouteRecalculationTask(this, params, library);
 			lastTask = newTask;
 			startProgress(params);
@@ -285,24 +281,6 @@ public class TransportRoutingHelper {
 			Future<?> future = executor.submit(newTask);
 			tasksMap.put(future, newTask);
 		}
-	}
-
-	private void initNativeRouteFiles(TransportRouteCalculationParams params) {
-		NativeOsmandLibrary library = NativeOsmandLibrary.getLoadedLibrary();
-		if (library == null) {
-			return;
-		}
-		QuadRect bbox = new QuadRect();
-		MapUtils.insetLatLonRect(bbox, params.start.getLatitude(), params.start.getLongitude());
-		MapUtils.insetLatLonRect(bbox, params.end.getLatitude(), params.end.getLongitude());
-		for (TripStop stop : params.stops) {
-			MapUtils.insetLatLonRect(bbox, stop.getLocation().getLatitude(), stop.getLocation().getLongitude());
-		}
-		int leftX = MapUtils.get31TileNumberX(bbox.left);
-		int rightX = MapUtils.get31TileNumberX(bbox.right);
-		int topY = MapUtils.get31TileNumberY(bbox.top);
-		int bottomY = MapUtils.get31TileNumberY(bbox.bottom);
-		params.ctx.getResourceManager().getRenderer().checkInitialized(15, library, leftX, rightX, bottomY, topY);
 	}
 
 	public void setProgressBar(TransportRouteCalculationProgressCallback progressRoute) {

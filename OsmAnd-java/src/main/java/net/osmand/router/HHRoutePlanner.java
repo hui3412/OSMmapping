@@ -75,6 +75,8 @@ public class HHRoutePlanner<T extends NetworkDBPoint> {
 	private int maxCountReiteration;
 	private int maxStartEndReiterations;
 	private boolean incorrectCostAtStartEnd;
+	private boolean outsideMaps;
+	private static final double MAPS_END_DISTANCE = 500;
 
 	private static final Set<String> IGNORE_FAILED_UNSUPPORTED_PARAMETERS = Set.of("allow_private");
 
@@ -211,6 +213,7 @@ public class HHRoutePlanner<T extends NetworkDBPoint> {
 
 		RouteResultPreparation rrp = new RouteResultPreparation();
 		incorrectCostAtStartEnd = false;
+		outsideMaps = false;
 		HHNetworkRouteRes route = null;
 		boolean recalc = false;
 		double firstIterationTime = 0; 
@@ -251,7 +254,11 @@ public class HHRoutePlanner<T extends NetworkDBPoint> {
 			time = (System.nanoTime() - time);
 			printf((firstIterationTime == 0 || DEBUG_VERBOSE_LEVEL > 0) && SL > 0, "%.2f ms\n", time / 1e6);
 			hctx.stats.routingTime += time / 1e6;
-			calcCount++;
+			if (outsideMaps) {
+				outsideMaps = false; // ends by itself, each time there are fewer points
+			} else {
+				calcCount++;
+			}
 			if (recalc) {
 				if (calcCount > maxCountReiteration) {
 					if (SL >= 0) {
@@ -1121,7 +1128,7 @@ public class HHRoutePlanner<T extends NetworkDBPoint> {
 			if (!hctx.config.USE_CH && !hctx.config.USE_CH_SHORTCUTS && connected.shortcut) {
 				continue;
 			}
-			if (nextPoint.rtExclude) {
+			if (nextPoint.rtExclude || nextPoint.rtOutsideMaps) {
 				continue;
 			}
 			// modify CH to not compute all top points
@@ -1269,6 +1276,10 @@ public class HHRoutePlanner<T extends NetworkDBPoint> {
 		if (progress != null && progress.hhGetCalcCounter() > 0) {
 			progress.hhIterationProgress((double) progress.hhGetCalcCounter() / maxCountReiteration);
 		}
+		if (routeSegments && excludePointsOutsideMaps(hctx, route, progress)) {
+			outsideMaps = true;
+			return true;
+		}
 		boolean costIncreased = false;
 		for (int i = 0; i < route.segments.size(); i++) {
 			if (progress != null && progress.hhGetCalcCounter() == 0) {
@@ -1330,6 +1341,57 @@ public class HHRoutePlanner<T extends NetworkDBPoint> {
 		return costIncreased;
 	}
 	
+	/**
+	 * The points for fast routing cover a larger area than the map they come with. Its points where the maps have
+	 * no roads can't be used until the map next to it is there, too. (A road that has been changed is another case:
+	 * there are others next to the point, see recalculateNetworkCluster.)
+	 * @return whether the route has such points and must be calculated again without them
+	 */
+	private boolean excludePointsOutsideMaps(HHRoutingContext<T> hctx, HHNetworkRouteRes route, RouteCalculationProgress progress) {
+		boolean excluded = false;
+		for (HHNetworkSegmentRes s : route.segments) {
+			if (s.segment == null) {
+				continue;
+			}
+			if (progress != null && progress.isCancelled) {
+				return false;
+			}
+			excluded |= excludeIfOutsideMaps(hctx, s.segment.start);
+			excluded |= excludeIfOutsideMaps(hctx, s.segment.end);
+		}
+		return excluded;
+	}
+
+	private static boolean isNear(List<RouteDataObject> roads, int x, int y, double meters) {
+		for (RouteDataObject road : roads) {
+			for (int i = 0; i < road.getPointsLength(); i++) {
+				if (MapUtils.squareRootDist31(x, y, road.getPoint31XTile(i), road.getPoint31YTile(i)) < meters) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private boolean excludeIfOutsideMaps(HHRoutingContext<T> hctx, NetworkDBPoint pnt) {
+		if (pnt.rtInMaps || pnt.rtOutsideMaps) {
+			return false;
+		}
+		if (loadPoint(hctx.rctx, pnt) == null) {
+			List<RouteDataObject> roads = new ArrayList<>();
+			hctx.rctx.loadTileData(pnt.startX, pnt.startY, 17, roads);
+			if (!isNear(roads, pnt.startX, pnt.startY, MAPS_END_DISTANCE)) {
+				pnt.rtOutsideMaps = true;
+				if (pnt.dualPoint != null) {
+					pnt.dualPoint.rtOutsideMaps = true;
+				}
+				return true;
+			}
+		}
+		pnt.rtInMaps = true;
+		return false;
+	}
+
 	private void recalculateNetworkCluster(HHRoutingContext<T> hctx, NetworkDBPoint start) throws InterruptedException, IOException {
 		BinaryRoutePlanner plan = new BinaryRoutePlanner();
 		hctx.rctx.config.planRoadDirection = 1; 
