@@ -26,6 +26,9 @@ final class ClosestHouses {
 	private static final int FULL_WORD_LETTERS = 3;
 
 	private static final int OTHER_TOWN = 10_000;
+	// "Boulevard ... Ouest" is the same street, not a longer name
+	private static final Set<String> NOT_NAME = Set.of("est", "ouest", "nord", "sud", "east", "west", "north", "south",
+			"rue", "avenue", "boulevard", "boul", "chemin", "street", "road");
 
 	private ClosestHouses() {
 	}
@@ -39,18 +42,26 @@ final class ClosestHouses {
 		LatLon here = phrase.getSettings().getOriginalLocation();
 		double exact = Double.MAX_VALUE;
 		int exactWords = Integer.MAX_VALUE;
+		// words of a street's name that were not typed
+		int fewestMissing = Integer.MAX_VALUE;
 		for (SpatialSearchResult r : results) {
 			if (isExact(r) && namesStreet(r)) {
 				exact = Math.min(exact, distance(here, r.getLatLon()));
-				exactWords = Math.min(exactWords, streetWords(r).size());
+				exactWords = Math.min(exactWords, nameLength(r));
 			}
 			words = Math.max(words, r.parent.tCount);
+		}
+		for (SpatialSearchResult r : results) {
+			if (r.parent.tCount == words) {
+				fewestMissing = Math.min(fewestMissing, missingWords(r));
+			}
 		}
 		List<Found> found = new ArrayList<>();
 		for (SpatialSearchResult r : results) {
 			// a result that leaves out a word of the query is another street
-			Found f = r.parent.tCount == words ? find(r) : null;
-			if (f != null && (distance(here, f.house.location()) < exact - OTHER_TOWN || streetWords(r).size() < exactWords)) {
+			// "3000 st denis" is not on Denis-Diderot while there is a Saint-Denis
+			Found f = r.parent.tCount == words && missingWords(r) <= fewestMissing ? find(r) : null;
+			if (f != null && (distance(here, f.house.location()) < exact - OTHER_TOWN || nameLength(r) < exactWords)) {
 				found.add(f);
 			}
 		}
@@ -149,6 +160,19 @@ final class ClosestHouses {
 			}
 		}
 		return List.of();
+	}
+
+	private static int missingWords(SpatialSearchResult r) {
+		for (SpatialSearchResultRef ref : r.objs) {
+			if (ref.atom.object instanceof Street) {
+				return ref.otherWordsNotFound;
+			}
+		}
+		return Integer.MAX_VALUE;
+	}
+
+	private static int nameLength(SpatialSearchResult r) {
+		return (int) streetWords(r).stream().filter(w -> !NOT_NAME.contains(w)).count();
 	}
 
 	/** False when the last word is only the beginning of a word of the street: "17 elm" found 17 Elmwood. */
