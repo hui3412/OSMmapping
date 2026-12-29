@@ -120,7 +120,12 @@ public class Abbreviations {
 		}
 		for (int i = 0; i < words.length; i++) {
 			String key = words[i].toLowerCase();
-			words[i] = frenchStreets.getOrDefault(key.endsWith(".") ? key.substring(0, key.length() - 1) : key, words[i]);
+			String full = frenchStreets.get(key.endsWith(".") ? key.substring(0, key.length() - 1) : key);
+			// two letters still being typed may begin a name, as in "rue ch" for Charlevoix
+			boolean halfTyped = i == words.length - 1 && key.length() == 2 && full != null && full.toLowerCase().startsWith(key);
+			if (full != null && !halfTyped) {
+				words[i] = full;
+			}
 		}
 		return String.join(" ", words);
 	}

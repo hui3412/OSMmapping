@@ -1,5 +1,6 @@
 import java.util.List;
 
+import net.osmand.binary.Abbreviations;
 import net.osmand.data.Building;
 import net.osmand.data.City;
 import net.osmand.data.Street;
@@ -24,6 +25,13 @@ public class ClosestHouseTest {
 		check("99999", null, "100", "5000");
 		check("laurier", null, "30");
 		check("32", null);
+
+		french("1234 av Laurier", "1234 Avenue Laurier");
+		french("laurier ave", "laurier Avenue");
+		french("rue ch", "rue ch");
+		french("parc pl", "parc pl");
+		french("ch. des Ormes ", "Chemin des Ormes ");
+		french("ch ", "ch ");
 
 		SearchModDictionary quebec = SearchModRules.forSearch().dictionaryForMap("Canada_quebec_montreal_northamerica");
 		form(quebec, "av", "Avenue");
@@ -55,6 +63,14 @@ public class ClosestHouseTest {
 		if (expected == null ? name != null : !expected.equals(name)) {
 			failed++;
 			System.out.println("FAIL " + typed + " of " + List.of(houses) + ": " + name + " instead of " + expected);
+		}
+	}
+
+	private static void french(String typed, String expected) {
+		String read = Abbreviations.replaceFrench(typed);
+		if (!expected.equals(read)) {
+			failed++;
+			System.out.println("FAIL " + typed + " is read as " + read + " instead of " + expected);
 		}
 	}
 
