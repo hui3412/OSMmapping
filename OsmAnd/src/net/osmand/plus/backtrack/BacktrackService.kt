@@ -190,6 +190,7 @@ class BacktrackService : Service(), LocationListener {
 		private val log = PlatformUtil.getLog(BacktrackService::class.java)
 		private const val NOTIFICATION_ID = 12
 		private const val PAUSED_ID = 15
+		private const val DAMAGED_ID = 16
 		private const val ACTION_STOP = "stop_backtrack"
 		private const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
@@ -224,6 +225,22 @@ class BacktrackService : Service(), LocationListener {
 				NotificationManagerCompat.from(app).notify(PAUSED_ID, builder(app)
 					.setContentTitle(app.getString(R.string.backtrack_paused))
 					.setContentText(app.getString(R.string.backtrack_paused_descr))
+					.setAutoCancel(true)
+					.build())
+			} catch (e: Exception) {
+				log.error("Backtrack notification", e)
+			}
+		}
+
+		@SuppressLint("MissingPermission")
+		fun showDamaged(app: OsmandApplication) {
+			try {
+				app.notificationHelper.createNotificationChannel()
+				val text = app.getString(R.string.backtrack_damaged_descr)
+				NotificationManagerCompat.from(app).notify(DAMAGED_ID, builder(app)
+					.setContentTitle(app.getString(R.string.backtrack_damaged))
+					.setContentText(text)
+					.setStyle(NotificationCompat.BigTextStyle().bigText(text))
 					.setAutoCancel(true)
 					.build())
 			} catch (e: Exception) {
