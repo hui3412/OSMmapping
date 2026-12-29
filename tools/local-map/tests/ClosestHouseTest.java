@@ -45,6 +45,7 @@ public class ClosestHouseTest {
 		pasted("12 rue Saint-Jean, Québec", "12 rue Saint-Jean, Québec");
 		pasted("1000 rue Sherbrooke\nMontréal QC H3A 3R3\nCanada", "1000 rue Sherbrooke, Montréal");
 		pasted("H2X 1Y4", "H2X 1Y4");
+		pasted("45,5017, -73,5673", "45,5017, -73,5673");
 		pasted("rue du Canada", "rue du Canada");
 		ParsedOpenLocationCode code = LocationParser.parseOpenLocationCode("GC3H+XX, Montréal");
 		if (code == null || !"GC3H+XX".equals(code.getCode()) || !"Montréal".equals(code.getPlaceName())) {

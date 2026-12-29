@@ -21,19 +21,23 @@ public final class PastedAddress {
 		if (parts.length < 2) {
 			return query;
 		}
+		boolean removed = false;
 		List<String> kept = new ArrayList<>();
 		kept.add(parts[0].trim());
 		for (int i = 1; i < parts.length; i++) {
 			String part = parts[i].trim();
 			if (POSTAL.matcher(part).find()) {
+				removed = true;
 				part = PROVINCE_WITH_POSTAL.matcher(POSTAL.matcher(part).replaceAll("")).replaceAll("").trim();
 			} else if (PROVINCE.matcher(part).matches() || part.equalsIgnoreCase("Canada")) {
+				removed = true;
 				continue;
 			}
 			if (!part.isEmpty()) {
 				kept.add(part);
 			}
 		}
-		return String.join(", ", kept);
+		// otherwise as typed: "45,5017, -73,5673" is also written with commas
+		return removed ? String.join(", ", kept) : query;
 	}
 }
