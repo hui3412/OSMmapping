@@ -1,7 +1,7 @@
 # What is shown under Settings > About > What's new. Newest version first: the version number on its own line,
 # then one short line for each change. Lines that start with # are not shown.
 5677
-Backtrack: one dark red dot where you stay, instead of a patch of dots around your home. Your old dots are cleaned up too
+Backtrack: one dark red dot where you stay, instead of a patch of dots around your home. Your old dots are cleaned up too, and Show every dot brings them all back
 Dots start again when you are 200 m away, and the way from your door is then filled in. Change the distance in Spacing and history
 Backtrack dots and your parked car stay fixed to the map while you scroll
 Dark mode now covers Search and all other pages, not only the map

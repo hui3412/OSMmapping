@@ -159,6 +159,7 @@ class BacktrackFragment : BaseSettingsFragment() {
 		}
 		row(settings.BACKTRACK_ON.id).icon = tile(R.drawable.ic_action_marker_dark, R.color.settings_tile_blue)
 		row(settings.BACKTRACK_SHOW.id).icon = tile(R.drawable.ic_action_layers, R.color.settings_tile_green)
+		row(settings.BACKTRACK_SHOW_ALL.id).icon = tile(R.drawable.ic_action_marker_dark, R.color.settings_tile_gray)
 		for (choice in choices) row(choice.pref.id).summary = choice.format(choice.pref.get())
 	}
 
@@ -181,6 +182,11 @@ class BacktrackFragment : BaseSettingsFragment() {
 			settings.BACKTRACK_SHOW.id -> {
 				settings.BACKTRACK_SHOW.set(newValue == true)
 				activity.refreshMap()
+				return true
+			}
+			settings.BACKTRACK_SHOW_ALL.id -> {
+				settings.BACKTRACK_SHOW_ALL.set(newValue == true)
+				helper.reload()
 				return true
 			}
 			settings.BACKTRACK_PARKING.id -> {

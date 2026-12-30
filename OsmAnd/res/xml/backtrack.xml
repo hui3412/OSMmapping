@@ -168,6 +168,12 @@
 		android:summary="@string/backtrack_show_descr"
 		android:title="@string/backtrack_show" />
 
+	<SwitchPreferenceCompat
+		android:key="backtrack_show_all"
+		android:layout="@layout/preference_switch_row"
+		android:summary="@string/backtrack_show_all_descr"
+		android:title="@string/backtrack_show_all" />
+
 	<Preference
 		android:key="details_backtrack"
 		android:layout="@layout/preference_details_row"

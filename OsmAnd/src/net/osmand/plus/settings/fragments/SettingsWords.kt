@@ -91,6 +91,7 @@ object SettingsWords {
 		"backtrack_parking" to "park car automatic",
 		"backtrack_on" to "history location track background",
 		"backtrack_show" to "history location track points",
+		"backtrack_show_all" to "history raw data points original",
 		"backtrack_keep_days" to "delete old",
 		"backtrack_clear" to "remove erase",
 		"backtrack_record" to "gps track hike",

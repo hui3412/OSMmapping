@@ -18,7 +18,9 @@
 	<string name="backtrack_on">Record dots</string>
 	<string name="backtrack_on_descr">Works with the app closed. Shows a small notification.</string>
 	<string name="backtrack_show">Show dots on the map</string>
-	<string name="backtrack_show_descr">Red where you went, dark red where you stayed. Lighter ones are older than a day. Tap one to see the time.</string>
+	<string name="backtrack_show_descr">Cleaned up, so not every dot is shown. Red where you went, dark red where you stayed. Lighter ones are older than a day. Tap one to see the time.</string>
+	<string name="backtrack_show_all">Show every dot</string>
+	<string name="backtrack_show_all_descr">Also the ones left out because the GPS wandered while you stayed somewhere.</string>
 	<string name="backtrack_details">Spacing and history</string>
 	<string name="backtrack_distance">Distance between dots</string>
 	<string name="backtrack_distance_hint">A new dot appears after you have moved this far.</string>

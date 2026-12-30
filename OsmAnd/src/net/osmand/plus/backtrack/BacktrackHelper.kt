@@ -61,6 +61,8 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 	private val gate = DotGate()
 	private var drawnStay = 0L
 	private var lastDot: BacktrackDot? = null
+	/** The last one of the dots and of those held back. */
+	private var lastOfAll: BacktrackDot? = null
 	private var lastFix: Fix? = null
 	private var lastSaved = 0L
 	private var lastCleaned = 0L
@@ -98,6 +100,7 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 			store.state(PLACE)?.let { gate.load(it) }
 			if (store.state(TIDIED) == null) tidy()
 			lastDot = store.lastDot()
+			lastOfAll = lastDot
 			car = store.parked(false)
 			bike = store.parked(true)
 			parking.car = car
@@ -185,6 +188,7 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 			if (good.accuracy <= MAX_ERROR) gate.next(good, limit).forEach { addDot(it) }
 			if (find) parked = parking.next(good, travel()) ?: parked
 		}
+		addHeldBack(fix)
 		if (parked != null) park(parked)
 		// Writing every position would keep the disk busy
 		if (done.any { !it.open } || arrived != null || parked != null || Math.abs(fix.time - lastSaved) >= SAVE_EVERY) save(done, fix.time)
@@ -199,7 +203,20 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		val dot = BacktrackDot(fix.time, fix.lat, fix.lon)
 		store.add(dot)
 		lastDot = dot
+		lastOfAll = dot
 		changed()
+	}
+
+	/** What did not become a dot is kept apart, for "Show every dot". */
+	private fun addHeldBack(fix: Fix) {
+		val previous = lastOfAll
+		if (fix.accuracy > MAX_ERROR || previous?.time == fix.time) return
+		val apart = previous?.let { fix.distanceTo(it.lat, it.lon) } ?: Double.MAX_VALUE
+		if (apart < maxOf(settings.BACKTRACK_DISTANCE.get().toDouble(), fix.accuracy.toDouble())) return
+		val dot = BacktrackDot(fix.time, fix.lat, fix.lon)
+		store.addDrift(dot)
+		lastOfAll = dot
+		if (settings.BACKTRACK_SHOW_ALL.get()) changed()
 	}
 
 	private fun stayTime() = settings.BACKTRACK_STAY_MIN.get() * DateUtils.MINUTE_IN_MILLIS
@@ -318,6 +335,7 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		meters.plan(false, null)
 		meters.plan(true, null)
 		lastDot = null
+		lastOfAll = null
 		lastFix = null
 		BacktrackExport.deleteFiles(app)
 		store.clear()
@@ -455,6 +473,10 @@ class BacktrackHelper private constructor(private val app: OsmandApplication) {
 		val since = if (days > 0) System.currentTimeMillis() - days * DateUtils.DAY_IN_MILLIS else 0L
 		val dots = if (day != null) store.dots(day.from, day.to).asReversed()
 			else store.dotsIn(area.left, area.top, area.right, area.bottom, zoom, since)
+		if (settings.BACKTRACK_SHOW_ALL.get()) {
+			val held = if (day != null) store.drift(day.from, day.to) else store.driftIn(area.left, area.top, area.right, area.bottom, since)
+			return ShownDots(area, zoom, version, thin((dots + held).sortedByDescending { it.time }, area, zoom), emptyList())
+		}
 		// A place outside the area can still have wandering dots in it
 		val stays = if (day != null) store.stays(day.from, day.to)
 			else store.staysIn(area.left - NEAR, area.top + NEAR, area.right + NEAR, area.bottom - NEAR).filter { it.departure >= since }

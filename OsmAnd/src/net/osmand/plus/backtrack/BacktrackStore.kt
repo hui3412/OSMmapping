@@ -67,7 +67,7 @@ class BacktrackStore(private val context: Context, onDamaged: () -> Unit) : SQLi
 			"manual INTEGER NOT NULL, gone INTEGER NOT NULL, meter INTEGER NOT NULL DEFAULT 0)")
 	}
 
-	/** Dots that are neither shown nor counted: the position was wrong. Kept in case that was a mistake. */
+	/** Dots held back while the user stayed somewhere. Only "Show every dot" shows them. */
 	private fun createVersion4(db: SQLiteDatabase) {
 		db.execSQL("CREATE TABLE drift (time INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL)")
 	}
@@ -104,7 +104,25 @@ class BacktrackStore(private val context: Context, onDamaged: () -> Unit) : SQLi
 			put("lon", dot.lon)
 		}, SQLiteDatabase.CONFLICT_REPLACE)
 		db.compileStatement(ADD_CELL).use { addCells(it, dot) }
+		// It was held back until now
+		db.execSQL("DELETE FROM drift WHERE time = ${dot.time}")
 	}
+
+	fun addDrift(dot: BacktrackDot) = change { db ->
+		db.insertWithOnConflict("drift", null, ContentValues().apply {
+			put("time", dot.time)
+			put("lat", dot.lat)
+			put("lon", dot.lon)
+		}, SQLiteDatabase.CONFLICT_REPLACE)
+	}
+
+	fun drift(from: Long, to: Long): List<BacktrackDot> =
+		dots("SELECT time, lat, lon FROM drift WHERE time >= ? AND time < ? ORDER BY time", from, to)
+
+	/** Newest first. */
+	fun driftIn(left: Double, top: Double, right: Double, bottom: Double, since: Long): List<BacktrackDot> =
+		dots("SELECT time, lat, lon FROM drift WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? AND time >= ? " +
+			"ORDER BY time DESC LIMIT $MAX_ROWS", bottom, top, left, right, since)
 
 	/** Moves dots to the table "drift". All of it is done, or nothing. */
 	fun putAside(dots: List<BacktrackDot>, state: Map<String, String>) = change { db ->

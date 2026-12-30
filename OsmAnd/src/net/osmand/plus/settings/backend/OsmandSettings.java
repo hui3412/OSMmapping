@@ -1332,6 +1332,7 @@ public class OsmandSettings {
 	/** General backtrack: dots recorded in the background. */
 	public final CommonPreference<Boolean> BACKTRACK_ON = new BooleanPreference(this, "backtrack_on", false).makeGlobal();
 	public final CommonPreference<Boolean> BACKTRACK_SHOW = new BooleanPreference(this, "backtrack_show", true).makeGlobal().makeShared();
+	public final CommonPreference<Boolean> BACKTRACK_SHOW_ALL = new BooleanPreference(this, "backtrack_show_all", false).makeGlobal().makeShared();
 	public final CommonPreference<Integer> BACKTRACK_DISTANCE = new IntPreference(this, "backtrack_distance", 50).makeGlobal().makeShared();
 	public final CommonPreference<Integer> BACKTRACK_IGNORE = new IntPreference(this, "backtrack_ignore", 200).makeGlobal().makeShared();
 	public final CommonPreference<Integer> BACKTRACK_INTERVAL_SEC = new IntPreference(this, "backtrack_interval", 30).makeGlobal().makeShared();
