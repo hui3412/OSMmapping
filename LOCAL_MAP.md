@@ -163,6 +163,8 @@ It works but is slow: Android 11 `google_apis` x86_64 image (it runs ARM apps), 
 watchdog restarts the system. Install a copy without `assets/kokoro-multi-lang-v1_1` and the sherpa/onnx libraries, signed
 with the debug key. Run `am set-debug-app --persistent com.localmap.navigation` so slow screens are not killed. The
 map engine needs about 5 minutes to start.
+- The emulator lacks one ARM instruction and ends the app when a map is drawn. Run `tools/local-map/patch_for_emulator.py in.so out.so` over
+  `libosmand.so`, `libOsmAndCoreWithJNI.so` and `libQt5Core.so` of the copy for the emulator, never of a release.
 - Start-up takes minutes there; lists such as the Search buttons stay empty until the "Initializing app" thread is gone.
 - Turn the screen with `settings put system accelerometer_rotation 0` and `user_rotation 1`, and check that `dumpsys window
   displays` really shows the new size.
